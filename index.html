@@ -702,6 +702,13 @@ button { border-radius: 12px; letter-spacing: .01em; }
 }
 /* Ajuste fino: etiquetas verdes y tres tarjetas del mismo ancho también en móvil. */
 .balance-label { color: #c5f58c; }
+.journey-filters { align-items: end; margin: 8px 0 14px; }
+.journey-filters > div { flex: 1 1 120px; min-width: 0; }
+.journey-filters button { flex: 0 0 auto; min-height: 42px; margin: 0; }
+.journey-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; color: var(--mute); font-size: 12px; }
+.journey-summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.journey-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.journey-table-wrap table { min-width: 720px; }
 @media (max-width: 480px) {
   .home-summary .summary-tile:last-child:nth-child(odd) { grid-column: auto; }
   .home-summary .summary-tile:last-child:nth-child(odd) .num { font-size: clamp(14px,4vw,20px) !important; }
@@ -762,7 +769,7 @@ button { border-radius: 12px; letter-spacing: .01em; }
       <div><label for="day-value">Valor total</label><output id="day-value" class="field-output"></output></div>
     </div>
     <button id="addD">Guardar jornada</button>
-  </div><div class="card"><h2><span aria-hidden="true">🗓️</span> Historial de jornadas</h2><div id="histI"></div></div></section><section id="t-gas" class="sec-tab">
+  </div><div class="card"><h2><span aria-hidden="true">🗓️</span> Historial de jornadas</h2><div class="row date-range journey-filters"><div><label for="journey-from">Desde</label><input type="date" id="journey-from"></div><div><label for="journey-to">Hasta</label><input type="date" id="journey-to"></div><button type="button" class="sec" id="journey-clear">Ver todo</button></div><div id="histI"></div></div></section><section id="t-gas" class="sec-tab">
   <div class="card">
     <h2>Registrar gasto</h2>
     <div class="row field-pair">
@@ -1361,10 +1368,21 @@ $("fnota").innerHTML =
   reserveLine("Total para separar", totalReserve, km > 0 ? cop(totalReserve / km) + " por km" : "");
 var ks=Object.keys(o.apps).sort(function(a,b){return(o.apps[b].ing-o.apps[b].com)-(o.apps[a].ing-o.apps[a].com)});
 $("apps").innerHTML=ks.length?'<table><tr><th>App</th><th>Ingreso</th><th>Comisión</th><th>Neto</th></tr>'+ks.map(function(n){var a=o.apps[n];return'<tr><td>'+esc(n)+'</td><td>'+cop(a.ing)+'</td><td>'+cop(a.com)+'</td><td>'+cop(a.ing-a.com)+'</td></tr>'}).join("")+'</table>':'<p class="mute">Sin ingresos en este período.</p>'}
-function renderJ(){var fs=[];S.d.forEach(function(x){if(fs.indexOf(x.f)<0)fs.push(x.f)});fs.sort().reverse();if(!fs.length){$("histI").innerHTML='<p class="mute">Sin jornadas registradas.</p>';return}
-var T={n:0,k:0,h:0},h='<div class="tbl"><table class="jt"><tr><th>Fecha</th><th>Ingreso neto</th><th>Km</th><th>Horas</th><th></th></tr>';
-fs.forEach(function(f){var o=calc([f,f,1]),n=o.ing-o.com;T.n+=n;T.k+=o.km;T.h+=o.h;h+='<tr><td>'+fd(f)+'</td><td>'+cop(n)+'</td><td>'+Math.round(o.km)+'</td><td>'+Math.round(o.h)+'</td><td><button class="x ic" data-a="e" data-f="'+f+'" aria-label="Editar jornada">✏️</button><button class="x ic" data-f="'+f+'" aria-label="Borrar jornada">🗑️</button></td></tr>'});
-$("histI").innerHTML=h+'<tr class="tot"><td>Total</td><td>'+cop(T.n)+'</td><td>'+Math.round(T.k)+'</td><td>'+Math.round(T.h)+'</td><td></td></tr></table></div>'+(fs.length>31?'<p class="mute">Últimas 31 jornadas.</p>':'')}
+function renderJ(){
+  var from=$("journey-from").value,to=$("journey-to").value,fs=[];
+  S.d.forEach(function(x){if(x.f&&(!from||x.f>=from)&&(!to||x.f<=to)&&fs.indexOf(x.f)<0)fs.push(x.f)});
+  fs.sort().reverse();
+  if(!fs.length){$("histI").innerHTML='<p class="mute">'+(S.d.length?'No hay jornadas en este rango. Pulsa “Ver todo” para consultar el historial completo.':'Sin jornadas registradas.')+'</p>';return}
+  var T={ing:0,com:0,cost:0,net:0,personal:0,available:0,k:0,h:0};
+  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;T.ing+=o.ing;T.com+=o.com;T.cost+=cost;T.net+=o.neta;T.personal+=o.personal;T.available+=o.disponible;T.k+=o.km;T.h+=o.h});
+  var h='<div class="journey-summary"><span>Jornadas: <b>'+fs.length+'</b></span><span>Ganancia neta: <b>'+cop(T.net)+'</b></span><span>Disponible tras gastos personales: <b>'+cop(T.available)+'</b></span><span>Km: <b>'+Math.round(T.k)+'</b></span><span>Horas: <b>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</b></span></div><div class="journey-table-wrap"><table class="jt"><thead><tr><th>Fecha</th><th>Ingreso bruto</th><th>Comisión</th><th>Costos moto</th><th>Ganancia neta</th><th>Gasto personal</th><th>Disponible</th><th>Km</th><th>Horas</th><th></th></tr></thead><tbody>';
+  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;h+='<tr><td>'+fd(f)+'</td><td>'+cop(o.ing)+'</td><td>'+cop(o.com)+'</td><td>'+cop(cost)+'</td><td>'+cop(o.neta)+'</td><td>'+cop(o.personal)+'</td><td>'+cop(o.disponible)+'</td><td>'+Math.round(o.km)+'</td><td>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td><button class="x ic" data-a="e" data-f="'+f+'" aria-label="Editar jornada">✏️</button><button class="x ic" data-f="'+f+'" aria-label="Borrar jornada">🗑️</button></td></tr>'});
+  h+='<tr class="tot"><td>Total</td><td>'+cop(T.ing)+'</td><td>'+cop(T.com)+'</td><td>'+cop(T.cost)+'</td><td>'+cop(T.net)+'</td><td>'+cop(T.personal)+'</td><td>'+cop(T.available)+'</td><td>'+Math.round(T.k)+'</td><td>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td></td></tr></tbody></table></div><p class="mute">Se muestran todas las jornadas guardadas en el rango. Los costos estimados siguen tus ajustes; el gasto personal se resta para calcular el disponible.</p>';
+  $("histI").innerHTML=h;
+}
+$("journey-from").onchange=function(){if($("journey-to").value&&this.value>$("journey-to").value)$("journey-to").value=this.value;renderJ()};
+$("journey-to").onchange=function(){if($("journey-from").value&&this.value<$("journey-from").value)$("journey-from").value=this.value;renderJ()};
+$("journey-clear").onclick=function(){$("journey-from").value="";$("journey-to").value="";renderJ()};
 var OBL=["SOAT","Tecnomecánica","Impuesto vehicular","Seguro"],OK={"SOAT":"soat","Tecnomecánica":"tec","Impuesto vehicular":"imp","Seguro":"seg"};
 function dd(d){return Math.round((new Date(d).getTime()-new Date(iso(new Date())).getTime())/864e5)}
 function addYearsISO(day, years){const [y,m,d]=day.split("-").map(Number),target=y+years,last=new Date(target,m,0).getDate();return target+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0")}
@@ -1372,7 +1390,7 @@ function obligationDate(name){if(S.doc[name])return S.doc[name];if(name!=="Tecno
 function soatReference(){if(new Date().getFullYear()!==2026)return null;const cc=Number(S.mo?.cc)||0;if(!cc)return null;return cc<100?256200:cc<=200?343300:761400}
 function taxReference(){if(new Date().getFullYear()!==2026)return null;const m=S.mo||{},cc=Number(m.cc)||0,base=Number(m.avaluo)||0,rate=num(m.tarifa||1.5);if(!cc)return null;if(cc<=125)return 0;if(!base||!rate)return null;return Math.round(base*rate/100)}
 function oblList(){var r=[];OBL.forEach(function(n){var d=obligationDate(n);if(!d)return;var k=OK[n],v=projectedValue(k);r.push({n:n,d:d,days:dd(d),v:v})});return r.sort(function(x,y){return x.days-y.days})}
-function oblAlerts(){var l=oblList().slice(0,3);if(!l.length)return'<p class="mute">Registre las fechas de vencimiento en Mi moto para ver sus próximas obligaciones.</p>';var T=0,h=l.map(function(x){T+=x.v;return'<div class="al"><div class="alh"><b>'+esc(obligationLabel(x.n))+'</b><span class="'+(x.days<=30?"neg":"")+'">'+(x.days<0?"Vencida hace "+(-x.days)+(x.days==-1?" día":" días"):x.days==0?"Vence hoy":x.days==1?"Falta 1 día":"Faltan "+x.days+" días")+'</span></div><div class="mute">Vence: '+fd(x.d)+'</div><div>A pagar: <b>'+(x.v>0?cop(x.v):"sin valor")+'</b></div></div>'}).join("");return h+'<div class="kv"><span>Para tener disponible</span><b>'+cop(T)+'</b></div>'}
+function oblAlerts(){var l=oblList().slice(0,3),services=nextM().filter(function(x){return x.urg}).slice(0,3),T=0,h=l.map(function(x){T+=x.v;return'<div class="al"><div class="alh"><b>'+esc(obligationLabel(x.n))+'</b><span class="'+(x.days<=30?"neg":"")+'">'+(x.days<0?"Vencida hace "+(-x.days)+(x.days==-1?" día":" días"):x.days==0?"Vence hoy":x.days==1?"Falta 1 día":"Faltan "+x.days+" días")+'</span></div><div class="mute">Vence: '+fd(x.d)+'</div><div>A pagar: <b>'+(x.v>0?cop(x.v):"sin valor")+'</b></div></div>'}).join("");h+=services.map(function(x){var status=[];if(x.left!=null&&S.mo.km)status.push(x.left<0?"Pasado por "+(-x.left)+" km":"Toca en "+x.left+" km");if(x.dleft!=null)status.push(x.dleft<0?"Vencido hace "+(-x.dleft)+" días":x.dleft===0?"Toca hoy":"Toca en "+x.dleft+" días");return'<div class="al"><div class="alh"><b>🔧 '+esc(x.c)+'</b><span class="neg">'+status.join(" · ")+'</span></div><div class="mute">Último servicio: '+fd(x.last)+' · '+x.lastKm+' km</div></div>'}).join("");if(!h)return'<p class="mute">Sin vencimientos próximos. Registra mantenimientos en Mi moto para activar recordatorios.</p>';return h+(T?'<div class="kv"><span>Reserva para obligaciones</span><b>'+cop(T)+'</b></div>':'')+'<button type="button" class="go sec" data-go="mot">Revisar Mi moto</button>}
 function obligationLabel(name){return name==="Tecnomecánica"?"Tecno":name}
 function projectedValue(key) { const manual=S.ov?.[key];if(manual!=null&&Number(manual)>0)return Number(manual);if(key==="soat"){const q=soatReference();if(q!=null)return q}if(key==="imp"){const q=taxReference();if(q!=null)return q}return S.p27?.[key] ?? S.ob?.[key] ?? 0; }
 function loadOb() {
