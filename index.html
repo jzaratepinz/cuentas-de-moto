@@ -829,7 +829,7 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 </style>
 </head>
 <body>
-<header class="mast"><div class="mast-brand"><img class="mark" src="icon-192.png" alt="" width="42" height="42"><div class="mast-title"><span class="brand">CUENTAS</span><p class="mute" id="cst" role="status"></p></div></div><div class="mast-actions"><small id="today"></small><button type="button" class="go mast-action" data-go="mot" aria-label="Mi moto" title="Mi moto">🏍️</button><button type="button" class="go mast-action" data-go="bud" aria-label="Presupuesto personal" title="Presupuesto personal">💰</button><details class="profile-menu" id="profile-menu"><summary id="profile-trigger" aria-label="Abrir perfil" title="Mi perfil"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg><img id="profile-avatar-badge" class="profile-avatar" alt="" hidden></summary><div class="profile-popover"><p id="cloud-config-warning" class="mute" hidden></p><div id="cloud-signed-out"><h2 class="profile-heading">Mi cuenta</h2><p class="profile-note">Inicia sesión para sincronizar tus registros entre dispositivos.</p><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com"><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"><div class="profile-actions"><button id="cloud-login" type="button">Iniciar sesión</button><button id="cloud-signup" type="button" class="sec">Crear cuenta</button></div><button id="cloud-forgot" type="button" class="sec">¿Olvidaste tu contraseña?</button></div><div id="cloud-signed-in" hidden><div class="profile-identity"><div class="profile-avatar-frame"><img id="profile-avatar-preview" class="avatar-preview" alt="Foto de perfil"><svg id="profile-avatar-fallback" class="profile-icon profile-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg></div><div class="profile-identity-copy"><h2 id="profile-name-label">Mi perfil</h2><p id="cloud-user" class="profile-email"></p></div></div><label for="profile-display-name">Nombre visible</label><input id="profile-display-name" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu nombre"><button id="profile-save-name" type="button">Guardar nombre</button><label for="profile-avatar-input">Foto de perfil</label><input id="profile-avatar-input" type="file" accept="image/*"><button id="profile-remove-avatar" type="button" class="sec">Quitar foto</button><details class="profile-section"><summary>Cambiar contraseña</summary><form id="profile-password-form"><label for="profile-new-password">Nueva contraseña</label><input id="profile-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"><label for="profile-confirm-password">Confirma la contraseña</label><input id="profile-confirm-password" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Actualizar contraseña</button></form></details><button id="cloud-logout" type="button" class="sec">Cerrar sesión</button></div><p id="cloud-auth-msg" class="profile-message" role="status" aria-live="polite"></p><button id="cloud-recovery-open" type="button" class="sec" hidden>Continuar cambio de contraseña</button></div></details><button type="button" class="go mast-action" data-go="set" aria-label="Ajustes" title="Ajustes">⚙️</button></div></header><h1 id="ttl">INICIO</h1>
+<header class="mast"><div class="mast-brand"><img class="mark" src="icon-192.png" alt="" width="42" height="42"><div class="mast-title"><span class="brand">CUENTAS</span><p class="mute" id="cst" role="status"></p></div></div><div class="mast-actions"><small id="today"></small><button type="button" class="go mast-action" data-go="mot" aria-label="Mi moto" title="Mi moto">🏍️</button><button type="button" class="go mast-action" data-go="bud" aria-label="Presupuesto personal" title="Presupuesto personal">💰</button><details class="profile-menu" id="profile-menu"><summary id="profile-trigger" aria-label="Abrir perfil" title="Mi perfil"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg><img id="profile-avatar-badge" class="profile-avatar" alt="" hidden></summary><div class="profile-popover"><p id="cloud-config-warning" class="mute" hidden></p><form id="cloud-auth-form"><div id="cloud-signed-out"><h2 class="profile-heading">Mi cuenta</h2><p class="profile-note">Inicia sesión para sincronizar tus registros entre dispositivos.</p><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="Contraseña" required><div class="profile-actions"><button id="cloud-login" type="submit" name="auth-action" value="login">Iniciar sesión</button><button id="cloud-signup" type="submit" name="auth-action" value="signup" class="sec">Crear cuenta</button></div><button id="cloud-forgot" type="button" class="sec">¿Olvidaste tu contraseña?</button></div></form><div id="cloud-signed-in" hidden><div class="profile-identity"><div class="profile-avatar-frame"><img id="profile-avatar-preview" class="avatar-preview" alt="Foto de perfil"><svg id="profile-avatar-fallback" class="profile-icon profile-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg></div><div class="profile-identity-copy"><h2 id="profile-name-label">Mi perfil</h2><p id="cloud-user" class="profile-email"></p></div></div><label for="profile-display-name">Nombre visible</label><input id="profile-display-name" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu nombre"><button id="profile-save-name" type="button">Guardar nombre</button><label for="profile-avatar-input">Foto de perfil</label><input id="profile-avatar-input" type="file" accept="image/*"><button id="profile-remove-avatar" type="button" class="sec">Quitar foto</button><details class="profile-section"><summary>Cambiar contraseña</summary><form id="profile-password-form"><label for="profile-new-password">Nueva contraseña</label><input id="profile-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"><label for="profile-confirm-password">Confirma la contraseña</label><input id="profile-confirm-password" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Actualizar contraseña</button></form></details><button id="cloud-logout" type="button" class="sec">Cerrar sesión</button></div><p id="cloud-auth-msg" class="profile-message" role="status" aria-live="polite"></p><button id="cloud-recovery-open" type="button" class="sec" hidden>Continuar cambio de contraseña</button></div></details><button type="button" class="go mast-action" data-go="set" aria-label="Ajustes" title="Ajustes">⚙️</button></div></header><h1 id="ttl">INICIO</h1>
 
 
 <section id="t-ini" class="sec-tab on"><div class="chips" id="ichips"><button data-p="hoy">Hoy</button><button data-p="semana" class="sec">Semana</button><button data-p="cal" class="sec">Este mes</button><button data-p="cus" class="sec">Rango</button></div><div class="row date-range" id="icus" hidden><div><label for="ic1">Desde</label><input type="date" id="ic1"></div><div><label for="ic2">Hasta</label><input type="date" id="ic2"></div></div><div class="home-summary"><div class="card hero balance-hero"><svg class="map" viewBox="0 0 340 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="blocks" width="46" height="33" patternTransform="rotate(-24)" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="39" height="26" rx="3" fill="#1b427d" stroke="#4168a0"/></pattern></defs><rect width="340" height="200" fill="url(#blocks)"/><path d="M-20 188 62 151 82 105 142 78 165 120 224 94 252 43 348 -1" fill="none" stroke="#94d6ff" stroke-width="4" stroke-linejoin="round"/><circle cx="165" cy="120" r="7" fill="#d6efff" stroke="#153567" stroke-width="3"/></svg><div class="balance-part"><span class="balance-label">Acumulado</span><strong class="balance-value" id="balance-before">$0</strong></div><span class="balance-operator" aria-hidden="true">+</span><div class="balance-part"><span class="balance-label">Hoy</span><strong class="balance-value" id="balance-today">$0</strong></div><span class="balance-operator" aria-hidden="true">=</span><div class="balance-part balance-total"><span class="balance-label">Disponible</span><strong class="balance-value" id="in">$0</strong></div></div><div id="imini"></div></div><section class="card maintenance-summary"><h2><span aria-hidden="true">⛽</span> Gasolina y mantenimiento</h2><div class="operating-table-wrap" id="operating-summary"></div></section><div class="actions home-dashboard-actions"><button onclick="showTab('reg')">💵 Registrar jornada</button><button class="sec" onclick="showTab('gas')">🧾 Agregar gasto</button><button class="sec" onclick="document.getElementById('wallet-card').scrollIntoView({behavior:'smooth',block:'start'})">💰 Cuadre de saldos</button></div><div class="card" id="wallet-card"><h2>💵 Cuadre de saldos</h2>
@@ -1344,21 +1344,25 @@ async function connectAccount(session) {
   } else if (hasLocal) { revision=0; dirty=true; persist(); await synchronize(); }
   else { revision=0; dirty=false; persist(); statusText("Cuenta conectada · sin registros todavía"); }
 }
-$("cloud-login").onclick=async()=>{
+$("cloud-auth-form").onsubmit=async event=>{
+  event.preventDefault();
   if(!cloudReady){authStatus("La cuenta de nube aún no está configurada.");return;}
   const email=$("cloud-email").value.trim(),password=$("cloud-password").value;
-  if(!email||!password){authStatus("Escribe tu correo y contraseña.");return;}
-  authStatus("Conectando…");
-  try { await connectAccount(await authCall("token?grant_type=password",{email,password})); authStatus("Sesión iniciada."); }
-  catch(e){authStatus(e.message);}
-};
-$("cloud-signup").onclick=async()=>{
-  if(!cloudReady){authStatus("La cuenta de nube aún no está configurada.");return;}
-  const email=$("cloud-email").value.trim(),password=$("cloud-password").value;
-  if(!email||password.length<8){authStatus("Escribe un correo válido y una contraseña de al menos 8 caracteres.");return;}
-  authStatus("Creando cuenta…");
-  try { const session=await authCall("signup",{email,password}); if(session.access_token&&session.user){await connectAccount(session);authStatus("Cuenta creada y conectada.");}else authStatus("Cuenta creada. Confirma el correo y luego inicia sesión."); }
-  catch(e){authStatus(e.message);}
+  const action=event.submitter?.value||"login",login=$("cloud-login"),signup=$("cloud-signup");
+  if(action==="signup"&&password.length<8){authStatus("La contraseña debe tener al menos 8 caracteres.");$("cloud-password").focus();return;}
+  login.disabled=true;signup.disabled=true;
+  authStatus(action==="signup"?"Creando cuenta…":"Conectando…");
+  try {
+    if(action==="signup"){
+      const session=await authCall("signup",{email,password});
+      if(session.access_token&&session.user){await connectAccount(session);authStatus("Cuenta creada y conectada.");}
+      else authStatus("Cuenta creada. Confirma el correo y luego inicia sesión.");
+    }else{
+      await connectAccount(await authCall("token?grant_type=password",{email,password}));
+      authStatus("Sesión iniciada.");
+    }
+  }catch(e){authStatus(e.message||"No se pudo completar el acceso.");}
+  finally{login.disabled=false;signup.disabled=false;}
 };
 async function initPasswordRecovery() {
   if (portable) return;
@@ -1399,14 +1403,17 @@ async function initPasswordRecovery() {
 }
 $("cloud-forgot").onclick = async () => {
   if (!cloudReady) { authStatus("La cuenta de nube aún no está configurada."); return; }
-  const email = $("cloud-email").value.trim();
+  const emailField = $("cloud-email"), email = emailField.value.trim(), button = $("cloud-forgot");
   if (!email) { authStatus("Escribe tu correo para enviarte el enlace de recuperación."); $("cloud-email").focus(); return; }
+  if (!emailField.checkValidity()) { emailField.reportValidity(); return; }
+  button.disabled = true;
   authStatus("Enviando enlace…");
   const redirectTo = location.origin + location.pathname + location.search;
   try {
     await authCall("recover?redirect_to=" + encodeURIComponent(redirectTo), {email});
     authStatus("Si el correo corresponde a una cuenta, recibirás un enlace para cambiar la contraseña.");
-  } catch(e) { authStatus(e.message); }
+  } catch(e) { authStatus(e.message || "No se pudo enviar el enlace de recuperación."); }
+  finally { button.disabled = false; }
 };
 $("cloud-recovery-open").onclick = () => { if (cloudRecovery) $("cloud-recovery-dialog").showModal(); };
 $("cloud-recovery-later").onclick = () => $("cloud-recovery-dialog").close();
@@ -1681,6 +1688,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script></body>
 </html>
+
 
 
 
