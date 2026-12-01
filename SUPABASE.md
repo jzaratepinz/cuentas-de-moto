@@ -24,12 +24,13 @@ La clave publishable es apta para el navegador; las políticas RLS siguen proteg
 
 ## 2. Iniciar sesión en la app
 
-Abre la app, ve a **Más → Ajustes y copias de seguridad → Sincronizar mis datos**, crea tu cuenta e inicia sesión. Si este dispositivo ya tiene registros, la app los conserva y los sube al conectarse por primera vez. Cuando una cuenta ya tiene datos, la app permite elegir cuál copia conservar.
+Abre la app, ve a **Ajustes (⚙️, arriba a la derecha) → Sincronizar mis datos**, crea tu cuenta e inicia sesión. Si este dispositivo ya tiene registros, la app los conserva y los sube al conectarse por primera vez. Cuando una cuenta ya tiene datos, la app permite elegir cuál copia conservar.
 
 En otros dispositivos, abre la misma URL e inicia sesión con la misma cuenta. Los cambios se guardan localmente primero y se sincronizan al conectarse.
 
 ## Privacidad
 
 La base guarda una fila por cuenta. Las políticas RLS y la función de sincronización comprueban la identidad autenticada; la clave pública sola no permite leer los registros de otra cuenta. La app nunca necesita la clave `service_role`.
+
 
 
