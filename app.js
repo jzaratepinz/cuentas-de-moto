@@ -260,7 +260,15 @@ let profileReturnToMenu = false;
 let mastShortcutReturnTab = "ini";
 document.addEventListener("click",function(e){
   var close=e.target.closest(".profile-subview-close");
-  if(close){showTab(profileReturnTab);$("profile-menu").open=profileReturnToMenu;return}
+  if(close){
+    var returnToMenu=profileReturnToMenu;
+    var returnTab=returnToMenu?profileReturnTab:mastShortcutReturnTab;
+    profileReturnToMenu=false;
+    mastShortcutReturnTab="ini";
+    showTab(returnTab||"ini");
+    $("profile-menu").open=returnToMenu;
+    return;
+  }
   var b=e.target.closest(".go");
   if(b){
     var mastShortcut=b.closest(".mast-actions")&&["mot","bud","set"].indexOf(b.dataset.go)>-1;
@@ -583,5 +591,6 @@ buildBud();
 $("exp").onclick=function(){var t=JSON.stringify(S);
   try{navigator.clipboard.writeText(t).then(function(){msg("Datos copiados")},function(){$("imp").value=t;msg("Copie el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}};
 $("impb").onclick=function(){try{var n=JSON.parse($("imp").value);if(n&&n.s&&n.d&&n.g){if(!window._rc){window._rc=1;msg("Toque Restaurar otra vez para reemplazar sus datos actuales");setTimeout(function(){window._rc=0},6000);return}window._rc=0;S=n;fix();syncApps();save();buildBud();buildDay();loadDay();all();loadPartQuote();msg("Datos restaurados")}else msg("La copia no es válida")}catch(e){msg("La copia no es válida")}};
+
 
 
