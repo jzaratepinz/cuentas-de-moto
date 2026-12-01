@@ -10,7 +10,7 @@ Aplicación web progresiva (PWA) para registrar ingresos, gastos, finanzas perso
 
 ## Datos y privacidad
 
-Los registros se guardan primero en el almacenamiento local del navegador. Para sincronizarlos entre dispositivos, configura Supabase siguiendo [SUPABASE.md](SUPABASE.md) y entra con la misma cuenta en cada dispositivo. La clave `publishable` es apta para la app web; las políticas RLS protegen los datos de cada cuenta. Nunca incluyas una clave `secret` o `service_role`. Haz copias desde **Más → Ajustes y copias de seguridad**. El código es público; los registros personales no se guardan en GitHub.
+Los registros se guardan primero en el almacenamiento local del navegador. Para sincronizarlos entre dispositivos, configura Supabase siguiendo [SUPABASE.md](SUPABASE.md) y entra con la misma cuenta en cada dispositivo. La clave `publishable` es apta para la app web; las políticas RLS protegen los datos de cada cuenta. Nunca incluyas una clave `secret` o `service_role`. Haz copias desde **Ajustes (⚙️, arriba a la derecha)**. El código es público; los registros personales no se guardan en GitHub.
 
 ## Obligaciones vehiculares
 
@@ -22,5 +22,6 @@ En el repositorio, abre **Settings → Pages**, selecciona **Deploy from a branc
 
 ## Sincronización entre dispositivos
 
-La pantalla **Más → Ajustes y copias de seguridad → Sincronizar mis datos** permite crear una cuenta y sincronizar registros. Antes de usarla, crea un proyecto de Supabase, ejecuta `supabase-schema.sql`, y coloca el Project URL y la clave pública `anon` en `supabase-config.js`. La app conserva los datos locales y pide resolver cualquier diferencia entre copias.
+La pantalla **Ajustes (⚙️, arriba a la derecha) → Sincronizar mis datos** permite crear una cuenta y sincronizar registros. Antes de usarla, crea un proyecto de Supabase, ejecuta `supabase-schema.sql`, y coloca el Project URL y la clave pública `anon` en `supabase-config.js`. La app conserva los datos locales y pide resolver cualquier diferencia entre copias.
+
 
