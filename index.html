@@ -665,8 +665,10 @@ h3 { font-size: 14px !important; line-height: 1.3; }
 .hero-eyebrow { color: #e1efff; font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .hero-description { color: #fff; font-size: 12px; line-height: 1.2; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 #t-ini .hero .big { margin: 2px 0 0; font-size: clamp(26px, 5vw, 38px); line-height: 1.08; }
-button { border-radius: 12px; letter-spacing: .01em; }
+button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; }
 .chips button { min-height: 40px; letter-spacing: .06em; }
+#ichips { margin: 0 auto 14px; }
+.chips button:not(.sec) { background: #a3c7ff; color: #11284a; }
 @media (min-width: 780px) {
   .home-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-summary .hero { grid-column: 1 / -1; }
@@ -1631,6 +1633,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script></body>
 </html>
+
 
 
 
