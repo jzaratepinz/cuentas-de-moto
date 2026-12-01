@@ -258,9 +258,24 @@ function cdel(b,fn){if(b.dataset.c){b.dataset.c="";fn();return}b.dataset.c="1";v
 let profileReturnTab = "ini";
 let profileReturnToMenu = false;
 let mastShortcutReturnTab = "ini";
+let settingsOverlayOpen = false;
+function closeSettingsOverlay(){
+  if(!settingsOverlayOpen)return;
+  $("t-set").className="sec-tab";
+  settingsOverlayOpen=false;
+  $("settings-toggle").setAttribute("aria-expanded","false");
+}
+function toggleSettingsOverlay(){
+  if(settingsOverlayOpen){closeSettingsOverlay();return}
+  $("t-set").className="sec-tab on settings-overlay";
+  settingsOverlayOpen=true;
+  $("settings-toggle").setAttribute("aria-expanded","true");
+  $("profile-menu").open=false;
+}
 document.addEventListener("click",function(e){
   var close=e.target.closest(".profile-subview-close");
   if(close){
+    if(settingsOverlayOpen){closeSettingsOverlay();return}
     var returnToMenu=profileReturnToMenu;
     var returnTab=returnToMenu?profileReturnTab:mastShortcutReturnTab;
     profileReturnToMenu=false;
@@ -271,7 +286,9 @@ document.addEventListener("click",function(e){
   }
   var b=e.target.closest(".go");
   if(b){
-    var mastShortcut=b.closest(".mast-actions")&&["mot","bud","set"].indexOf(b.dataset.go)>-1;
+    if(b.id==="settings-toggle"){toggleSettingsOverlay();return}
+    if(settingsOverlayOpen)closeSettingsOverlay();
+    var mastShortcut=b.closest(".mast-actions")&&["mot","bud"].indexOf(b.dataset.go)>-1;
     if(mastShortcut){
       var activeShortcutTab=Array.prototype.slice.call(document.querySelectorAll(".sec-tab.on")).find(function(c){return c.getClientRects().length>0}),activeShortcutId=activeShortcutTab?activeShortcutTab.id.slice(2):"ini";
       if(activeShortcutId===b.dataset.go){
@@ -290,8 +307,11 @@ document.addEventListener("click",function(e){
     }
     $("profile-menu").open=false;
     showTab(b.dataset.go);
+    return;
   }
+  if(settingsOverlayOpen&&!e.target.closest("#t-set"))closeSettingsOverlay();
 });
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSettingsOverlay()});
 function nextM(){var L={},r=[],km=S.mo.km||0,t0=new Date(iso(new Date())).getTime();S.m.forEach(function(x){if(!L[x.c]||x.km>=L[x.c].km)L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km}if(im){var d=new Date(x.f);d.setMonth(d.getMonth()+im);o.nd=iso(d);o.dleft=Math.round((d.getTime()-t0)/864e5)}o.urg=!!((ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
 function alerts(){var a=[],km=S.mo.km||0,t0=new Date(iso(new Date())).getTime(),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((new Date(f).getTime()-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
 var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&km&&x.left<=300)m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
@@ -375,7 +395,7 @@ $("csv").onclick=function(){var r=["tipo,fecha,categoria_o_app,valor,comision_o_
 $("bk").onclick=function(){var t="";try{t=localStorage.getItem(K+"_bak")||""}catch(e){}if(!t){msg("No hay respaldo inicial");return}copyT(t)};
 var TT={ini:"Inicio",reg:"Ingresos",gas:"Gastos",res:"Finanzas",mot:"Mi moto",mas:"Más",bud:"Presupuesto",set:"Ajustes"};
 function setTtl(t){$("ttl").textContent=(TT[t]||"Cuentas de moto").toLocaleUpperCase("es-CO")}
-function showTab(t){[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"mas":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":""});setTtl(t);refreshDateWeekdays();window.scrollTo(0,0)}
+function showTab(t){if(settingsOverlayOpen)closeSettingsOverlay();[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"mas":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":""});setTtl(t);refreshDateWeekdays();window.scrollTo(0,0)}
 document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(!b)return;showTab(b.dataset.t)});
 function syncApps(){APPS=["Didi","Picap","Uber","Yango","inDrive"].concat(S.ax||[])}
 function cn(n){return new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n||0))}
@@ -623,6 +643,7 @@ buildBud();
 $("exp").onclick=function(){var t=JSON.stringify(S);
   try{navigator.clipboard.writeText(t).then(function(){msg("Datos copiados")},function(){$("imp").value=t;msg("Copie el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}};
 $("impb").onclick=function(){try{var n=JSON.parse($("imp").value);if(n&&n.s&&n.d&&n.g){if(!window._rc){window._rc=1;msg("Toque Restaurar otra vez para reemplazar sus datos actuales");setTimeout(function(){window._rc=0},6000);return}window._rc=0;S=n;fix();syncApps();save();buildBud();buildDay();loadDay();all();loadPartQuote();msg("Datos restaurados")}else msg("La copia no es válida")}catch(e){msg("La copia no es válida")}};
+
 
 
 
