@@ -842,6 +842,27 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 .payment-week-empty { margin:0; padding:9px 0 3px; color:var(--mute); font-size:12px; }
 @media (max-width:360px) { .home-dashboard-actions { gap:5px; } .home-dashboard-actions > button, .home-dashboard-actions > button.sec { min-height:62px; font-size:9px; } .payment-week-tabs { gap:4px; } .payment-week-tabs > button { min-width:54px; padding-inline:7px; font-size:9px; } }
 </style>
+<style id="balance-emphasis-and-settings">
+.balance-hero { min-height:116px; padding:18px clamp(12px,3vw,24px); gap:clamp(5px,1.2vw,12px); border:1px solid #36598d; border-radius:15px; }
+.balance-hero .balance-part { gap:9px; }
+.balance-hero .balance-label { color:#c9f49a; font-size:clamp(11px,1.35vw,13px); line-height:1.2; letter-spacing:.055em; }
+.balance-hero .balance-value { color:#d0f99e; font-size:clamp(18px,3.2vw,25px); line-height:1.12; font-weight:850; letter-spacing:-.035em; }
+.balance-hero .balance-total .balance-value { color:#e0ffb0; }
+.balance-hero .balance-operator { color:#d9eaff; font-size:clamp(16px,2.2vw,22px); }
+.settings-subheading { margin:18px 0 8px; padding-top:12px; border-top:1px solid var(--line); font-size:13px !important; text-transform:uppercase; letter-spacing:.04em; }
+@media (max-width:480px) {
+ .balance-hero { min-height:106px; padding:17px 10px; gap:4px; }
+ .balance-hero .balance-label { font-size:clamp(10px,3vw,12px); letter-spacing:.025em; }
+ .balance-hero .balance-value { font-size:clamp(14px,4.5vw,21px); }
+ .balance-hero .balance-operator { font-size:clamp(14px,4vw,18px); }
+}
+@media (max-width:370px) {
+ .balance-hero { min-height:102px; padding:16px 8px; gap:3px; }
+ .balance-hero .balance-label { font-size:10px; }
+ .balance-hero .balance-value { font-size:14px; }
+ .balance-hero .balance-operator { font-size:14px; }
+}
+</style>
 </head>
 <body>
 <header class="mast"><div class="mast-brand"><img class="mark" src="icon-192.png" alt="" width="42" height="42"><div class="mast-title"><span class="brand">CUENTAS</span><p class="mute" id="cst" role="status"></p></div></div><div class="mast-actions"><small id="today"></small><button type="button" class="go mast-action" data-go="mot" aria-label="Mi moto" title="Mi moto">🏍️</button><button type="button" class="go mast-action" data-go="bud" aria-label="Presupuesto personal" title="Presupuesto personal">💰</button><details class="profile-menu" id="profile-menu"><summary id="profile-trigger" aria-label="Abrir perfil" title="Mi perfil"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg><img id="profile-avatar-badge" class="profile-avatar" alt="" hidden></summary><div class="profile-popover"><p id="cloud-config-warning" class="mute" hidden></p><form method="post" id="cloud-auth-form"><div id="cloud-signed-out"><h2 class="profile-heading">Mi cuenta</h2><p class="profile-note">Inicia sesión para sincronizar tus registros entre dispositivos.</p><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="Contraseña" required><div class="profile-actions"><button id="cloud-login" type="submit" name="auth-action" value="login">Iniciar sesión</button><button id="cloud-signup" type="submit" name="auth-action" value="signup" class="sec">Crear cuenta</button></div><button id="cloud-forgot" type="button" class="sec">¿Olvidaste tu contraseña?</button></div></form><div id="cloud-signed-in" hidden><div class="profile-identity"><div class="profile-avatar-frame"><img id="profile-avatar-preview" class="avatar-preview" alt="Foto de perfil"><svg id="profile-avatar-fallback" class="profile-icon profile-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg></div><div class="profile-identity-copy"><h2 id="profile-name-label">Mi perfil</h2><p id="cloud-user" class="profile-email"></p></div></div><label for="profile-display-name">Nombre visible</label><input id="profile-display-name" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu nombre"><button id="profile-save-name" type="button">Guardar nombre</button><label for="profile-avatar-input">Foto de perfil</label><input id="profile-avatar-input" type="file" accept="image/*"><button id="profile-remove-avatar" type="button" class="sec">Quitar foto</button><details class="profile-section"><summary>Cambiar contraseña</summary><form method="post" id="profile-password-form"><label for="profile-new-password">Nueva contraseña</label><input id="profile-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"><label for="profile-confirm-password">Confirma la contraseña</label><input id="profile-confirm-password" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Actualizar contraseña</button></form></details><button id="cloud-logout" type="button" class="sec">Cerrar sesión</button></div><p id="cloud-auth-msg" class="profile-message" role="status" aria-live="polite"></p><button id="cloud-recovery-open" type="button" class="sec" hidden>Continuar cambio de contraseña</button></div></details><button type="button" class="go mast-action" data-go="set" aria-label="Ajustes" title="Ajustes">⚙️</button></div></header><h1 id="ttl">INICIO</h1>
@@ -903,13 +924,13 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
   <details class="card accordion" id="personal-categories"><summary><h2>Categorías y presupuesto mensual</h2></summary><div class="accordion-body"><div id="bcat"></div><div class="brow" style="grid-template-columns:1fr auto"><input id="bnew" placeholder="Nueva categoría"><button type="button" id="badd" class="x" style="color:var(--acc)">Agregar</button></div><button type="button" id="saveB">Guardar cambios</button></div></details>
 </section><section id="t-set" class="sec-tab"><button type="button" class="sec profile-subview-close" aria-label="Cerrar y volver al perfil" title="Volver al perfil">×</button>
   <dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec">Más tarde</button></div></form></dialog>
-  <details class="card accordion"><summary><h2>Sus datos</h2></summary><div class="accordion-body">
+  <details class="card accordion"><summary><h2>Costos, metas y comisiones</h2></summary><div class="accordion-body">
     <label for="sg">Precio del galón (COP)</label><input data-pesos id="sg" inputmode="numeric">
     <label for="sk">Km por galón (Gixxer 150 en ciudad: 100 a 130)</label><input id="sk" inputmode="decimal">
     <label for="sm">Desgaste por km: aceite, llantas, kit de arrastre, frenos (COP)</label><input data-pesos id="sm" inputmode="numeric">
     <label for="sf">Gastos fijos del mes: SOAT, tecno, seguro, cuota, datos (COP)</label><input data-pesos id="sf" inputmode="numeric"><label for="sd">Días que trabaja al mes</label><input id="sd" inputmode="numeric"><label for="smeta">Meta de utilidad por km (COP)</label><input data-pesos id="smeta" inputmode="numeric"><label for="sgm">Gasolina</label><select id="sgm"><option value="calc">Calculada con los km</option><option value="real">La que yo registro</option></select><label for="smm">Mantenimiento y desgaste</label><select id="smm"><option value="calc">Calculado por km</option><option value="real">Lo que yo registro</option></select><label for="sfm">Gastos fijos</label><select id="sfm"><option value="real">Los que yo registro</option><option value="calc">Prorrateados por día trabajado</option></select>
+    <h3 class="settings-subheading">Comisión de cada app</h3><div id="comis" class="row"></div><div class="brow" style="grid-template-columns:1fr auto"><input id="apn" placeholder="Otra aplicación"><button type="button" id="apa" class="x" style="color:var(--acc)">Agregar</button></div><div id="apl"></div><button type="button" id="saveS">Guardar ajustes</button><p class="mute" id="cpk"></p>
   </div></details>
-  <details class="card accordion"><summary><h2>Comisión de cada app</h2></summary><div class="accordion-body"><div id="comis" class="row"></div><div class="brow" style="grid-template-columns:1fr auto"><input id="apn" placeholder="Otra aplicación"><button type="button" id="apa" class="x" style="color:var(--acc)">Agregar</button></div><div id="apl"></div><button type="button" id="saveS">Guardar ajustes</button><p class="mute" id="cpk"></p></div></details>
   <details class="card accordion" id="moto-categories"><summary><h2>Categorías de moto</h2></summary><div class="accordion-body"><div id="gcl"></div><div class="brow" style="grid-template-columns:1fr auto"><input id="gcn" placeholder="Nueva categoría"><button type="button" id="gca" class="x" style="color:var(--acc)">Agregar</button></div></div></details>
   <details class="card accordion"><summary><h2>Copia de seguridad</h2></summary><div class="accordion-body">
     <p class="mute">Para traer tus registros anteriores, copia los datos del sitio original y pégalos aquí.</p>
@@ -1703,6 +1724,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script></body>
 </html>
+
 
 
 
