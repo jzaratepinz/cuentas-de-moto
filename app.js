@@ -58,7 +58,7 @@ function currentWeek(today = new Date()) {
   const thursday = new Date(Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3));
   const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1);
   const number = Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
-  return { start: iso(monday), end: iso(sunday), number };
+  return { start: iso(monday), end: iso(sunday), number, year: thursday.getUTCFullYear() };
 }
 function updateWeekLabels() {
   const week = currentWeek();
@@ -466,15 +466,47 @@ $("ialert").innerHTML=oblAlerts()
 }
 function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
 function remainingBudgetPayment(name,month){if((S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}))return 0;var today=iso(new Date()),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0);return Math.max(0,(Number(S.b.cat[name])||0)-spent)}
+var paymentPeriodOffset=0;
 function renderPaymentPlan(){
-  var today=iso(new Date()),base=new Date(today+"T00:00:00"),horizon=iso(new Date(base.getFullYear(),base.getMonth(),base.getDate()+14)),month=today.slice(0,7),nextMonth=iso(new Date(base.getFullYear(),base.getMonth()+1,1)).slice(0,7),payments=[];
-  Object.keys(S.b.payDays||{}).forEach(function(name){var day=Number(S.b.payDays[name]);if(!day)return;[month,nextMonth].forEach(function(m){var date=paymentDate(m,day);if(date>horizon||(date<today&&m!==month))return;var manuallyPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===m}),amount=remainingBudgetPayment(name,m),paid=manuallyPaid||(Number(S.b.cat[name])>0&&amount===0);payments.push({name:name,month:m,date:date,amount:amount,paid:paid})})});
+  var today=iso(new Date()),todayWeek=currentWeek(),todayMonday=new Date(todayWeek.start+"T00:00:00"),firstMonday=new Date(todayMonday);
+  firstMonday.setDate(firstMonday.getDate()-7);
+  var periodCount=12,periods=[];
+  for(var index=0;index<periodCount;index++){
+    var start=new Date(firstMonday);start.setDate(start.getDate()+index*14);
+    var end=new Date(start);end.setDate(end.getDate()+13);
+    var firstWeek=currentWeek(start),lastWeek=currentWeek(end);
+    periods.push({start:iso(start),end:iso(end),firstWeek:firstWeek.number,lastWeek:lastWeek.number,label:"SEM. "+firstWeek.number+"–"+lastWeek.number});
+  }
+  paymentPeriodOffset=Math.max(0,Math.min(paymentPeriodOffset,periods.length-1));
+  var selected=periods[paymentPeriodOffset],payments=[],monthCursor=new Date(Number(selected.start.slice(0,4)),Number(selected.start.slice(5,7))-1,1),lastMonth=new Date(Number(selected.end.slice(0,4)),Number(selected.end.slice(5,7))-1,1);
+  while(monthCursor<=lastMonth){
+    var month=iso(monthCursor).slice(0,7);
+    Object.keys(S.b.payDays||{}).forEach(function(name){
+      var day=Number(S.b.payDays[name]);if(!day)return;
+      var date=paymentDate(month,day);if(date<selected.start||date>selected.end)return;
+      var manuallyPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month});
+      var amount=remainingBudgetPayment(name,month),paid=manuallyPaid||(Number(S.b.cat[name])>0&&amount===0);
+      payments.push({name:name,month:month,date:date,amount:amount,paid:paid});
+    });
+    monthCursor.setMonth(monthCursor.getMonth()+1);
+  }
   payments.sort(function(a,b){return a.date.localeCompare(b.date)||a.name.localeCompare(b.name,"es")});
-  var due=payments.filter(function(x){return!x.paid}),paid=payments.filter(function(x){return x.paid}),total=due.reduce(function(sum,x){return sum+x.amount},0);
-  if(!payments.length){$("payment-plan-list").innerHTML='<p class="mute">No tienes pagos programados en estas fechas. Asígnales un día desde “Configurar días de pago”.</p>';return}
+  $("payment-plan-heading").textContent="📅 Próximos pagos · SEM. "+todayWeek.number;
+  $("payment-periods").innerHTML=periods.map(function(period,index){return'<button type="button" class="payment-week-button'+(index===paymentPeriodOffset?' active':'')+'" data-period="'+index+'" aria-pressed="'+(index===paymentPeriodOffset)+'">'+esc(period.label)+'</button>'}).join("");
+  var rangeStart=selected.start.split("-").slice(1).reverse().join("/"),rangeEnd=selected.end.split("-").slice(1).reverse().join("/");
+  $("payment-plan-range").textContent="Semanas "+selected.firstWeek+"–"+selected.lastWeek+" · "+rangeStart+" – "+rangeEnd;
   function entry(x,checked){var diff=Math.round((Date.parse(x.date+"T00:00:00")-Date.parse(today+"T00:00:00"))/864e5),status=diff<0?"Venció hace "+(-diff)+(diff===-1?" día":" días"):diff===0?"Vence hoy":"Vence en "+diff+(diff===1?" día":" días");return'<div class="payment-plan-entry'+(diff<0&&!checked?" overdue":"")+'"><div class="payment-plan-entry-top"><b>'+esc(x.name)+'</b><strong>'+(x.amount?cop(x.amount):"Sin monto asignado")+'</strong></div><div class="payment-plan-entry-bottom"><span>'+esc(fd(x.date))+' · '+status+'</span><label class="payment-check"><input type="checkbox" data-payment-name="'+esc(x.name)+'" data-payment-month="'+x.month+'"'+(checked?" checked":"")+'> Pagado</label></div></div>'}
-  $("payment-plan-list").innerHTML='<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div><div class="payment-plan-total"><span>Pendiente en la lista</span><b>'+cop(total)+'</b></div>'+(paid.length?'<details class="payment-plan-paid"><summary>Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"");
+  var markup="";
+  for(var weekOffset=0;weekOffset<2;weekOffset++){
+    var weekStart=new Date(selected.start+"T00:00:00");weekStart.setDate(weekStart.getDate()+weekOffset*7);
+    var weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+6);
+    var weekStartIso=iso(weekStart),weekEndIso=iso(weekEnd),weekNumber=currentWeek(weekStart).number;
+    var weekPayments=payments.filter(function(x){return x.date>=weekStartIso&&x.date<=weekEndIso}),due=weekPayments.filter(function(x){return!x.paid}),paid=weekPayments.filter(function(x){return x.paid}),total=due.reduce(function(sum,x){return sum+x.amount},0);
+    markup+='<section class="payment-week"><div class="payment-week-heading"><b>SEMANA '+weekNumber+'</b><strong>'+cop(total)+'</strong></div>'+(due.length?'<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div>':'<p class="payment-week-empty">Sin pagos pendientes.</p>')+(paid.length?'<details class="payment-plan-paid"><summary>Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"")+'</section>';
+  }
+  $("payment-plan-list").innerHTML=markup;
 }
+$("payment-periods").onclick=function(event){var button=event.target.closest("button[data-period]");if(!button)return;paymentPeriodOffset=Number(button.dataset.period)||0;renderPaymentPlan();var active=$("payment-periods").querySelector(".active");if(active)active.scrollIntoView({block:"nearest",inline:"center"})};
 $("payment-plan-list").onchange=function(event){var input=event.target.closest("input[data-payment-name]");if(!input)return;var name=input.dataset.paymentName,month=input.dataset.paymentMonth,paid=(S.b.paidOutside||[]).filter(function(x){return x.name!==name||x.month!==month});if(input.checked)paid.push({name:name,month:month});S.b.paidOutside=paid;save();renderPaymentPlan();msg(input.checked?"Pago marcado como pagado":"Pago devuelto a pendientes")};
 $("payment-plan-settings").onclick=function(){showTab("bud");var editor=$("personal-categories");editor.open=true;editor.scrollIntoView({behavior:"smooth",block:"start"})};
 function renderWeekdayProfit(period) {
@@ -591,6 +623,7 @@ buildBud();
 $("exp").onclick=function(){var t=JSON.stringify(S);
   try{navigator.clipboard.writeText(t).then(function(){msg("Datos copiados")},function(){$("imp").value=t;msg("Copie el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}};
 $("impb").onclick=function(){try{var n=JSON.parse($("imp").value);if(n&&n.s&&n.d&&n.g){if(!window._rc){window._rc=1;msg("Toque Restaurar otra vez para reemplazar sus datos actuales");setTimeout(function(){window._rc=0},6000);return}window._rc=0;S=n;fix();syncApps();save();buildBud();buildDay();loadDay();all();loadPartQuote();msg("Datos restaurados")}else msg("La copia no es válida")}catch(e){msg("La copia no es válida")}};
+
 
 
 
