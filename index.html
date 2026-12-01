@@ -778,6 +778,34 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
   .mast-actions .mast-action { flex-basis:34px; width:34px; height:34px; min-height:34px; font-size:15px; }
   .mast-actions .profile-menu > summary { width:34px; height:34px; }
 }
+/* Ajustes comunes para que la PWA aproveche el ancho real de cada celular. */
+@media (max-width:779px) {
+  body { width:100%; max-width:100%; padding-inline:clamp(10px,3.5vw,16px); }
+  .sec-tab, .card, .row, .actions, .home-summary { min-width:0; }
+  .tbl, .operating-table-wrap, .journey-table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+}
+@media (max-width:480px) {
+  body { padding-bottom:calc(116px + env(safe-area-inset-bottom,0px)); }
+  .journey-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .journey-filters > div { min-width:0; }
+  .journey-filters button { grid-column:1/-1; width:100%; }
+  .budget-month-controls { grid-template-columns:minmax(0,1fr); }
+  .close-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .close-totals > :last-child { grid-column:1/-1; }
+  .close-totals output { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .operating-table th, .operating-table td { padding-inline:4px; white-space:normal; overflow-wrap:anywhere; }
+  .daily-row { grid-template-columns:minmax(0,1fr) auto; }
+  .daily-value { min-width:0; }
+}
+@media (max-width:360px) {
+  .card { padding:12px; }
+  .row { gap:7px; }
+  .home-dashboard-actions { grid-template-columns:minmax(0,1fr); }
+  .home-dashboard-actions > button { min-height:46px; }
+  .vehicle-links { grid-template-columns:minmax(0,1fr); }
+  .budget-kpis { gap:4px; }
+  .budget-kpi { padding-inline:2px; }
+}
 </style>
 </head>
 <body>
@@ -1633,6 +1661,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script></body>
 </html>
+
 
 
 
