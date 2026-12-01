@@ -806,6 +806,26 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
   .budget-kpis { gap:4px; }
   .budget-kpi { padding-inline:2px; }
 }
+/* Tarjetas más compactas sin reducir los controles táctiles. */
+.card { margin:8px 0; padding:12px; border-radius:13px; }
+.card > h2 { margin-bottom:8px; }
+.home-summary { gap:6px; margin-block:7px; }
+.home-summary .hero { min-height:116px; padding:12px clamp(12px,2vw,18px); }
+.home-summary .summary-tile { min-height:156px; gap:5px; padding:10px 7px; }
+.maintenance-summary > h2 { margin-bottom:8px; }
+.maintenance-tile { min-height:128px; gap:6px; padding:10px 7px; }
+@media (max-width:480px) {
+  .card { margin:7px 0; padding:11px; }
+  .home-summary .hero { min-height:108px; padding:10px 12px; }
+  .home-summary .summary-tile { min-height:146px; padding:9px 5px; }
+}
+@media (max-width:360px) {
+  .card { margin:6px 0; padding:9px; }
+  .home-summary { gap:5px; }
+  .home-summary .summary-tile { min-height:136px; gap:4px; padding:8px 4px; }
+  .home-summary .summary-tile h3 { min-height:2em; }
+  .maintenance-tile { min-height:112px; gap:5px; padding:8px 5px; }
+}
 </style>
 </head>
 <body>
@@ -1661,6 +1681,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script></body>
 </html>
+
 
 
 
