@@ -158,11 +158,23 @@ h2 { font-size: 19px; letter-spacing: -.025em; }
 .category-editor > summary::-webkit-details-marker { display: none; }
 .category-editor > summary::after { content: "+"; color: var(--mute); font-size: 20px; line-height: 1; }
 .category-editor[open] > summary::after { content: "−"; }
-.category-editor-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: end; gap: 6px 8px; padding: 0 10px 10px; }
+.category-editor-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 8px; padding: 0 10px 10px; }
+.category-editor-field { min-width: 0; }
 .category-editor-fields label { margin: 0; font-size: 12px; }
-.category-editor-fields input { min-width: 0; }
+.category-editor-fields input, .category-editor-fields select { min-width: 0; margin-top: 4px; }
 .category-editor-fields button { min-height: 40px; }
-@media (max-width: 480px) { .category-editor-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .category-editor-fields button { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .category-editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .category-editor-fields button { grid-column: 1 / -1; } }
+.payment-plan-list { display: grid; gap: 8px; }
+.payment-plan-entry { padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); }
+.payment-plan-entry.overdue { border-color: color-mix(in srgb, var(--neg) 50%, var(--line)); }
+.payment-plan-entry-top, .payment-plan-entry-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.payment-plan-entry-top b { min-width: 0; overflow-wrap: anywhere; }
+.payment-plan-entry-bottom { margin-top: 6px; color: var(--mute); font-size: 12px; }
+.payment-plan-entry .payment-check { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); white-space: nowrap; }
+.payment-plan-entry .payment-check input { width: 18px; height: 18px; min-height: 18px; margin: 0; }
+.payment-plan-total { display: flex; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 750; }
+.payment-plan-paid { margin-top: 10px; }
+.payment-plan-card > button { width: 100%; margin-top: 10px; }
 .brand { font-weight: 750; letter-spacing: -.04em; font-size: 19px; }
 .mast small { display:block; min-width:0; color:var(--mute); font-size:12px; max-width:130px; text-align:right; line-height:1.2; }
 @media (max-width:480px) {
@@ -759,7 +771,7 @@ button { border-radius: 12px; letter-spacing: .01em; }
 <label for="wallet-source">Dónde tienes el dinero</label><select id="wallet-source"></select>
 <div id="wallet-custom" hidden><label for="wallet-name">Nombre de la cuenta</label><input id="wallet-name" maxlength="60" placeholder="Nombre del banco, billetera o app"></div>
 <label for="wallet-amount">Saldo actual en pesos</label><input data-pesos id="wallet-amount" inputmode="numeric" required placeholder="$12.000.000">
-<button>Guardar saldo</button></form></details></div><div id="imeta" hidden></div><div class="card"><h2><span aria-hidden="true">📈</span> Este mes contra el anterior</h2><div id="icmp"></div></div><div id="iapp" hidden></div><div class="card"><h2><span aria-hidden="true">🔔</span> Próximas obligaciones</h2><div id="ialert"></div></div><div id="icash" hidden></div></section><section id="t-mot" class="sec-tab"><details class="card accordion"><summary><h2>Ficha de la moto</h2></summary><div class="accordion-body"><label for="vehicle-select">Vehículo activo</label><div class="row"><select id="vehicle-select" aria-label="Vehículo activo"></select><button type="button" id="add-vehicle" class="sec">＋ Agregar moto</button></div><small class="mute">Cada moto guarda su ficha, documentos, obligaciones e historial de mantenimiento. Ingresos y gastos se comparten en los informes.</small><div class="row"><div><label for="mp">Placa</label><input id="mp" autocomplete="off"></div><div><label for="ma">Año modelo</label><input id="ma" inputmode="numeric"></div></div><div class="row"><div><label for="mbrand">Marca</label><input id="mbrand" placeholder="Ej. Suzuki"></div><div><label for="mline">Línea</label><input id="mline" placeholder="Ej. Gixxer 150"></div></div><div class="row"><div><label for="mcc">Cilindraje (cc)</label><input id="mcc" type="number" min="1" inputmode="numeric" placeholder="Ej. 155"></div><div><label for="mreg">Fecha de matrícula</label><input id="mreg" type="date"></div></div><div class="row"><div><label for="mdept">Departamento de matrícula</label><select id="mdept"><option value="">Selecciona</option><option>Bogotá D.C.</option><option>Cundinamarca</option><option>Otro departamento</option></select></div><div><label for="mk">Km actual</label><input id="mk" inputmode="numeric"></div></div><label for="mc">Color</label><input id="mc"><label for="mval">Avalúo oficial 2026 (SIBGA)</label><input id="mval" data-pesos inputmode="numeric" placeholder="Solo si paga impuesto vehicular"><label for="mrate">Tarifa de impuesto (%) según Hacienda</label><input id="mrate" inputmode="decimal" value="1,5"><small class="mute">Referencia nacional 1,5%; en algunas jurisdicciones se suma 0,2 puntos. Confirma la tarifa que aparece en la factura.</small><button id="mfs">Guardar ficha y calcular obligaciones</button><div class="vehicle-links" style="margin-top:10px"><a class="button-link" target="_blank" rel="noopener" href="https://www.runt.gov.co/actores/ciudadano/consulta-de-vehiculos-por-placa">Consultar placa en RUNT</a><a class="button-link" target="_blank" rel="noopener" href="https://web.mintransporte.gov.co/sibga/">Consultar avalúo SIBGA</a><a class="button-link" target="_blank" rel="noopener" href="https://www.superfinanciera.gov.co/publicaciones/10115953/superfinanciera-divulga-las-tarifas-maximas-del-soat-para-2026/">Tarifas SOAT 2026</a><a class="button-link" target="_blank" rel="noopener" href="https://www.cundinamarca.gov.co/dependencias/sechacienda/impuestos/vehiculos">Hacienda Cundinamarca</a><a class="button-link" target="_blank" rel="noopener" href="https://www.haciendabogota.gov.co/es/impuestos/impuesto-sobre-vehiculos-automotores">Hacienda Bogotá</a></div><p id="vehicle-data-note" class="mute"></p></div></details><div id="mdocs" hidden></div><button id="mds" hidden>Guardar fechas</button><details class="card accordion"><summary><h2>Obligaciones vehiculares</h2></summary><div class="accordion-body"><div id="obl"></div><div id="obt"></div><div id="ob-help" class="card nota"></div><button type="button" class="sec" id="edit-ob" aria-controls="ob-editor" aria-expanded="false">✏️ Editar obligaciones</button><div id="ob-editor" hidden><label for="obn">Obligación</label><select id="obn"></select><label for="obv">Fecha de vencimiento (confirma en RUNT o en tu póliza)</label><input id="obv" type="date"><label for="obb">Valor de referencia o cotizado (COP)</label><input data-pesos id="obb" inputmode="numeric"><small class="mute">SOAT se estima según el cilindraje. Puedes reemplazar el valor por el de tu recibo. La tecnomecánica varía según el CDA; ingresa allí el precio cotizado.</small><button id="obs">Guardar cambios</button><label for="ob-remind">Mostrar aviso en Inicio</label><select id="ob-remind"><option value="30">30 días antes</option><option value="15">15 días antes</option><option value="7">7 días antes</option><option value="1">1 día antes</option></select></div></div></details><details class="card accordion"><summary><h2>Historial de renovaciones</h2></summary><div class="accordion-body"><div id="ob-history"></div></div></details><details class="card accordion"><summary><h2>Nuevo mantenimiento</h2></summary><div class="accordion-body"><label for="mcmp">Componente</label><select id="mcmp"></select><label for="mf">Fecha</label><input id="mf" type="date"><div class="row"><div><label for="mkm">Km</label><input id="mkm" inputmode="numeric"></div><div><label for="mv">Valor total (COP)</label><input data-pesos id="mv" inputmode="numeric"></div></div><label for="mint">Cada cuántos km toca de nuevo</label><input id="mint" inputmode="numeric" placeholder="Según su manual o su mecánico"><label for="mmes">Cada cuántos meses (opcional)</label><input id="mmes" inputmode="numeric"><label style="display:flex;align-items:center;margin-top:12px"><input type="checkbox" id="mpag" checked style="width:auto;margin-right:10px">Ya lo pagué: registrarlo como gasto</label><label for="mn">Nota (repuesto, mano de obra)</label><input id="mn"><button id="addM">Guardar mantenimiento</button></div></details><details class="card accordion"><summary><h2>🧩 Repuestos y precios</h2></summary><div class="accordion-body"><div id="parts-list" class="parts-list"></div><details class="part-editor"><summary>Agregar o editar cotización</summary><label for="pcc">Componente</label><select id="pcc"></select><label for="pdesc">Descripción del repuesto</label><textarea id="pdesc" rows="2" maxlength="300" placeholder="Marca, referencia o especificación"></textarea><div class="row"><div><label for="pr1">Repuesto mín.</label><input data-pesos id="pr1" inputmode="numeric"></div><div><label for="pr2">Repuesto máx.</label><input data-pesos id="pr2" inputmode="numeric"></div></div><div class="row"><div><label for="pl1">Mano de obra mín.</label><input data-pesos id="pl1" inputmode="numeric"></div><div><label for="pl2">Mano de obra máx.</label><input data-pesos id="pl2" inputmode="numeric"></div></div><button id="addP" class="sec">Guardar cotización</button><div class="brow" style="grid-template-columns:1fr auto"><input id="mcn" placeholder="Nuevo componente"><button id="mca" class="x" style="color:var(--acc)">Agregar</button></div></details></div></details><details class="card accordion"><summary><h2><span aria-hidden="true">🔧</span> Próximos mantenimientos</h2></summary><div class="accordion-body"><div id="mnext"></div></div></details><details class="card accordion"><summary><h2>Historial de mant.</h2></summary><div class="accordion-body"><div id="mhist"></div></div></details></section><section id="t-reg" class="sec-tab">
+<button>Guardar saldo</button></form></details></div><div id="imeta" hidden></div><section class="card payment-plan-card" id="payment-plan-card"><h2><span aria-hidden="true">📅</span> Próximos pagos</h2><p class="mute">Pagos vencidos y de los próximos 14 días según tus categorías.</p><div id="payment-plan-list" aria-live="polite"></div><button type="button" class="sec" id="payment-plan-settings">Configurar días de pago</button></section><div class="card"><h2><span aria-hidden="true">📈</span> Este mes contra el anterior</h2><div id="icmp"></div></div><div id="iapp" hidden></div><div class="card"><h2><span aria-hidden="true">🔔</span> Próximas obligaciones</h2><div id="ialert"></div></div><div id="icash" hidden></div></section><section id="t-mot" class="sec-tab"><details class="card accordion"><summary><h2>Ficha de la moto</h2></summary><div class="accordion-body"><label for="vehicle-select">Vehículo activo</label><div class="row"><select id="vehicle-select" aria-label="Vehículo activo"></select><button type="button" id="add-vehicle" class="sec">＋ Agregar moto</button></div><small class="mute">Cada moto guarda su ficha, documentos, obligaciones e historial de mantenimiento. Ingresos y gastos se comparten en los informes.</small><div class="row"><div><label for="mp">Placa</label><input id="mp" autocomplete="off"></div><div><label for="ma">Año modelo</label><input id="ma" inputmode="numeric"></div></div><div class="row"><div><label for="mbrand">Marca</label><input id="mbrand" placeholder="Ej. Suzuki"></div><div><label for="mline">Línea</label><input id="mline" placeholder="Ej. Gixxer 150"></div></div><div class="row"><div><label for="mcc">Cilindraje (cc)</label><input id="mcc" type="number" min="1" inputmode="numeric" placeholder="Ej. 155"></div><div><label for="mreg">Fecha de matrícula</label><input id="mreg" type="date"></div></div><div class="row"><div><label for="mdept">Departamento de matrícula</label><select id="mdept"><option value="">Selecciona</option><option>Bogotá D.C.</option><option>Cundinamarca</option><option>Otro departamento</option></select></div><div><label for="mk">Km actual</label><input id="mk" inputmode="numeric"></div></div><label for="mc">Color</label><input id="mc"><label for="mval">Avalúo oficial 2026 (SIBGA)</label><input id="mval" data-pesos inputmode="numeric" placeholder="Solo si paga impuesto vehicular"><label for="mrate">Tarifa de impuesto (%) según Hacienda</label><input id="mrate" inputmode="decimal" value="1,5"><small class="mute">Referencia nacional 1,5%; en algunas jurisdicciones se suma 0,2 puntos. Confirma la tarifa que aparece en la factura.</small><button id="mfs">Guardar ficha y calcular obligaciones</button><div class="vehicle-links" style="margin-top:10px"><a class="button-link" target="_blank" rel="noopener" href="https://www.runt.gov.co/actores/ciudadano/consulta-de-vehiculos-por-placa">Consultar placa en RUNT</a><a class="button-link" target="_blank" rel="noopener" href="https://web.mintransporte.gov.co/sibga/">Consultar avalúo SIBGA</a><a class="button-link" target="_blank" rel="noopener" href="https://www.superfinanciera.gov.co/publicaciones/10115953/superfinanciera-divulga-las-tarifas-maximas-del-soat-para-2026/">Tarifas SOAT 2026</a><a class="button-link" target="_blank" rel="noopener" href="https://www.cundinamarca.gov.co/dependencias/sechacienda/impuestos/vehiculos">Hacienda Cundinamarca</a><a class="button-link" target="_blank" rel="noopener" href="https://www.haciendabogota.gov.co/es/impuestos/impuesto-sobre-vehiculos-automotores">Hacienda Bogotá</a></div><p id="vehicle-data-note" class="mute"></p></div></details><div id="mdocs" hidden></div><button id="mds" hidden>Guardar fechas</button><details class="card accordion"><summary><h2>Obligaciones vehiculares</h2></summary><div class="accordion-body"><div id="obl"></div><div id="obt"></div><div id="ob-help" class="card nota"></div><button type="button" class="sec" id="edit-ob" aria-controls="ob-editor" aria-expanded="false">✏️ Editar obligaciones</button><div id="ob-editor" hidden><label for="obn">Obligación</label><select id="obn"></select><label for="obv">Fecha de vencimiento (confirma en RUNT o en tu póliza)</label><input id="obv" type="date"><label for="obb">Valor de referencia o cotizado (COP)</label><input data-pesos id="obb" inputmode="numeric"><small class="mute">SOAT se estima según el cilindraje. Puedes reemplazar el valor por el de tu recibo. La tecnomecánica varía según el CDA; ingresa allí el precio cotizado.</small><button id="obs">Guardar cambios</button><label for="ob-remind">Mostrar aviso en Inicio</label><select id="ob-remind"><option value="30">30 días antes</option><option value="15">15 días antes</option><option value="7">7 días antes</option><option value="1">1 día antes</option></select></div></div></details><details class="card accordion"><summary><h2>Historial de renovaciones</h2></summary><div class="accordion-body"><div id="ob-history"></div></div></details><details class="card accordion"><summary><h2>Nuevo mantenimiento</h2></summary><div class="accordion-body"><label for="mcmp">Componente</label><select id="mcmp"></select><label for="mf">Fecha</label><input id="mf" type="date"><div class="row"><div><label for="mkm">Km</label><input id="mkm" inputmode="numeric"></div><div><label for="mv">Valor total (COP)</label><input data-pesos id="mv" inputmode="numeric"></div></div><label for="mint">Cada cuántos km toca de nuevo</label><input id="mint" inputmode="numeric" placeholder="Según su manual o su mecánico"><label for="mmes">Cada cuántos meses (opcional)</label><input id="mmes" inputmode="numeric"><label style="display:flex;align-items:center;margin-top:12px"><input type="checkbox" id="mpag" checked style="width:auto;margin-right:10px">Ya lo pagué: registrarlo como gasto</label><label for="mn">Nota (repuesto, mano de obra)</label><input id="mn"><button id="addM">Guardar mantenimiento</button></div></details><details class="card accordion"><summary><h2>🧩 Repuestos y precios</h2></summary><div class="accordion-body"><div id="parts-list" class="parts-list"></div><details class="part-editor"><summary>Agregar o editar cotización</summary><label for="pcc">Componente</label><select id="pcc"></select><label for="pdesc">Descripción del repuesto</label><textarea id="pdesc" rows="2" maxlength="300" placeholder="Marca, referencia o especificación"></textarea><div class="row"><div><label for="pr1">Repuesto mín.</label><input data-pesos id="pr1" inputmode="numeric"></div><div><label for="pr2">Repuesto máx.</label><input data-pesos id="pr2" inputmode="numeric"></div></div><div class="row"><div><label for="pl1">Mano de obra mín.</label><input data-pesos id="pl1" inputmode="numeric"></div><div><label for="pl2">Mano de obra máx.</label><input data-pesos id="pl2" inputmode="numeric"></div></div><button id="addP" class="sec">Guardar cotización</button><div class="brow" style="grid-template-columns:1fr auto"><input id="mcn" placeholder="Nuevo componente"><button id="mca" class="x" style="color:var(--acc)">Agregar</button></div></details></div></details><details class="card accordion"><summary><h2><span aria-hidden="true">🔧</span> Próximos mantenimientos</h2></summary><div class="accordion-body"><div id="mnext"></div></div></details><details class="card accordion"><summary><h2>Historial de mant.</h2></summary><div class="accordion-body"><div id="mhist"></div></div></details></section><section id="t-reg" class="sec-tab">
   <div class="card">
     <div class="close-heading"><label for="f">Fecha</label><input id="f" type="date"></div>
     <div id="approws" class="row income-grid"></div>
@@ -953,7 +965,7 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b
   [].forEach.call($("chips").children,function(c){c.className=c==b?"":"sec"});renderRes()};
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function fix(){if(!S.profile)S.profile={};if(!S.k)S.k={};Object.keys(S.k).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:1200000,dias:24,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}Object.keys(S.x).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
+function fix(){if(!S.profile)S.profile={};if(!S.k)S.k={};Object.keys(S.k).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:1200000,dias:24,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}Object.keys(S.x).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
 function getCom(){var c={};APPS.forEach(function(a){c[a]=num($("cp_"+a).value)});return c}
 function buildBudOld(){fix();var ks=Object.keys(S.b.cat);$("bc").innerHTML=ks.map(function(k){return"<option>"+k+"</option>"}).join("");$("bcat").innerHTML=ks.map(function(k){return'<label for="bc_'+k+'">'+k+'</label><input id="bc_'+k+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'">'}).join("")}
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
@@ -1003,12 +1015,13 @@ $("f").onchange=loadDay;fix();buildDay();loadDay();
 $("bm").value=iso(new Date()).slice(0,7);$("bm").onchange=renderBud;
 $("saveB").onclick=function(){Object.keys(S.b.cat).forEach(function(k){S.b.cat[k]=money($("bc_"+k).value)});save();renderBud();msg("Presupuesto guardado")};
 var BK=[];
-function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){return'<details class="category-editor"><summary>'+esc(k)+'</summary><div class="category-editor-fields"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"><label for="ba_'+i+'">Presupuesto</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"><button type="button" class="x" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
+function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){var options='<option value="">Sin programar</option>';for(var day=1;day<=31;day++)options+='<option value="'+day+'"'+(Number(S.b.payDays[k])===day?' selected':'')+'>'+day+' de cada mes</option>';return'<details class="category-editor"><summary>'+esc(k)+'</summary><div class="category-editor-fields"><div class="category-editor-field"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"></div><div class="category-editor-field"><label for="ba_'+i+'">Presupuesto mensual</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"></div><div class="category-editor-field"><label for="pday_'+i+'">Día de pago</label><select id="pday_'+i+'" aria-label="Día de pago de '+esc(k)+'">'+options+'</select></div><button type="button" class="x" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
 function applyBud(removed, added) {
   const rows = BK.map((previous, index) => ({
     previous,
     name: $("bn_" + index).value.trim() || previous,
     amount: money($("ba_" + index).value),
+    day: Number($("pday_" + index).value) || 0,
   })).filter((entry, index) => index !== removed);
   if (added) rows.push({name:added, amount:0});
   if (new Set(rows.map(entry => entry.name)).size !== rows.length) {
@@ -1018,6 +1031,8 @@ function applyBud(removed, added) {
   const renames = new Map(rows.filter(entry => entry.previous).map(entry => [entry.previous, entry.name]));
   S.b.e.forEach(record => { record.c = renames.get(record.c) ?? record.c; });
   S.b.cat = Object.fromEntries(rows.map(entry => [entry.name, entry.amount]));
+  S.b.payDays = Object.fromEntries(rows.filter(entry => entry.day > 0).map(entry => [entry.name, entry.day]));
+  S.b.paidOutside = (S.b.paidOutside || []).map(payment => ({...payment,name:renames.get(payment.name) ?? payment.name}));
   return true;
 }
 function saveBudgetCategories(message) {
@@ -1299,6 +1314,7 @@ $("balance-today").textContent=cop(todayTotals.cashMovement);
 $("in").textContent=cop(available);
 $("in").className="big balance-value "+(available>=0?"pos":"neg");
 renderWallet(available);
+renderPaymentPlan();
 if (!$("opening-editor").open) refreshOpening();
 const inPeriod=date=>date>=period[0]&&date<=period[1];
 const motorcycle=(S.g||[]).filter(record=>inPeriod(record.f)).reduce((total,record)=>total+Number(record.v||0),0);
@@ -1317,6 +1333,19 @@ var c=monthTotals,p=calc([iso(new Date(now.getFullYear(),now.getMonth()-1,1)),is
 $("icmp").innerHTML=row("Mes actual",cop(c.neta),c.neta>=0?"pos":"neg")+row("Mes anterior",cop(p.neta),p.neta>=0?"pos":"neg")+row("Diferencia",cop(c.neta-p.neta),c.neta>=p.neta?"pos":"neg");
 $("ialert").innerHTML=oblAlerts()
 }
+function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
+function remainingBudgetPayment(name,month){if((S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}))return 0;var today=iso(new Date()),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0);return Math.max(0,(Number(S.b.cat[name])||0)-spent)}
+function renderPaymentPlan(){
+  var today=iso(new Date()),base=new Date(today+"T00:00:00"),horizon=iso(new Date(base.getFullYear(),base.getMonth(),base.getDate()+14)),month=today.slice(0,7),nextMonth=iso(new Date(base.getFullYear(),base.getMonth()+1,1)).slice(0,7),payments=[];
+  Object.keys(S.b.payDays||{}).forEach(function(name){var day=Number(S.b.payDays[name]);if(!day)return;[month,nextMonth].forEach(function(m){var date=paymentDate(m,day);if(date>horizon||(date<today&&m!==month))return;var manuallyPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===m}),amount=remainingBudgetPayment(name,m),paid=manuallyPaid||(Number(S.b.cat[name])>0&&amount===0);payments.push({name:name,month:m,date:date,amount:amount,paid:paid})})});
+  payments.sort(function(a,b){return a.date.localeCompare(b.date)||a.name.localeCompare(b.name,"es")});
+  var due=payments.filter(function(x){return!x.paid}),paid=payments.filter(function(x){return x.paid}),total=due.reduce(function(sum,x){return sum+x.amount},0);
+  if(!payments.length){$("payment-plan-list").innerHTML='<p class="mute">No tienes pagos programados en estas fechas. Asígnales un día desde “Configurar días de pago”.</p>';return}
+  function entry(x,checked){var diff=Math.round((Date.parse(x.date+"T00:00:00")-Date.parse(today+"T00:00:00"))/864e5),status=diff<0?"Venció hace "+(-diff)+(diff===-1?" día":" días"):diff===0?"Vence hoy":"Vence en "+diff+(diff===1?" día":" días");return'<div class="payment-plan-entry'+(diff<0&&!checked?" overdue":"")+'"><div class="payment-plan-entry-top"><b>'+esc(x.name)+'</b><strong>'+(x.amount?cop(x.amount):"Sin monto asignado")+'</strong></div><div class="payment-plan-entry-bottom"><span>'+esc(fd(x.date))+' · '+status+'</span><label class="payment-check"><input type="checkbox" data-payment-name="'+esc(x.name)+'" data-payment-month="'+x.month+'"'+(checked?" checked":"")+'> Pagado</label></div></div>'}
+  $("payment-plan-list").innerHTML='<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div><div class="payment-plan-total"><span>Pendiente en la lista</span><b>'+cop(total)+'</b></div>'+(paid.length?'<details class="payment-plan-paid"><summary>Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"");
+}
+$("payment-plan-list").onchange=function(event){var input=event.target.closest("input[data-payment-name]");if(!input)return;var name=input.dataset.paymentName,month=input.dataset.paymentMonth,paid=(S.b.paidOutside||[]).filter(function(x){return x.name!==name||x.month!==month});if(input.checked)paid.push({name:name,month:month});S.b.paidOutside=paid;save();renderPaymentPlan();msg(input.checked?"Pago marcado como pagado":"Pago devuelto a pendientes")};
+$("payment-plan-settings").onclick=function(){showTab("bud");var editor=$("personal-categories");editor.open=true;editor.scrollIntoView({behavior:"smooth",block:"start"})};
 function renderWeekdayProfit(period) {
   const hoursByDate = new Map();
   for (const entry of S.d) {
@@ -1442,770 +1471,4 @@ const walletName = $("wallet-name");
 const walletForm = $("wallet-form");
 let walletDraft = false;
 const walletKey = name => name.trim().toLocaleLowerCase("es-CO");
-const walletAccounts = () => Array.isArray(S.wallets) ? S.wallets : [];
-
-function selectWallet() {
-  walletDraft = false;
-  const option = walletSource.selectedOptions[0];
-  const custom = option?.value === "";
-  $("wallet-custom").hidden = !custom;
-  walletName.required = custom;
-  walletName.value = "";
-  const account = walletAccounts().find(a => walletKey(a.name) === walletKey(option?.value || ""));
-  walletAmount.value = account ? cop(account.balance) : "";
-  walletAmount.setCustomValidity("");
-  walletName.setCustomValidity("");
-}
-
-function renderWallet(available) {
-  const accounts = walletAccounts();
-  const total = accounts.reduce((sum, a) => sum + a.balance, 0);
-  const expected = Math.round(available);
-  const difference = total - expected;
-  const gap = Math.abs(difference);
-  const label = difference < 0 ? "Falta dinero" : difference > 0 ? "Sobra dinero" : "Diferencia";
-  const direction = difference < 0 ? "wallet-short" : difference > 0 ? "wallet-over" : "";
-  $("wallet-summary").innerHTML = '<div class="wallet-total"><strong>Total real</strong><b>' + (accounts.length ? cop(total) : "—") + '</b></div>' +
-    (accounts.length ? '<div class="wallet-difference ' + direction + (gap > 5000 ? ' outside-margin' : '') +
-      '"><strong>' + label + '</strong><b>' + cop(gap) + '</b></div>' : "");
-
-  $("wallet-list").innerHTML = accounts.map((a, i) =>
-    '<div class="wallet-account"><strong>' + esc(a.name) + '</strong><b>' + cop(a.balance) +
-    '</b><div><button type="button" class="x" data-edit="' + i + '">Editar</button> ' +
-    '<button type="button" class="x" data-remove="' + i + '">Eliminar</button></div></div>').join("");
-
-  const previous = walletSource.value;
-  const names = [...new Set([...accounts.map(a => a.name), "Efectivo", "Nequi", "BBVA", ...APPS]
-    .map(walletKey))];
-  const labels = [...accounts.map(a => a.name), "Efectivo", "Nequi", "BBVA", ...APPS];
-  const initial = !walletSource.options.length;
-  walletSource.replaceChildren(...names.map(key => {
-    const label = labels.find(name => walletKey(name) === key);
-    return new Option(label, label);
-  }), new Option("Otra cuenta o app…", ""));
-  if (!initial && [...walletSource.options].some(o => o.value === previous)) walletSource.value = previous;
-  if (!walletDraft || initial || walletSource.value !== previous) selectWallet();
-}
-
-walletSource.onchange = selectWallet;
-walletAmount.oninput = () => { walletDraft = true; walletAmount.setCustomValidity(""); };
-walletName.oninput = () => { walletDraft = true; walletName.setCustomValidity(""); };
-walletForm.onsubmit = event => {
-  event.preventDefault();
-  const name = walletSource.value || walletName.value.trim();
-  const raw = walletAmount.value.trim().replace(/^\$/, "");
-  const balance = Number(raw.replaceAll(".", ""));
-  if (!name) {
-    walletName.setCustomValidity("Escribe el nombre de la cuenta.");
-    return walletName.reportValidity();
-  }
-  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw) || !Number.isSafeInteger(balance)) {
-    walletAmount.setCustomValidity("Escribe pesos enteros, por ejemplo 12000000 o 12.000.000.");
-    return walletAmount.reportValidity();
-  }
-  const accounts = walletAccounts();
-  const existing = accounts.find(a => walletKey(a.name) === walletKey(name));
-  if (existing) existing.balance = balance;
-  else accounts.push({name, balance});
-  S.wallets = accounts;
-  save(); renderIni();
-  walletSource.value = existing?.name || name;
-  selectWallet();
-  $("wallet-editor").open = false;
-  msg("Saldo guardado");
-};
-
-$("wallet-list").onclick = event => {
-  const button = event.target.closest("button");
-  if (!button) return;
-  const editing = button.hasAttribute("data-edit");
-  const index = Number(editing ? button.dataset.edit : button.dataset.remove);
-  const account = walletAccounts()[index];
-  if (!account) return;
-  if (editing) {
-    walletSource.value = account.name;
-    selectWallet();
-    $("wallet-editor").open = true;
-    walletAmount.focus();
-    walletAmount.select();
-  } else if (confirm("¿Eliminar el saldo de " + account.name + " del cuadre?")) {
-    S.wallets.splice(index, 1);
-    save(); renderIni(); selectWallet();
-  }
-};
-
-function refreshOpening() {
-  const month = $("opening-month").value || iso(new Date()).slice(0,7);
-  $("opening-month").value = month;
-  const manual = Object.hasOwn(S.openingBalances || {}, month);
-  $("opening-amount").value = cop(openingBalance(month));
-  $("opening-origin").textContent = manual ? "Saldo confirmado para este mes." : "Calculado con el cierre anterior.";
-  $("opening-auto").hidden = !manual;
-}
-$("opening-editor").ontoggle = () => { if ($("opening-editor").open) refreshOpening(); };
-$("opening-month").onchange = refreshOpening;
-$("opening-form").onsubmit = event => {
-  event.preventDefault();
-  const month = $("opening-month").value;
-  const raw = $("opening-amount").value.trim();
-  const amount = Number(raw.replace(/[$.]/g,""));
-  if (!/^-?\$?(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw) || !Number.isSafeInteger(amount)) return msg("Escribe un saldo en pesos enteros");
-  S.openingBalances = {...S.openingBalances, [month]:amount};
-  save(); all(); refreshOpening(); msg("Saldo inicial confirmado");
-};
-$("opening-auto").onclick = () => {
-  delete S.openingBalances[$("opening-month").value];
-  save(); all(); refreshOpening(); msg("Saldo inicial recalculado");
-};
-</script>
-<script>let editingExpense = null;
-
-function motoGroup(category) {
-  if (S.gKinds && Object.hasOwn(S.gKinds, category)) return S.gKinds[category];
-  if (category === "Gasolina") return "fuel";
-  if (category === "Gastos fijos") return "fixed";
-  return MC.includes(category) ? "maintenance" : "other";
-}
-
-function maintenanceExpenseCategory() {
-  return S.gc.find(category => category === "Mantenimiento" && motoGroup(category) === "maintenance")
-    || S.gc.find(category => motoGroup(category) === "maintenance")
-    || "Mantenimiento";
-}
-
-function expenseRecords(type) {
-  return type === "personal" ? S.b.e : S.g;
-}
-
-function expenseCategories(type) {
-  return type === "personal" ? Object.keys(S.b.cat) : S.gc;
-}
-
-function expenseOption(category) {
-  return '<option value="' + esc(category) + '">' + esc(category) + '</option>';
-}
-
-function refreshExpenseFields(preferred = $("gc").value) {
-  const type = $("gt").value;
-  const categories = [...expenseCategories(type)];
-  if (editingExpense?.type === type) {
-    const previous = expenseRecords(type).find(record => record.id === editingExpense.id)?.c;
-    if (previous && !categories.includes(previous)) categories.push(previous);
-  }
-  $("gc").innerHTML = categories.map(expenseOption).join("");
-  if (categories.includes(preferred)) $("gc").value = preferred;
-}
-
-function renderGC() {
-  refreshExpenseFields();
-  $("gcl").innerHTML = S.gc.map((name, index) =>
-    '<div class="brow category-row"><input value="' + esc(name) + '" aria-label="Categoría ' + esc(name) + '">' +
-    '<button class="x" data-index="' + index + '" data-action="save">Guardar</button>' +
-    '<button class="x" data-index="' + index + '" data-action="delete">Quitar</button></div>'
-  ).join("");
-}
-
-$("gca").onclick = function() {
-  const name = $("gcn").value.trim();
-  if (!name || S.gc.includes(name)) return msg("Escribe un nombre de categoría nuevo");
-  S.gc.push(name);
-  $("gcn").value = "";
-  save();
-  renderGC();
-  renderHist();
-  msg("Categoría agregada");
-};
-
-$("gcl").onclick = function(event) {
-  const button = event.target.closest("button[data-index]");
-  if (!button) return;
-  const index = Number(button.dataset.index);
-  const previous = S.gc[index];
-  if (!previous) return;
-  if (button.dataset.action === "delete") {
-    S.gc.splice(index, 1);
-  } else {
-    const name = button.parentElement.querySelector("input").value.trim();
-    if (name === previous) return;
-    if (!name || S.gc.includes(name) || S.g.some(record => record.c === name && motoGroup(name) !== motoGroup(previous))) {
-      return msg("Escribe un nombre nuevo para la categoría");
-    }
-    S.gKinds = {...S.gKinds, [name]:motoGroup(previous)};
-    S.gc[index] = name;
-    S.g.forEach(record => { if (record.c === previous) record.c = name; });
-  }
-  save();
-  all();
-  msg(button.dataset.action === "delete" ? "Categoría quitada. Se conservó el historial." : "Categoría actualizada");
-};
-
-function clearExpenseForm() {
-  editingExpense = null;
-  $("gt").disabled = false;
-  ["gv", "expense-note", "expense-receipt"].forEach(id => { $(id).value = ""; }); $("receipt-note").textContent="La foto se comprime y se guarda con el gasto.";
-  $("addG").textContent = "Guardar gasto";
-  $("cancel-expense").hidden = true;
-  refreshExpenseFields();
-}
-
-function openExpense(type, record = null) {
-  clearExpenseForm();
-  $("gt").value = type;
-  $("gft").value = type;
-  if (record) {
-    editingExpense = {type, id:record.id};
-    $("gt").disabled = Boolean(record.t || record.m);
-    $("gf").value = record.f;
-    $("gfm").value = record.f.slice(0,7);
-    $("gfc").value = "";
-    $("gv").value = cop(record.v);
-    $("expense-note").value = record.d || record.n || ""; $("receipt-note").textContent=record.receipt?"Este gasto ya tiene recibo adjunto. Puedes tomar otra foto para reemplazarlo.":"La foto se comprime y se guarda con el gasto.";
-    $("addG").textContent = "Guardar cambios";
-    $("cancel-expense").hidden = false;
-  }
-  refreshExpenseFields(record?.c);
-  renderHist();
-  showTab("gas");
-}
-
-function renderHist() {
-  const type = $("gft").value;
-  const records = expenseRecords(type);
-  const month = $("gfm").value || iso(new Date()).slice(0,7);
-  const monthly = records.filter(record => record.f.slice(0,7) === month);
-  const category = $("gfc").value;
-  const categories = [...new Set([...expenseCategories(type), ...monthly.map(record => record.c)])].filter(Boolean);
-  $("gfc").innerHTML = '<option value="">Todas las categorías</option>' + categories.map(expenseOption).join("");
-  if (categories.includes(category)) $("gfc").value = category;
-  const filtered = monthly.filter(record => !$("gfc").value || record.c === $("gfc").value)
-    .sort((a,b) => b.f.localeCompare(a.f) || b.id - a.id);
-  const today = iso(new Date());
-  const week = currentWeek();
-  const sum = list => list.reduce((total, record) => total + record.v, 0);
-  $("gsum").innerHTML =
-    row("Hoy", cop(sum(records.filter(record => record.f === today)))) +
-    row("Semana " + week.number, cop(sum(records.filter(record => record.f >= week.start && record.f <= week.end)))) +
-    row("Total del filtro", cop(sum(filtered)));
-  $("hist").innerHTML = filtered.length ? filtered.map(record => {
-    const detail = [dmy(record.f), esc(record.d || record.n || ""), record.receipt?'<a href="'+record.receipt+'" target="_blank" rel="noopener">Ver recibo</a>':""].filter(Boolean).join(" · ");
-    return '<div class="item"><div><div>' + esc(record.c || "Sin categoría") + ' · ' + cop(record.v) +
-      '</div><div class="mute">' + detail + '</div></div><span class="expense-actions"><button class="x" data-a="e" data-id="' + record.id +
-      '">Editar</button><button class="x" data-a="d" data-id="' + record.id + '">Borrar</button></span></div>';
-  }).join("") : '<p class="mute">Sin gastos para este filtro.</p>';
-}
-
-function compressReceipt(file){return new Promise(function(resolve,reject){if(!file)return resolve("");var reader=new FileReader();reader.onerror=reject;reader.onload=function(){var image=new Image();image.onerror=reject;image.onload=function(){var scale=Math.min(1,1100/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",.68))};image.src=reader.result};reader.readAsDataURL(file)})}
-$("addG").onclick = async function() {
-  const type = $("gt").value;
-  const category = $("gc").value;
-  const value = money($("gv").value);
-  if (!category) return msg("Agrega o selecciona una categoría");
-  if (!value) return msg("Escribe el valor");
-  const day = $("gf").value || iso(new Date());
-  const id = editingExpense?.id ?? uid();
-  const previous = editingExpense && expenseRecords(editingExpense.type).find(record => record.id === id);
-  if (editingExpense && !previous) return msg("El gasto ya no está disponible. Cancela la edición.");
-  let receipt=previous?.receipt||"";const photo=$("expense-receipt").files?.[0];if(photo){try{receipt=await compressReceipt(photo)}catch{return msg("No se pudo leer la foto. Intenta con otra imagen.")}}
-  const record = {id, f:day, c:category, v:value};
-  if(receipt)record.receipt=receipt;
-  const note = $("expense-note").value.trim();
-  if (type === "personal") {
-    record.n = note;
-    $("bm").value = day.slice(0,7);
-  } else {
-    record.d = note;
-    if (previous?.km != null) record.km = previous.km;
-    if (previous?.m || previous?.t) {
-      const flag = previous.m ? "m" : "t";
-      record[flag] = 1;
-      S[flag] = S[flag].map(entry => entry.id === id ? {...entry, f:day, v:value} : entry);
-    }
-  }
-  if (previous) {
-    const collection = expenseRecords(editingExpense.type);
-    collection.splice(collection.indexOf(previous), 1);
-  }
-  expenseRecords(type).push(record);
-  $("gft").value = type;
-  $("gfm").value = day.slice(0,7);
-  $("gfc").value = "";
-  clearExpenseForm();
-  save();
-  all();
-  msg(previous ? "Gasto actualizado" : "Gasto guardado");
-};
-
-$("hist").onclick = function(event) {
-  const button = event.target.closest("button[data-id]");
-  if (!button) return;
-  const type = $("gft").value;
-  const collection = expenseRecords(type);
-  const record = collection.find(item => item.id === Number(button.dataset.id));
-  if (!record) return;
-  if (button.dataset.a === "e") return openExpense(type, record);
-  cdel(button, () => {
-    const index = collection.indexOf(record);
-    if (index < 0) return;
-    collection.splice(index,1);
-    if (record.t) S.t = S.t.filter(entry => entry.id !== record.id);
-    if (record.m) S.m = S.m.filter(entry => entry.id !== record.id);
-    if (editingExpense?.id === record.id && editingExpense.type === type) clearExpenseForm();
-    save();
-    all();
-    msg("Gasto borrado");
-  });
-};
-
-$("personal-expense").onclick = () => openExpense("personal");
-$("bhist").onclick = function(event) {
-  const button = event.target.closest("button[data-id]");
-  const record = button && S.b.e.find(item => item.id === Number(button.dataset.id));
-  if (record) openExpense("personal", record);
-};
-$("edit-categories").onclick = function() {
-  const personal = $("gt").value === "personal";
-  showTab(personal ? "bud" : "set");
-  const categorySection = $(personal ? "personal-categories" : "moto-categories");
-  categorySection.open = true;
-  categorySection.scrollIntoView({block:"start"});
-};
-$("cancel-expense").onclick = clearExpenseForm;
-$("gt").onchange = function() {
-  refreshExpenseFields();
-  $("gft").value = $("gt").value;
-  renderHist();
-};
-
-$("gf").value = iso(new Date());
-$("gfm").value = $("gf").value.slice(0,7);
-$("gft").onchange = $("gfm").onchange = $("gfc").onchange = renderHist;
-</script>
-<script>
-setupDateWeekdays();
-all();
-loadPartQuote();
-</script>
-<script>const cacheKey = K + "_cloud", authKey = K + "_auth", ownerKey = K + "_owner", recoveryKey = K + "_recovery";
-const cloudConfig = window.CUENTASMOTO_CLOUD || {};
-const cloudReady = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloudConfig.url || "") && Boolean(cloudConfig.anonKey);
-let revision = 0, dirty = false, busy = false, conflict = false, cloudSession = null, cloudUser = null, cloudRecovery = null;
-const statusText = text => { $("cst").textContent = text; };
-const authStatus = text => { $("cloud-auth-msg").textContent = text; };
-function renderProfileMenu() {
-  const name = String(cloudUser?.user_metadata?.display_name || "").trim() || cloudUser?.email?.split("@")[0] || "Mi perfil";
-  $("profile-name-label").textContent = name;
-  $("cloud-user").textContent = cloudUser?.email || "";
-  const nameInput = $("profile-display-name");
-  if (document.activeElement !== nameInput) nameInput.value = cloudUser?.user_metadata?.display_name || "";
-  const avatar = cloudUser ? (S?.profile?.avatar || "") : "";
-  const badge = $("profile-avatar-badge"), preview = $("profile-avatar-preview"), fallback = $("profile-avatar-fallback");
-  const avatarFrame = preview.parentElement;
-  if (avatar) { badge.src = avatar; badge.hidden = false; preview.src = avatar; avatarFrame.classList.add("has-avatar"); }
-  else { badge.removeAttribute("src"); badge.hidden = true; preview.removeAttribute("src"); avatarFrame.classList.remove("has-avatar"); }
-  $("profile-trigger").title = cloudUser ? "Mi perfil · " + name : "Iniciar sesión";
-  $("profile-trigger").setAttribute("aria-label", cloudUser ? "Abrir perfil de " + name : "Iniciar sesión para abrir el perfil");
-}
-function setCloudUI() {
-  $("cloud-config-warning").hidden = cloudReady;
-  $("cloud-config-warning").textContent = cloudReady ? "" : "La sincronización todavía no está conectada. Configura el proyecto de nube para activar el acceso desde otros dispositivos.";
-  $("cloud-signed-out").hidden = Boolean(cloudUser);
-  $("cloud-signed-in").hidden = !cloudUser;
-  if(!portable) statusText(cloudUser ? "Sesión iniciada · " + cloudUser.email : cloudReady ? "Inicia sesión para sincronizar entre dispositivos" : "Datos guardados en este dispositivo · nube por configurar");
-  renderProfileMenu();
-}
-function saveSession(session) {
-  if(session?.access_token && !session.expires_at) session.expires_at=Math.floor(Date.now()/1000)+Number(session.expires_in||3600);
-  cloudSession = session;
-  try { session ? localStorage.setItem(authKey, JSON.stringify(session)) : localStorage.removeItem(authKey); } catch {}
-}
-async function authCall(path, body) {
-  const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/" + path, {method:"POST",headers:{"Content-Type":"application/json",apikey:cloudConfig.anonKey},body:JSON.stringify(body)});
-  const payload = await response.json().catch(()=>({}));
-  if (!response.ok) throw Error(payload.msg || payload.message || payload.error_description || payload.error || "No se pudo completar el acceso.");
-  return payload;
-}
-async function refreshSession() {
-  if (!cloudSession?.refresh_token) return false;
-  try { saveSession(await authCall("token?grant_type=refresh_token", {refresh_token:cloudSession.refresh_token})); return Boolean(cloudSession?.access_token); }
-  catch { saveSession(null); cloudUser=null; setCloudUI(); return false; }
-}
-async function ensureSession() {
-  if (!cloudSession) { try { cloudSession=JSON.parse(localStorage.getItem(authKey)||"null"); } catch {} }
-  if (!cloudSession?.access_token) return false;
-  if (Number(cloudSession.expires_at||0) < Math.floor(Date.now()/1000)+60) return refreshSession();
-  return true;
-}
-async function cloudFetch(path, options={}) {
-  if (!await ensureSession()) throw Error("Inicia sesión para sincronizar.");
-  const send = () => fetch(cloudConfig.url.replace(/\/$/, "") + path, { ...options, headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer " + cloudSession.access_token,"Content-Type":"application/json",...(options.headers||{})} });
-  let response=await send();
-  if (response.status===401 && await refreshSession()) response=await send();
-  return response;
-}
-function stableJson(value, omitTimestamp=false) {
-  if (Array.isArray(value)) return "[" + value.map(item => stableJson(item)).join(",") + "]";
-  if (value && typeof value === "object") {
-    const keys=Object.keys(value).filter(key => !(omitTimestamp && key==="ts")).sort();
-    return "{" + keys.map(key => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
-  }
-  return JSON.stringify(value);
-}
-async function connectAccount(session) {
-  const savedOwner=localStorage.getItem(ownerKey);
-  if (savedOwner && savedOwner!==session.user.id) { saveSession(null); throw Error("Esta copia está vinculada a otro correo. Descarga primero una copia de seguridad antes de cambiar de cuenta."); }
-  saveSession(session); cloudUser=session.user; localStorage.setItem(ownerKey,cloudUser.id); setCloudUI();
-  const local=JSON.parse(localStorage.getItem(cacheKey)||"null");
-  let localData=local?.data ?? null;
-  if (!localData && _raw) { try { localData=JSON.parse(_raw); } catch {} }
-  const hasLocal=Boolean(localData);
-  const remote=await readAccount();
-  if (remote.data) {
-    const sameCopy=hasLocal && stableJson(localData,true)===stableJson(remote.data,true);
-    if (hasLocal && !sameCopy) { revision=remote.version; markConflict(); }
-    else { displayData(remote.data); revision=remote.version; dirty=false; persist(); }
-  } else if (hasLocal) { revision=0; dirty=true; persist(); await synchronize(); }
-  else { revision=0; dirty=false; persist(); statusText("Cuenta conectada · sin registros todavía"); }
-}
-$("cloud-login").onclick=async()=>{
-  if(!cloudReady){authStatus("La cuenta de nube aún no está configurada.");return;}
-  const email=$("cloud-email").value.trim(),password=$("cloud-password").value;
-  if(!email||!password){authStatus("Escribe tu correo y contraseña.");return;}
-  authStatus("Conectando…");
-  try { await connectAccount(await authCall("token?grant_type=password",{email,password})); authStatus("Sesión iniciada."); }
-  catch(e){authStatus(e.message);}
-};
-$("cloud-signup").onclick=async()=>{
-  if(!cloudReady){authStatus("La cuenta de nube aún no está configurada.");return;}
-  const email=$("cloud-email").value.trim(),password=$("cloud-password").value;
-  if(!email||password.length<8){authStatus("Escribe un correo válido y una contraseña de al menos 8 caracteres.");return;}
-  authStatus("Creando cuenta…");
-  try { const session=await authCall("signup",{email,password}); if(session.access_token&&session.user){await connectAccount(session);authStatus("Cuenta creada y conectada.");}else authStatus("Cuenta creada. Confirma el correo y luego inicia sesión."); }
-  catch(e){authStatus(e.message);}
-};
-async function initPasswordRecovery() {
-  if (portable) return;
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (params.get("error")) {
-    history.replaceState(null, document.title, location.pathname + location.search);
-    showTab("set");
-    authStatus("El enlace venció o no es válido. Solicita otro desde “¿Olvidaste tu contraseña?”");
-    return;
-  }
-  if (params.get("type") === "recovery") {
-    const accessToken = params.get("access_token"), refreshToken = params.get("refresh_token");
-    if (accessToken && refreshToken) {
-      cloudRecovery = {access_token:accessToken, refresh_token:refreshToken, token_type:params.get("token_type")||"bearer", expires_in:Number(params.get("expires_in")||3600), expires_at:Number(params.get("expires_at")||0)||Math.floor(Date.now()/1000)+Number(params.get("expires_in")||3600)};
-      try { sessionStorage.setItem(recoveryKey, JSON.stringify(cloudRecovery)); } catch {}
-    }
-    history.replaceState(null, document.title, location.pathname + location.search);
-  } else if (!cloudRecovery) {
-    try { cloudRecovery = JSON.parse(sessionStorage.getItem(recoveryKey)||"null"); } catch {}
-  }
-  if (!cloudRecovery?.access_token) return;
-  showTab("set");
-  try {
-    const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/user", {headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudRecovery.access_token}});
-    const user = await response.json().catch(()=>({}));
-    if (!response.ok) throw Error("El enlace venció o ya fue utilizado. Solicita uno nuevo para cambiar la contraseña.");
-    cloudRecovery.user = user;
-    try { sessionStorage.setItem(recoveryKey, JSON.stringify(cloudRecovery)); } catch {}
-    $("cloud-recovery-open").hidden = false;
-    $("profile-menu").open = true;
-    $("cloud-recovery-dialog").showModal();
-  } catch(e) {
-    cloudRecovery = null;
-    try { sessionStorage.removeItem(recoveryKey); } catch {}
-    $("cloud-recovery-open").hidden = true;
-    authStatus(e.message || "El enlace no es válido. Solicita uno nuevo para cambiar la contraseña.");
-  }
-}
-$("cloud-forgot").onclick = async () => {
-  if (!cloudReady) { authStatus("La cuenta de nube aún no está configurada."); return; }
-  const email = $("cloud-email").value.trim();
-  if (!email) { authStatus("Escribe tu correo para enviarte el enlace de recuperación."); $("cloud-email").focus(); return; }
-  authStatus("Enviando enlace…");
-  const redirectTo = location.origin + location.pathname + location.search;
-  try {
-    await authCall("recover?redirect_to=" + encodeURIComponent(redirectTo), {email});
-    authStatus("Si el correo corresponde a una cuenta, recibirás un enlace para cambiar la contraseña.");
-  } catch(e) { authStatus(e.message); }
-};
-$("cloud-recovery-open").onclick = () => { if (cloudRecovery) $("cloud-recovery-dialog").showModal(); };
-$("cloud-recovery-later").onclick = () => $("cloud-recovery-dialog").close();
-$("cloud-recovery-form").onsubmit = async event => {
-  event.preventDefault();
-  const password = $("cloud-new-password").value, confirmation = $("cloud-confirm-password").value;
-  if (password.length < 8) { $("cloud-recovery-msg").textContent = "Usa al menos 8 caracteres."; return; }
-  if (password !== confirmation) { $("cloud-recovery-msg").textContent = "Las contraseñas no coinciden."; $("cloud-confirm-password").focus(); return; }
-  if (!cloudRecovery?.access_token) { $("cloud-recovery-msg").textContent = "El enlace venció. Solicita uno nuevo."; return; }
-  const save = $("cloud-save-password"); save.disabled = true; $("cloud-recovery-msg").textContent = "Guardando contraseña…";
-  try {
-    const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/user", {method:"PUT",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudRecovery.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})});
-    const result = await response.json().catch(()=>({}));
-    if (!response.ok) throw Error(result.msg || result.message || result.error_description || result.error || "No se pudo cambiar la contraseña.");
-    const session = cloudRecovery;
-    cloudRecovery = null;
-    try { sessionStorage.removeItem(recoveryKey); } catch {}
-    $("cloud-recovery-open").hidden = true;
-    $("cloud-recovery-dialog").close();
-    $("cloud-new-password").value = ""; $("cloud-confirm-password").value = "";
-    try { await connectAccount(session); authStatus("Contraseña actualizada. Sesión iniciada."); }
-    catch { saveSession(null); cloudUser = null; setCloudUI(); authStatus("Contraseña actualizada. Inicia sesión con tu nueva contraseña."); }
-  } catch(e) { $("cloud-recovery-msg").textContent = e.message; }
-  finally { save.disabled = false; }
-};
-$("profile-save-name").onclick = async () => {
-  const displayName = $("profile-display-name").value.trim();
-  if (!displayName) { authStatus("Escribe un nombre para tu perfil."); $("profile-display-name").focus(); return; }
-  authStatus("Guardando perfil…");
-  try {
-    const response = await cloudFetch("/auth/v1/user", {method:"PUT",body:JSON.stringify({data:{...(cloudUser.user_metadata||{}),display_name:displayName}})});
-    const result = await response.json().catch(()=>({}));
-    if (!response.ok) throw Error(result.msg || result.message || result.error_description || "No se pudo guardar el nombre.");
-    cloudUser = result; renderProfileMenu(); authStatus("Nombre actualizado.");
-  } catch(e) { authStatus(e.message); }
-};
-async function resizeProfileAvatar(file) {
-  if (file.size > 8 * 1024 * 1024) throw Error("La foto debe pesar menos de 8 MB.");
-  if (file.type && !file.type.startsWith("image/")) throw Error("Selecciona un archivo de imagen.");
-  const source = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>reject(Error("No se pudo leer la foto.")); reader.readAsDataURL(file); });
-  const image = await new Promise((resolve,reject) => { const img=new Image(); img.onload=()=>resolve(img); img.onerror=()=>reject(Error("No se pudo abrir la imagen.")); img.src=source; });
-  if (!image.naturalWidth || !image.naturalHeight) throw Error("La foto no tiene dimensiones válidas.");
-  const size=180, scale=Math.max(size/image.naturalWidth,size/image.naturalHeight), width=Math.round(image.naturalWidth*scale), height=Math.round(image.naturalHeight*scale);
-  const canvas=document.createElement("canvas"); canvas.width=size; canvas.height=size;
-  const context=canvas.getContext("2d"); if(!context) throw Error("El navegador no pudo procesar la foto.");
-  context.drawImage(image,(size-width)/2,(size-height)/2,width,height);
-  let quality=.72, result=canvas.toDataURL("image/jpeg",quality);
-  while(result.length>120000 && quality>.42){quality-=.08;result=canvas.toDataURL("image/jpeg",quality);}
-  if(result.length>120000) throw Error("La foto quedó muy pesada. Prueba con otra imagen.");
-  return result;
-}
-$("profile-avatar-input").onchange = async event => {
-  const file=event.target.files?.[0]; if(!file) return;
-  authStatus("Guardando foto…");
-  try { const avatar=await resizeProfileAvatar(file); if(!S.profile)S.profile={}; S.profile.avatar=avatar; save(); renderProfileMenu(); authStatus("Foto de perfil guardada y sincronizando."); }
-  catch(e) { authStatus(e.message); }
-  finally { event.target.value=""; }
-};
-$("profile-remove-avatar").onclick = () => {
-  if(S.profile) delete S.profile.avatar;
-  save(); renderProfileMenu(); authStatus("Foto de perfil eliminada.");
-};
-$("profile-password-form").onsubmit = async event => {
-  event.preventDefault();
-  const password=$("profile-new-password").value, confirmation=$("profile-confirm-password").value;
-  if(password.length<8){authStatus("Usa al menos 8 caracteres.");return;}
-  if(password!==confirmation){authStatus("Las contraseñas no coinciden.");$("profile-confirm-password").focus();return;}
-  const button=event.currentTarget.querySelector('button[type="submit"]'); button.disabled=true; authStatus("Actualizando contraseña…");
-  try {
-    const response=await cloudFetch("/auth/v1/user",{method:"PUT",body:JSON.stringify({password})});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(result.msg||result.message||result.error_description||"No se pudo cambiar la contraseña.");
-    $("profile-new-password").value="";$("profile-confirm-password").value="";authStatus("Contraseña actualizada.");
-  } catch(e) { authStatus(e.message); }
-  finally { button.disabled=false; }
-};
-$("cloud-logout").onclick=async()=>{
-  try { if(await ensureSession()) await fetch(cloudConfig.url.replace(/\/$/,"")+"/auth/v1/logout",{method:"POST",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudSession.access_token}}); } catch {}
-  saveSession(null); cloudUser=null; conflict=false; resolveButton.hidden=true; setCloudUI(); statusText("Sesión cerrada · copia local conservada");
-};
-setCloudUI();
-if (portable) $("profile-menu").hidden = true;
-document.addEventListener("click", event => { if (!$("profile-menu").contains(event.target)) $("profile-menu").open = false; });
-function persist() {
-  try {
-    localStorage.setItem(cacheKey, JSON.stringify({ revision, dirty, data:S }));
-    return true;
-  } catch { return false; }
-}
-function displayData(data) {
-  if (data.clearedAt) clearLegacyCopies();
-  S = data; fix(); syncApps(); buildBud(); buildDay(); loadDay(); all(); loadPartQuote();
-  renderProfileMenu();
-}
-try {
-  const cached = JSON.parse(localStorage.getItem(cacheKey));
-  if (cached) {
-    $("export-full").disabled = false;
-    revision = cached.revision; dirty = cached.dirty; displayData(cached.data);
-  } else dirty = Boolean(_raw);
-} catch {}
-function updateHeaderDate() { const now = new Date(); const full = fd(iso(now)); const compact = new Intl.DateTimeFormat("es-CO", {weekday:"short", day:"2-digit", month:"short"}).format(now).replace(/\\./g, ""); $("today").textContent = window.matchMedia("(max-width: 480px)").matches ? compact : full; $("today").setAttribute("aria-label", full); } updateHeaderDate(); window.addEventListener("resize", updateHeaderDate, {passive:true});
-const resolveButton = document.createElement("button");
-resolveButton.className = "sec"; resolveButton.hidden = true;
-resolveButton.textContent = "Revisar versiones";
-$("cst").after(resolveButton);
-function markConflict() {
-  conflict = true; resolveButton.hidden = false;
-  resolveButton.textContent = "Revisar copias";
-  statusText("Hay copias por revisar. No se reemplazó ningún dato.");
-}
-resolveButton.onclick = async () => {
-  try {
-    const remote = await readAccount();
-    const choice = prompt("Escribe NUBE para reemplazar esta copia con la de tu cuenta, o LOCAL para reemplazar la copia de la nube con la de este dispositivo. Puedes descargar un respaldo desde Ajustes antes de continuar.");
-    if (!choice || !["NUBE","LOCAL"].includes(choice.trim().toUpperCase())) return;
-    if (choice.trim().toUpperCase() === "NUBE" && remote.data) { displayData(remote.data); dirty=false; }
-    revision=remote.version; conflict=false; resolveButton.hidden=true; persist(); synchronize();
-  } catch { statusText("Sin conexión. Vuelve a intentar."); }
-};
-async function readAccount() {
-  const response = await cloudFetch("/rest/v1/cuentas?id=eq."+encodeURIComponent(cloudUser.id)+"&select=version,data&limit=1",{cache:"no-store"});
-  if (!response.ok) throw Error("read");
-  const rows=await response.json();
-  return rows[0] || {version:0,data:null};
-}
-function queueSave() {
-  dirty = true; const cached = persist();
-  if (portable) { statusText(cached ? "Guardado en este dispositivo" : "No se pudo guardar en este dispositivo"); return; }
-  if(!cloudReady || !cloudUser){statusText(cached ? (cloudReady ? "Guardado en este dispositivo · inicia sesión para sincronizar" : "Guardado en este dispositivo · nube por configurar") : "No se pudo guardar en este dispositivo");return;}
-  statusText(cached ? "Cambios pendientes de sincronizar…" : "Guardando en la nube…");
-  if(conflict) markConflict(); else synchronize();
-}
-async function synchronize() {
-  if (portable) { statusText("Archivo local · sin sincronización"); return; }
-  if(!cloudReady || !cloudUser) return;
-  if (busy || conflict) return;
-  busy = true;
-  try {
-    if (!dirty) {
-      const remote = await readAccount();
-      if (dirty && revision !== remote.version) return markConflict();
-      if (!dirty && remote.version !== revision && remote.data) displayData(remote.data);
-      revision = remote.version; persist();
-    }
-    while (dirty) {
-      const snapshot = JSON.stringify(S);
-      const result = await cloudFetch("/rest/v1/rpc/sync_cuenta",{method:"POST",body:JSON.stringify({p_version:revision,p_data:JSON.parse(snapshot)})});
-      if(result.status === 409) return markConflict();
-      if(!result.ok) { const error=await result.json().catch(()=>({})); if(error.code==="40001") return markConflict(); throw Error(error.message||"write"); }
-      revision=(await result.json()).version;
-      dirty = JSON.stringify(S) !== snapshot;
-      persist();
-    }
-    $("export-full").disabled = false;
-    statusText("✓ Sincronizado · "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short"}).format(new Date(S.ts||Date.now())));
-  } catch {
-    statusText(dirty ? (persist() ? "Guardado en este dispositivo · nube pendiente" : "Pendiente de guardar · mantén esta página abierta") : "Sin conexión con la nube");
-  } finally { busy=false; }
-}
-async function restoreCloudSession() {
-  if(!cloudReady || portable || cloudRecovery) return;
-  if(await ensureSession()) {
-    try {
-      const response=await cloudFetch("/auth/v1/user",{method:"GET"});
-      if(response.ok){
-        cloudUser=await response.json();
-        const savedOwner=localStorage.getItem(ownerKey);
-        if(savedOwner && savedOwner!==cloudUser.id){saveSession(null);cloudUser=null;setCloudUI();statusText("La copia local pertenece a otra cuenta. No se sincronizó.");return;}
-        localStorage.setItem(ownerKey,cloudUser.id);setCloudUI();await synchronize();
-      }
-    }
-    catch { statusText("Sin conexión con la nube · copia local conservada"); }
-  }
-}
-initPasswordRecovery();
-restoreCloudSession();
-window.addEventListener("online",synchronize);
-window.addEventListener("focus",synchronize);
-setInterval(()=>{if(dirty && !document.hidden) synchronize()},15000);
-synchronize();
-// Measure the rendered glyphs so the fit also respects the active system font.
-function fitAmounts() {
-  document.querySelectorAll(".sec-tab.on .tile .num, .sec-tab.on .big").forEach(el => {
-    if (!el.clientWidth) return;
-    el.style.removeProperty("--fit");
-    el.removeAttribute("data-fit");
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const width = range.getBoundingClientRect().width;
-    if (width <= el.clientWidth) return;
-    const size = parseFloat(getComputedStyle(el).fontSize);
-    el.style.setProperty("--fit", Math.floor(size * (el.clientWidth - 1) / width) + "px");
-    el.dataset.fit = "";
-  });
-}
-let fitFrame;
-function scheduleFit() {
-  cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(fitAmounts);
-}
-new ResizeObserver(scheduleFit).observe(document.body);
-new MutationObserver(scheduleFit).observe(document.body, {
-  childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"]
-});
-document.fonts.ready.then(scheduleFit);
-scheduleFit();
-
-function clearLegacyCopies() {
-  localStorage.removeItem(K);
-  localStorage.removeItem(K + "_bak");
-}
-$("reset-data").onclick = async () => {
-  const result = $("reset-result");
-  if (busy || conflict) {
-    result.textContent = conflict ? "Revisa las versiones antes de limpiar los datos." : "Espera a que termine la sincronización.";
-    return;
-  }
-  const scope = portable || !cloudUser ? "este dispositivo" : "tu cuenta y sus dispositivos sincronizados";
-  if (prompt("Se borrarán los movimientos, saldos, datos de la moto y ajustes de " + scope + ". Para confirmar, escribe BORRAR.") !== "BORRAR") return;
-  const empty = {s:{}, d:[], g:[], p27:{soat:0,tec:0,imp:0,seg:0}, clearedAt:Date.now()};
-  busy = true;
-  document.body.inert = true;
-  try {
-    if (!portable && cloudUser) {
-      const response = await cloudFetch("/rest/v1/rpc/sync_cuenta", {method:"POST", body:JSON.stringify({p_version:revision,p_data:empty})});
-      if (response.status === 409) { markConflict(); result.textContent = "Revisa las versiones antes de limpiar los datos."; return; }
-      if (!response.ok) throw Error("reset");
-      revision = (await response.json()).version;
-    }
-    S = empty;
-    dirty = false;
-    localStorage.removeItem(cacheKey);
-    clearLegacyCopies();
-    if (!persist()) throw Error("storage");
-    location.reload();
-  } catch {
-    result.textContent = "No se pudo confirmar la limpieza. Revisa la conexión y el almacenamiento del navegador.";
-  } finally {
-    busy = false;
-    document.body.inert = false;
-  }
-};
-
-async function downloadPortable(includeData) {
-  const json = includeData ? JSON.stringify(S).replace(/</g, "\\u003c") : "null";
-  try {
-    const html = document.documentElement.outerHTML
-      .replace(/<html lang="es"(?: data-portable="[^"]*")?/, '<html lang="es" data-portable="' + crypto.randomUUID() + '"')
-      .replace(/(<script id="portable-data" type="application\/json">)[\s\S]*?(<\/script>)/,
-        (_, open, close) => open + json + close);
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
-    link.href = url;
-    link.download = "Cuentas-de-moto-" + (includeData ? "con-datos-" + iso(new Date()) : "sin-datos") + ".html";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch { msg("No se pudo descargar el archivo."); }
-}
-$("export-full").onclick = () => downloadPortable(true);
-$("export-empty").onclick = () => downloadPortable(false);
-</script>
-<script>
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"})
-      .then(registration => registration.update().catch(() => {}))
-      .catch(() => statusText("Sin conexión: abre la app una vez con internet para prepararla."));
-  });
-}
-</script></body>
-</html>
-
-
-
-
-
-
+const walletAccounts = () => Array.isArray(
