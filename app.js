@@ -296,11 +296,24 @@ function cdel(b,fn){if(b.dataset.c){b.dataset.c="";fn();return}b.dataset.c="1";v
 function showTab(t){[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"ini":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":""});window.scrollTo(0,0)}
 let profileReturnTab = "ini";
 let profileReturnToMenu = false;
+let mastShortcutReturnTab = "ini";
 document.addEventListener("click",function(e){
   var close=e.target.closest(".profile-subview-close");
   if(close){showTab(profileReturnTab);$("profile-menu").open=profileReturnToMenu;return}
   var b=e.target.closest(".go");
   if(b){
+    var mastShortcut=b.closest(".mast-actions")&&["mot","bud","set"].indexOf(b.dataset.go)>-1;
+    if(mastShortcut){
+      var activeShortcutTab=Array.prototype.slice.call(document.querySelectorAll(".sec-tab.on")).find(function(c){return c.getClientRects().length>0}),activeShortcutId=activeShortcutTab?activeShortcutTab.id.slice(2):"ini";
+      if(activeShortcutId===b.dataset.go){
+        var returnTab=mastShortcutReturnTab;
+        mastShortcutReturnTab="ini";
+        $("profile-menu").open=false;
+        showTab(returnTab===b.dataset.go?"ini":returnTab);
+        return;
+      }
+      mastShortcutReturnTab=activeShortcutId;
+    }
     if(b.closest(".profile-links")){
       var active=document.querySelector(".sec-tab.on");
       profileReturnTab=active?active.id.slice(2):"ini";
@@ -620,3 +633,4 @@ document.querySelector("nav").onclick=function(e){var b=e.target.closest("button
 $("exp").onclick=function(){var t=JSON.stringify(S);
   try{navigator.clipboard.writeText(t).then(function(){msg("Datos copiados")},function(){$("imp").value=t;msg("Copie el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}};
 $("impb").onclick=function(){try{var n=JSON.parse($("imp").value);if(n&&n.s&&n.d&&n.g){if(!window._rc){window._rc=1;msg("Toque Restaurar otra vez para reemplazar sus datos actuales");setTimeout(function(){window._rc=0},6000);return}window._rc=0;S=n;fix();syncApps();save();buildBud();buildDay();loadDay();all();loadPartQuote();msg("Datos restaurados")}else msg("La copia no es válida")}catch(e){msg("La copia no es válida")}};
+
