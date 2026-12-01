@@ -9,7 +9,7 @@ Paquete de aplicación web progresiva (PWA), en español. Guarda una copia local
 3. Toca **Compartir → Añadir a pantalla de inicio → Añadir**.
 4. Abre “Cuentas Moto” desde el nuevo icono. Tras la primera carga, las pantallas principales funcionan sin conexión.
 
-La app guarda primero los datos en el almacenamiento del navegador del iPhone. Para acceder desde otros dispositivos, configura Supabase con los pasos de `SUPABASE.md`, crea una cuenta en la app e inicia sesión con la misma cuenta en cada dispositivo. Usa **Más → Ajustes y copias de seguridad** para descargar una copia de tus registros.
+La app guarda primero los datos en el almacenamiento del navegador del iPhone. Para acceder desde otros dispositivos, configura Supabase con los pasos de `SUPABASE.md`, crea una cuenta en la app e inicia sesión con la misma cuenta en cada dispositivo. Usa **Ajustes (⚙️, arriba a la derecha)** para descargar una copia de tus registros.
 
 ## Archivos
 
@@ -29,4 +29,5 @@ La app guarda primero los datos en el almacenamiento del navegador del iPhone. P
 - Seguro voluntario: registra el valor de una cotización de tu aseguradora.
 
 La app no consulta datos de placa automáticamente. RUNT solicita también el documento del propietario y su verificación; la app no solicita ni transmite ese documento.
+
 
