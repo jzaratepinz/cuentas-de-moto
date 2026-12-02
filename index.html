@@ -848,6 +848,7 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 .balance-hero .balance-label { color:#c9f49a; font-size:clamp(11px,1.35vw,13px); line-height:1.2; letter-spacing:.055em; }
 .balance-hero .balance-value { color:#d0f99e; font-size:clamp(18px,3.2vw,25px); line-height:1.12; font-weight:850; letter-spacing:-.035em; }
 .balance-hero .balance-total .balance-value { color:#e0ffb0; }
+.balance-hero .balance-total .balance-value.neg { color:#ff8178; }
 .balance-hero .balance-operator { color:#d9eaff; font-size:clamp(16px,2.2vw,22px); }
 .settings-subheading { margin:18px 0 8px; padding-top:12px; border-top:1px solid var(--line); font-size:13px !important; text-transform:uppercase; letter-spacing:.04em; }
 @media (max-width:480px) {
@@ -878,7 +879,7 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 #t-ini .home-summary .hero.balance-hero .balance-value { font-size:clamp(16px,2.8vw,21px); }
 #t-ini .home-summary .hero.balance-hero .balance-operator { font-size:clamp(15px,2vw,19px); }
 @media (max-width:480px) {
- #t-set.settings-overlay { top:calc(env(safe-area-inset-top,0px) + 86px); right:12px; width:calc(100vw - 24px); max-height:calc(100dvh - 169px - env(safe-area-inset-bottom,0px)); }
+ #t-set.settings-overlay { top:calc(env(safe-area-inset-top,0px) + 102px); right:12px; width:calc(100vw - 24px); max-height:calc(100dvh - 185px - env(safe-area-inset-bottom,0px)); }
  #t-ini .home-summary .hero.balance-hero { min-height:76px; padding:9px 8px; gap:3px; }
  #t-ini .home-summary .hero.balance-hero .balance-label { font-size:clamp(9px,2.8vw,11px); letter-spacing:.015em; }
  #t-ini .home-summary .hero.balance-hero .balance-value { font-size:clamp(14px,4vw,18px); }
@@ -998,7 +999,7 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=52"></script>
+<script src="./app.js?v=53"></script>
 <script>const walletSource = $("wallet-source");
 const walletAmount = $("wallet-amount");
 const walletName = $("wallet-name");
