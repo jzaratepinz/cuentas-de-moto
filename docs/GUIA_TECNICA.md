@@ -76,7 +76,7 @@ En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` 
 - `calc`: consolida ingresos, comisiones, kilómetros, horas, gasolina, mantenimiento, gastos, costos fijos, obligaciones prorrateadas y saldo disponible para el período. `cashMovement` calcula el movimiento de efectivo registrado para el saldo inicial; no equivale a utilidad contable.
 - `openingBalance`: deriva el saldo de apertura de un mes desde el último saldo inicial guardado y los movimientos posteriores.
 - `renderSet`: presenta ajustes guardados y costo variable por km.
-- `renderRes`, `renderIni`, `renderIni2`, `renderIni2`/`evo`, `renderWeekdayProfit`, `renderJ`, `renderAx`: producen vistas y métricas de resultados, inicio, evolución, jornadas, apps y extras.
+- `renderRes`, `renderIni`, `renderIni2`, `evo`, `renderWeekdayProfit`, `renderJ`, `renderAx`: producen vistas y métricas de resultados, inicio, evolución, jornadas, apps y extras. `evo()` genera la serie gráfica reciente; `renderIni2()` actualiza el desglose por aplicación.
 - `renderBud`, `buildBud`, `applyBud`, `saveBudgetCategories`: resumen, edición y persistencia del presupuesto personal.
 - `bindDateRange`: mantiene coherentes las fechas de un rango; su función interna `update` ajusta el límite opuesto cuando es necesario.
 - `renderGC`, `renderHist`: coordinan categorías e historial de gastos desde la capa compartida con `index.html`.
