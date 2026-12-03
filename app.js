@@ -212,29 +212,6 @@ function evo() {
     const date = new Date(today);
     date.setDate(today.getDate() - 13 + index);
     const day = iso(date);
-    return {day, net:calc([day, day, 1]).disponible};
-  });
-  const largest = Math.max(1, ...days.map(({net}) => Math.abs(net)));
-  const hasLosses = days.some(({net}) => net < 0);
-  const hasGains = days.some(({net}) => net > 0);
-  const scale = hasLosses && hasGains ? "mixed" : hasLosses ? "losses" : "gains";
-  const items = days.map(({day, net}) => {
-    const fraction = Math.abs(net) / largest * 100;
-    const bar = net === 0 ? "" : '<span class="daily-bar ' + (net < 0 ? "loss" : "gain") +
-      '" style="--bar-width:' + fraction.toFixed(2) + '%"></span>';
-    return '<li class="daily-row"><time datetime="' + day + '" aria-label="' + dmy(day) + '">' +
-      fd(day) + '</time><div class="daily-track" aria-hidden="true">' + bar +
-      '</div><b class="daily-value' + (net < 0 ? " neg" : "") + '">' + cop(net) + '</b></li>';
-  }).join("");
-  return '<div class="daily-head mute"><span>Fecha</span><span>Saldo disponible</span></div>' +
-    '<ol class="daily-chart ' + scale + '" aria-label="Saldo diario después de gastos personales en COP">' + items + '</ol>';
-}
-function evo() {
-  const today = new Date();
-  const days = Array.from({length:14}, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - 13 + index);
-    const day = iso(date);
     return {day};
   });
   const byDay = new Map(days.map(({day}) => [day, {
