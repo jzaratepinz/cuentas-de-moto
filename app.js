@@ -103,7 +103,7 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b
   [].forEach.call($("chips").children,function(c){c.className=c==b?"":"sec"});renderRes()};
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function fix(){if(!S.profile)S.profile={};if(!S.k)S.k={};Object.keys(S.k).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:1200000,dias:24,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}Object.keys(S.x).forEach(function(f){if(!S.d.some(function(x){return x.f==f}))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
+function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:1200000,dias:24,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
 var es=b.e.filter(function(x){return x.f.slice(0,7)==m});es.forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
 var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cashMovement;
@@ -219,6 +219,77 @@ function evo() {
   const hasGains = days.some(({net}) => net > 0);
   const scale = hasLosses && hasGains ? "mixed" : hasLosses ? "losses" : "gains";
   const items = days.map(({day, net}) => {
+    const fraction = Math.abs(net) / largest * 100;
+    const bar = net === 0 ? "" : '<span class="daily-bar ' + (net < 0 ? "loss" : "gain") +
+      '" style="--bar-width:' + fraction.toFixed(2) + '%"></span>';
+    return '<li class="daily-row"><time datetime="' + day + '" aria-label="' + dmy(day) + '">' +
+      fd(day) + '</time><div class="daily-track" aria-hidden="true">' + bar +
+      '</div><b class="daily-value' + (net < 0 ? " neg" : "") + '">' + cop(net) + '</b></li>';
+  }).join("");
+  return '<div class="daily-head mute"><span>Fecha</span><span>Saldo disponible</span></div>' +
+    '<ol class="daily-chart ' + scale + '" aria-label="Saldo diario después de gastos personales en COP">' + items + '</ol>';
+}
+function evo() {
+  const today = new Date();
+  const days = Array.from({length:14}, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - 13 + index);
+    const day = iso(date);
+    return {day};
+  });
+  const byDay = new Map(days.map(({day}) => [day, {
+    ing:0, com:0, km:0, fuel:0, maintenance:0, fixed:0, other:0, personal:0,
+    hasJourney:false, fixedApps:new Set()
+  }]));
+  const settings = S.s;
+  S.d.forEach(record => {
+    const totals = byDay.get(record.f);
+    if (!totals) return;
+    totals.hasJourney = true;
+    totals.ing += record.ing;
+    totals.km += record.km;
+    if (record.com != null) totals.com += record.com;
+    else if (settings.cm && settings.cm[record.app] === "fix") {
+      if (!totals.fixedApps.has(record.app)) {
+        totals.com += (settings.cf && settings.cf[record.app]) || 0;
+        totals.fixedApps.add(record.app);
+      }
+    } else totals.com += record.ing * ((settings.com && settings.com[record.app]) || 0) / 100;
+  });
+  Object.keys(S.k || {}).forEach(day => {
+    const totals = byDay.get(day);
+    if (totals) totals.km += S.k[day].km;
+  });
+  Object.keys(S.x || {}).forEach(day => {
+    const totals = byDay.get(day);
+    if (totals) totals.ing += S.x[day].bon + S.x[day].prop + S.x[day].otr;
+  });
+  S.g.forEach(record => {
+    const totals = byDay.get(record.f);
+    if (!totals) return;
+    const group = motoGroup(record.c);
+    if (group === "fuel") totals.fuel += record.v;
+    else if (group === "maintenance") totals.maintenance += record.v;
+    else if (group === "fixed") totals.fixed += record.v;
+    else totals.other += record.v;
+  });
+  (S.b?.e || []).forEach(record => {
+    const totals = byDay.get(record.f);
+    if (totals) totals.personal += record.v;
+  });
+  days.forEach(({day}) => {
+    const totals = byDay.get(day);
+    const fuel = settings.gmode === "real" ? totals.fuel : settings.kmgal > 0 ? totals.km / settings.kmgal * settings.galon : 0;
+    const maintenance = settings.mmode === "real" ? totals.maintenance : totals.km * settings.mant;
+    const fixed = settings.fmode === "real" ? totals.fixed : settings.fijos / (settings.dias || 26) * Number(totals.hasJourney);
+    totals.net = totals.ing - totals.com - fuel - maintenance - totals.other - fixed - totals.personal;
+  });
+  const dayValues = days.map(({day}) => ({day, net:byDay.get(day).net}));
+  const largest = Math.max(1, ...dayValues.map(({net}) => Math.abs(net)));
+  const hasLosses = dayValues.some(({net}) => net < 0);
+  const hasGains = dayValues.some(({net}) => net > 0);
+  const scale = hasLosses && hasGains ? "mixed" : hasLosses ? "losses" : "gains";
+  const items = dayValues.map(({day, net}) => {
     const fraction = Math.abs(net) / largest * 100;
     const bar = net === 0 ? "" : '<span class="daily-bar ' + (net < 0 ? "loss" : "gain") +
       '" style="--bar-width:' + fraction.toFixed(2) + '%"></span>';
@@ -412,7 +483,7 @@ function updateDayValue() {
 }
 $("approws").oninput = updateDayValue;
 function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved}
-function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{};S.d.forEach(function(x){if(x.f==f&&!x.day){lk+=x.km;lh+=x.h}});APPS.forEach(function(a){var t=0;S.d.forEach(function(x){if(x.f==f&&x.app==a)t+=x.ing});$("i_"+a).value=moneyField(t||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
+function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
 $("addD").onclick=function(){var f=$("f").value||iso(new Date()),updating=S.d.some(function(x){return x.f==f}),rows=[];APPS.forEach(function(a){var v=money($("i_"+a).value);if(!v)return;var old=S.d.filter(function(x){return x.f==f&&x.app==a}),si=0,sc=0,ac=old.length>0;old.forEach(function(x){si+=x.ing;if(x.com==null)ac=false;else sc+=x.com});rows.push({id:uid(),f:f,app:a,ing:v,com:(ac&&si==v)?sc:null,km:0,h:0,day:1})});if(!rows.length){msg("Escribe lo que ganaste en al menos una app");return}S.d=S.d.filter(function(x){return x.f!=f}).concat(rows);S.k[f]={km:num($("km").value),h:num($("h").value)};S.x[f]={bon:0,prop:money($("xp").value),otr:0};save();all();updateJourneySaveState();msg(updating?"Jornada actualizada":"Jornada guardada")};
 $("histI").onclick=function(e){var b=e.target.closest("button");if(!b)return;var f=b.dataset.f;if(b.dataset.a=="e"){$("f").value=f;loadDay();window.scrollTo(0,0);msg("Jornada cargada: edítala y guárdala");return}cdel(b,function(){S.d=S.d.filter(function(y){return y.f!=f});delete S.k[f];delete S.x[f];save();all();msg("Jornada borrada")})};
 function renderAx(){$("apl").innerHTML=(S.ax||[]).map(function(a){var u=S.d.some(function(x){return x.app==a});return'<div class="item"><span>'+esc(a)+'</span>'+(u?'<span class="mute">con registros</span>':'<button type="button" class="x" data-a="'+esc(a)+'">Borrar</button>')+'</div>'}).join("")}
