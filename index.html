@@ -771,6 +771,17 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
   .mast-actions #today { flex:1 1 auto; max-width:none; min-width:0; text-align:left; font-size:11px; }
   .mast-actions .mast-action { flex-basis:38px; width:38px; height:38px; min-height:38px; font-size:16px; }
   .mast-actions .profile-menu > summary { width:38px; height:38px; }
+  .profile-popover { width:min(320px, calc(100vw - 28px)); max-height:min(64dvh, 560px); padding:12px; border-radius:14px; }
+  .profile-popover label { margin:7px 0 3px; font-size:12px; }
+  .profile-popover input { padding:8px 9px; font-size:13px; }
+  .profile-popover input[type="file"] { padding:7px; font-size:11px; }
+  .profile-popover button { min-height:36px; margin-top:6px; font-size:12px; }
+  .profile-popover .profile-actions { gap:6px; }
+  .profile-popover .profile-actions button { margin-top:9px; }
+  .profile-identity { gap:8px; margin-bottom:7px; }
+  .profile-avatar-frame { flex-basis:44px; width:44px; height:44px; }
+  .profile-avatar-frame > .avatar-preview, .profile-avatar-frame > .profile-placeholder { width:44px !important; height:44px !important; }
+  .profile-identity-copy h2 { font-size:15px; }
 }
 @media (max-width:360px) {
   .mast-actions { gap:4px; }
@@ -1009,7 +1020,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=56"></script>
+<script src="./app.js?v=57"></script>
 <script>const walletSource = $("wallet-source");
 const walletAmount = $("wallet-amount");
 const walletName = $("wallet-name");
