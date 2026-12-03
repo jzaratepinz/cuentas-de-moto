@@ -574,6 +574,8 @@ nav button { justify-content: center; }
 .field-output { display: block; padding: 11px 10px; border: 1px solid var(--line); border-radius: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .category-picker { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
 .category-picker button { margin: 0; padding: 0; }
+.category-balance { margin: 6px 0 0; font-size: 12px; line-height: 1.35; }
+.category-balance.over { color: var(--neg); font-weight: 750; }
 .expense-values:has(#expense-km[hidden]) { grid-template-columns: 1fr; }
 .date-box { display: grid; position: relative; align-items: center; min-height: 48px; padding: 5px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
 .date-box input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -968,7 +970,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
       <div><label for="gf">Fecha</label><input id="gf" type="date"></div>
     </div>
     <label for="gc">Categoría</label>
-    <div class="category-picker"><select id="gc"></select><button id="edit-categories" type="button" class="sec" aria-label="Editar categorías">✏️ Categorías</button></div>
+    <div class="category-picker"><select id="gc"></select><button id="edit-categories" type="button" class="sec" aria-label="Editar categorías">✏️ Categorías</button></div><p id="category-balance" class="mute category-balance" aria-live="polite" hidden></p>
     <label for="gv">Valor (COP)</label><input data-pesos id="gv" inputmode="numeric" placeholder="$25.000">
     <label for="expense-note">Observación (opcional)</label><input id="expense-note"><label for="expense-receipt">Foto del recibo (opcional)</label><input id="expense-receipt" type="file" accept="image/*" capture="environment"><small id="receipt-note" class="mute">La foto se comprime y se guarda con el gasto.</small>
     <button type="button" id="addG">Guardar gasto</button><button type="button" id="cancel-expense" class="sec" hidden>Cancelar edición</button>
@@ -1020,7 +1022,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=57"></script>
+<script src="./app.js?v=58"></script>
 <script>const walletSource = $("wallet-source");
 const walletAmount = $("wallet-amount");
 const walletName = $("wallet-name");
@@ -1170,6 +1172,27 @@ function expenseOption(category) {
   return '<option value="' + esc(category) + '">' + esc(category) + '</option>';
 }
 
+function updateCategoryBalance() {
+  const output = $("category-balance");
+  const category = $("gc").value;
+  if ($("gt").value !== "personal" || !category) {
+    output.hidden = true;
+    output.classList.remove("over");
+    return;
+  }
+  const month = ($("gf").value || iso(new Date())).slice(0, 7);
+  const budget = Number(S.b.cat[category]) || 0;
+  const spent = (S.b.e || []).reduce((total, record) => {
+    const isBeingEdited = editingExpense?.type === "personal" && record.id === editingExpense.id;
+    return total + (!isBeingEdited && record.c === category && String(record.f || "").slice(0, 7) === month ? Number(record.v) || 0 : 0);
+  }, 0);
+  output.hidden = false;
+  output.classList.toggle("over", budget > 0 && spent > budget);
+  output.textContent = budget > 0
+    ? (spent > budget ? "Presupuesto excedido por " + cop(spent - budget) : "Disponible en " + category + ": " + cop(budget - spent) + " de " + cop(budget))
+    : "Esta categoría no tiene presupuesto mensual asignado.";
+}
+
 function refreshExpenseFields(preferred = $("gc").value) {
   const type = $("gt").value;
   const categories = [...expenseCategories(type)];
@@ -1179,6 +1202,7 @@ function refreshExpenseFields(preferred = $("gc").value) {
   }
   $("gc").innerHTML = categories.map(expenseOption).join("");
   if (categories.includes(preferred)) $("gc").value = preferred;
+  updateCategoryBalance();
 }
 
 function renderGC() {
@@ -1363,6 +1387,9 @@ $("gt").onchange = function() {
 
 $("gf").value = iso(new Date());
 $("gfm").value = $("gf").value.slice(0,7);
+$("gc").addEventListener("change", updateCategoryBalance);
+$("gf").addEventListener("input", updateCategoryBalance);
+$("gf").addEventListener("change", updateCategoryBalance);
 $("gft").onchange = $("gfm").onchange = $("gfc").onchange = renderHist;
 </script>
 <script>
