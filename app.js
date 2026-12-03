@@ -108,13 +108,14 @@ function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b
 var es=b.e.filter(function(x){return x.f.slice(0,7)==m});es.forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
 var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cashMovement;
 const goal=b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
-const workDays=Math.max(1,Number(S.s.dias)||26),fixedMonth=Number(S.s.fijos)||0,fixedDaily=fixedMonth/workDays;
+const budgetTotal=Object.values(b.cat).reduce((sum,value)=>sum+Number(value||0),0);
+const workDays=Math.max(1,Number(S.s.dias)||26),fixedMonth=budgetTotal,fixedDaily=fixedMonth/workDays;
 const fuelDaily=kmShift/Math.max(1,Number(S.s.kmgal)||110)*(Number(S.s.galon)||0),maintenanceDaily=kmShift*(Number(S.s.mant)||0);
 const rates=Object.values(S.s.com||{}).map(Number).filter(Number.isFinite),commissionPct=mo.ing>0?mo.com/mo.ing*100:rates.length?rates.reduce((sum,value)=>sum+value,0)/rates.length:15;
 const targetMin=Math.max(goalMinKm*kmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*kmShift,goalMaxHour*hoursShift);
 const commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100;
 const dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
-const budgetTotal=Object.values(b.cat).reduce((sum,value)=>sum+Number(value||0),0),exceeded=Math.max(0,T-budgetTotal),moneyInput=value=>moneyField(value);
+const exceeded=Math.max(0,T-budgetTotal),moneyInput=value=>moneyField(value);
 $("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi"><span>Presupuesto</span><b>'+cop(budgetTotal)+'</b></div><div class="budget-kpi"><span>Gastado</span><b>'+cop(T)+'</b></div><div class="budget-kpi"><span>Excedido</span><b class="'+(exceeded>0?"neg":"pos")+'">'+cop(exceeded)+'</b></div></div>'+
 '<div class="budget-projection"><h3>Proyección automática de ingresos</h3>'+
 row("Tarifa mínima por km",cop(goalMinKm))+row("Tarifa máxima por km",cop(goalMaxKm))+
@@ -122,7 +123,7 @@ row("Valor mínimo por hora",cop(goalMinHour))+row("Valor máximo por hora",cop(
 row("Km por jornada",kmShift.toLocaleString("es-CO")+" km")+row("Horas por jornada",hoursShift.toLocaleString("es-CO")+" h")+
 row("Meta mínima diaria",cop(targetMin))+row("Meta máxima diaria",cop(targetMax))+
 row("Meta mínima del mes",cop(targetMin*workDays))+row("Meta máxima del mes",cop(targetMax*workDays))+
-row("Gastos fijos del mes",cop(fixedMonth))+row("Gastos fijos por jornada",cop(fixedDaily))+
+row("Gastos fijos del mes (suma de presupuestos)",cop(fixedMonth))+row("Gastos fijos por jornada",cop(fixedDaily))+
 row("Gasolina por jornada",cop(fuelDaily))+row("Mantenimiento por jornada",cop(maintenanceDaily))+
 row("Comisión estimada · "+commissionPct.toLocaleString("es-CO",{maximumFractionDigits:1})+" %",cop(commissionMin)+" – "+cop(commissionMax))+
 row("Disponible neto estimado por jornada",cop(netMin)+" – "+cop(netMax))+'</div>'+
