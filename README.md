@@ -2,6 +2,8 @@
 
 Aplicación web progresiva (PWA) para registrar ingresos, gastos, finanzas personales y mantenimiento de motocicletas. La ficha admite cualquier marca, línea, cilindraje, año de modelo y fecha de matrícula.
 
+Consulta la [guía técnica](docs/GUIA_TECNICA.md) para conocer formularios, botones, funciones, cálculos, sincronización, almacenamiento y colores del sistema.
+
 ## Instalar en iPhone
 
 1. Abre la URL publicada en Safari.
