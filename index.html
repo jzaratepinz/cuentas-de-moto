@@ -697,6 +697,24 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 .summary-net .num { color:var(--pos); }
 .summary-net .num.neg { color:var(--neg); }
 .summary-note { color:var(--mute); font-size:clamp(9px,2.2vw,11px); line-height:1.25; }
+.expense-history-drawer { padding:0; overflow:hidden; }
+.expense-drawer-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; cursor:pointer; list-style:none; }
+.expense-drawer-heading::-webkit-details-marker { display:none; }
+.expense-drawer-heading::after { content:"+"; flex:0 0 auto; color:var(--mute); font-size:21px; line-height:1; }
+.expense-history-drawer[open] > .expense-drawer-heading::after { content:"−"; }
+.expense-drawer-heading > span:first-child { font-weight:750; }
+.expense-drawer-hint { margin-left:auto; color:var(--mute); font-size:11px; font-weight:500; text-align:right; }
+.expense-history-content { padding:0 14px 14px; }
+.expense-history-content .fil { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.expense-history-content .fil > * { min-width:0; }
+@media (max-width:560px) {
+  .expense-history-content .fil { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .expense-history-content #gfc { grid-column:1/-1; }
+}
+@media (max-width:360px) {
+  .expense-drawer-heading { padding:12px; flex-wrap:wrap; }
+  .expense-drawer-hint { order:2; width:100%; text-align:left; margin-left:24px; }
+}
 .expense-section-title { margin:14px 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.03em; }
 .expense-month-breakdown { display:grid; gap:10px; margin:8px 0 14px; }
 .expense-month-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
@@ -999,7 +1017,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
     <button type="button" id="addG">Guardar gasto</button><button type="button" id="cancel-expense" class="sec" hidden>Cancelar edición</button>
 
   </div>
-  <div class="card"><h2><span aria-hidden="true">🧾</span> Gastos registrados</h2><div class="fil"><select id="gft" aria-label="Tipo de gasto en historial"><option value="moto">Moto</option><option value="personal">Personal</option></select><input id="gfm" type="month" aria-label="Mes"><select id="gfc" aria-label="Categoría"></select></div><h3 class="expense-section-title">Desglose de gastos</h3><div id="expense-breakdown" aria-live="polite"></div><div id="gsum"></div><div id="hist"></div></div>
+  <details class="card expense-history-drawer"><summary class="expense-drawer-heading"><span><span aria-hidden="true">🧾</span> Gastos registrados</span><span class="expense-drawer-hint">Desglose y movimientos</span></summary><div class="expense-history-content"><div class="fil"><select id="gft" aria-label="Tipo de gasto en historial"><option value="moto">Moto</option><option value="personal">Personal</option></select><input id="gfm" type="month" aria-label="Mes"><select id="gfc" aria-label="Categoría"></select></div><h3 class="expense-section-title">Desglose del período</h3><div id="expense-breakdown" aria-live="polite"></div><div id="gsum"></div><h3 class="expense-section-title">Movimientos registrados</h3><div id="hist"></div></div></details>
 </section>
 
 <section id="t-res" class="sec-tab">
@@ -1045,7 +1063,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=64"></script>
+<script src="./app.js?v=65"></script>
 <script>const walletSource = $("wallet-source");
 const walletAmount = $("wallet-amount");
 const walletName = $("wallet-name");
