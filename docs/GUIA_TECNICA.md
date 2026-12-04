@@ -50,7 +50,7 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 ### Presupuesto
 
-`bm` selecciona el mes, `personal-expense` navega al registro de gasto personal, `configure-budget` abre configuración, `bnew`/`badd` agregan categorías y `saveB` guarda cambios. Los campos por categoría guardan monto mensual y día de pago. `renderBud()`, `buildBud()`, `applyBud()` y `saveBudgetCategories()` calculan, construyen y persisten los cambios. Las metas mínima/máxima por km y por hora, `goal-work-days` (días laborales mensuales, inicialmente 20) y los parámetros de jornada alimentan el cálculo de meta diaria. Al guardar, los días se escriben también en `S.s.dias`, valor compartido con Ajustes, costos diarios y obligaciones.
+`bm` selecciona el mes, `personal-expense` navega al registro de gasto personal, `configure-budget` abre configuración, `bnew`/`badd` agregan categorías y `saveB` guarda cambios. Los campos por categoría guardan monto mensual y día de pago. `renderBud()`, `buildBud()`, `applyBud()` y `saveBudgetCategories()` calculan, construyen y persisten los cambios. Las metas mínima/máxima por km y por hora, `goal-work-days` (días laborales mensuales, inicialmente 20) y los parámetros de jornada alimentan el cálculo de meta diaria. La proyección calcula kilómetros mínimos como gastos fijos del presupuesto por jornada dividido por el aporte neto estimado por km (tarifa mínima menos comisión, gasolina y mantenimiento); la meta mínima diaria se ajusta a esos kilómetros o a la meta por hora, si esta exige más. Al guardar, los días se escriben también en `S.s.dias`, valor compartido con Ajustes, costos diarios y obligaciones.
 
 ### Ajustes, datos y respaldos
 
