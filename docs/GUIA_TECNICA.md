@@ -42,7 +42,7 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 ### Gastos
 
-`gt`, `gf`, `gc` y `gv` recogen tipo, fecha, categoría y valor; `expense-note` y `expense-receipt` son opcionales. `addG` guarda, `cancel-expense` abandona una edición, y `edit-categories` abre administración de categorías. `gft`, `gfm`, `gfc` filtran el historial (`hist`). `renderGC()`, `refreshExpenseFields()`, `updateCategoryBalance()` y `renderHist()` actualizan los selectores, presupuesto restante e historial.
+`gt`, `gf`, `gc` y `gv` recogen tipo, fecha, categoría y valor; `expense-note` y `expense-receipt` son opcionales. `addG` guarda, `cancel-expense` abandona una edición, y `edit-categories` abre administración de categorías. `gft`, `gfm`, `gfc` filtran el historial (`hist`). El cajón accesible `expense-history-drawer` despliega el formulario responsive con filtros, desglose mensual y movimientos registrados. `renderGC()`, `refreshExpenseFields()`, `updateCategoryBalance()` y `renderHist()` actualizan los selectores, presupuesto restante e historial.
 
 ### Finanzas y filtros
 
