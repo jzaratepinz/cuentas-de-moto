@@ -689,6 +689,29 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 .balance-total .balance-value { color: #d4ff9d; }
 .home-summary { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
 .home-summary .hero { grid-column: 1/-1; }
+.home-summary { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.home-journey { grid-column:1/-1; min-width:0; }
+.journey-compact { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); font-size:clamp(11px,2.8vw,14px); }
+.journey-compact span { color:var(--mute); font-weight:750; letter-spacing:.04em; }
+.journey-compact b { font-variant-numeric:tabular-nums; text-align:right; }
+.summary-net .num { color:var(--pos); }
+.summary-net .num.neg { color:var(--neg); }
+.summary-note { color:var(--mute); font-size:clamp(9px,2.2vw,11px); line-height:1.25; }
+.expense-section-title { margin:14px 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.03em; }
+.expense-month-breakdown { display:grid; gap:10px; margin:8px 0 14px; }
+.expense-month-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.expense-month-kpi { display:grid; align-content:center; gap:4px; min-width:0; padding:9px 7px; border:1px solid var(--line); border-radius:11px; background:var(--bg); text-align:center; }
+.expense-month-kpi span { color:var(--mute); font-size:clamp(9px,2.1vw,11px); }
+.expense-month-kpi b { font-size:clamp(11px,2.8vw,15px); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.expense-month-kpi.total { border-color:color-mix(in srgb,var(--neg) 40%,var(--line)); }
+.expense-month-kpi.total b, .expense-filter-subtotal b { color:var(--neg); }
+.expense-category-groups { display:grid; gap:6px; }
+.expense-category-groups details { border-bottom:1px solid var(--line); }
+.expense-category-groups summary { padding:7px 2px; color:var(--ink); cursor:pointer; font-size:12px; font-weight:700; }
+.expense-category-groups .kv { font-size:12px; }
+.expense-filter-subtotal { display:flex; justify-content:space-between; gap:8px; color:var(--mute); font-size:11px; }
+.expense-filter-subtotal b { font-variant-numeric:tabular-nums; }
+@media (max-width:480px) { .expense-month-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .journey-compact { padding:9px 11px; } }
 .home-summary .summary-tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 190px; height: 100%; padding: 12px 9px; text-align: center; }
 .summary-tile h3 { min-height: 2.3em; display: flex; justify-content: center; align-items: center; margin: 0; font-size: clamp(9px,2.5vw,13px) !important; letter-spacing: .025em; }
 .summary-tile .num { margin: 0; font-size: clamp(14px,4vw,20px) !important; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
@@ -941,7 +964,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 <header class="mast"><div class="mast-brand"><img class="mark" src="icon-192.png" alt="" width="42" height="42"><div class="mast-title"><span class="brand">CUENTAS</span><p class="mute" id="cst" role="status"></p></div></div><div class="mast-actions"><small id="today"></small><button type="button" class="go mast-action" data-go="mot" aria-label="Mi moto" title="Mi moto">🏍️</button><button type="button" class="go mast-action" data-go="bud" aria-label="Presupuesto personal" title="Presupuesto personal">💰</button><details class="profile-menu" id="profile-menu"><summary id="profile-trigger" aria-label="Abrir perfil" title="Mi perfil"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg><img id="profile-avatar-badge" class="profile-avatar" alt="" hidden></summary><div class="profile-popover"><p id="cloud-config-warning" class="mute" hidden></p><form method="post" id="cloud-auth-form"><div id="cloud-signed-out"><h2 class="profile-heading">Mi cuenta</h2><p class="profile-note">Inicia sesión para sincronizar tus registros entre dispositivos.</p><label for="cloud-email">Correo electrónico</label><input id="cloud-email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required><label for="cloud-password">Contraseña</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="Contraseña" required><div class="profile-actions"><button id="cloud-login" type="submit" name="auth-action" value="login">Iniciar sesión</button><button id="cloud-signup" type="submit" name="auth-action" value="signup" class="sec">Crear cuenta</button></div><button id="cloud-forgot" type="button" class="sec">¿Olvidaste tu contraseña?</button></div></form><div id="cloud-signed-in" hidden><div class="profile-identity"><div class="profile-avatar-frame"><img id="profile-avatar-preview" class="avatar-preview" alt="Foto de perfil"><svg id="profile-avatar-fallback" class="profile-icon profile-placeholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20c.6-3.6 3.3-5.5 7.2-5.5s6.6 1.9 7.2 5.5"></path></svg></div><div class="profile-identity-copy"><h2 id="profile-name-label">Mi perfil</h2><p id="cloud-user" class="profile-email"></p></div></div><label for="profile-display-name">Nombre visible</label><input id="profile-display-name" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu nombre"><button id="profile-save-name" type="button">Guardar nombre</button><label for="profile-avatar-input">Foto de perfil</label><input id="profile-avatar-input" type="file" accept="image/*"><button id="profile-remove-avatar" type="button" class="sec">Quitar foto</button><details class="profile-section"><summary>Cambiar contraseña</summary><form method="post" id="profile-password-form"><label for="profile-new-password">Nueva contraseña</label><input id="profile-new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"><label for="profile-confirm-password">Confirma la contraseña</label><input id="profile-confirm-password" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Actualizar contraseña</button></form></details><button id="cloud-logout" type="button" class="sec">Cerrar sesión</button></div><p id="cloud-auth-msg" class="profile-message" role="status" aria-live="polite"></p><button id="cloud-recovery-open" type="button" class="sec" hidden>Continuar cambio de contraseña</button></div></details><button type="button" class="go mast-action" id="settings-toggle" data-go="set" aria-label="Ajustes" aria-controls="t-set" aria-expanded="false" title="Ajustes">⚙️</button></div></header><h1 id="ttl">INICIO</h1>
 
 
-<section id="t-ini" class="sec-tab on"><div class="chips" id="ichips"><button type="button" data-p="hoy">Hoy</button><button type="button" data-p="semana" class="sec">Semana</button><button type="button" data-p="cal" class="sec">Este mes</button><button type="button" data-p="cus" class="sec">Rango</button></div><div class="row date-range" id="icus" hidden><div><label for="ic1">Desde</label><input type="date" id="ic1"></div><div><label for="ic2">Hasta</label><input type="date" id="ic2"></div></div><div class="home-summary"><div class="card hero balance-hero"><svg class="map" viewBox="0 0 340 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="blocks" width="46" height="33" patternTransform="rotate(-24)" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="39" height="26" rx="3" fill="#1b427d" stroke="#4168a0"/></pattern></defs><rect width="340" height="200" fill="url(#blocks)"/><path d="M-20 188 62 151 82 105 142 78 165 120 224 94 252 43 348 -1" fill="none" stroke="#94d6ff" stroke-width="4" stroke-linejoin="round"/><circle cx="165" cy="120" r="7" fill="#d6efff" stroke="#153567" stroke-width="3"/></svg><div class="balance-part"><span class="balance-label">Acumulado</span><strong class="balance-value" id="balance-before">$0</strong></div><span class="balance-operator" aria-hidden="true">+</span><div class="balance-part"><span class="balance-label">Hoy</span><strong class="balance-value" id="balance-today">$0</strong></div><span class="balance-operator" aria-hidden="true">=</span><div class="balance-part balance-total"><span class="balance-label">Disponible</span><strong class="balance-value" id="in">$0</strong></div></div><div id="imini"></div></div><section class="card maintenance-summary"><h2><span aria-hidden="true">⛽</span> Gasolina y mantenimiento</h2><div class="operating-table-wrap" id="operating-summary"></div></section><div class="actions home-dashboard-actions"><button type="button" onclick="showTab('reg')"><span class="home-action-icon" aria-hidden="true">💵</span><span>Registrar<br>jornada</span></button><button type="button" class="sec" onclick="showTab('gas')"><span class="home-action-icon" aria-hidden="true">🧾</span><span>Agregar<br>gasto</span></button><button type="button" class="sec" onclick="document.getElementById('wallet-card').scrollIntoView({behavior:'smooth',block:'start'})"><span class="home-action-icon" aria-hidden="true">💰</span><span>Ver<br>saldos</span></button></div><div class="card" id="wallet-card"><h2>💵 Cuadre de saldos</h2>
+<section id="t-ini" class="sec-tab on"><div class="chips" id="ichips"><button type="button" data-p="hoy">Hoy</button><button type="button" data-p="semana" class="sec">Semana</button><button type="button" data-p="cal" class="sec">Este mes</button><button type="button" data-p="cus" class="sec">Rango</button></div><div class="row date-range" id="icus" hidden><div><label for="ic1">Desde</label><input type="date" id="ic1"></div><div><label for="ic2">Hasta</label><input type="date" id="ic2"></div></div><div class="home-summary"><div class="card hero balance-hero"><svg class="map" viewBox="0 0 340 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="blocks" width="46" height="33" patternTransform="rotate(-24)" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="39" height="26" rx="3" fill="#1b427d" stroke="#4168a0"/></pattern></defs><rect width="340" height="200" fill="url(#blocks)"/><path d="M-20 188 62 151 82 105 142 78 165 120 224 94 252 43 348 -1" fill="none" stroke="#94d6ff" stroke-width="4" stroke-linejoin="round"/><circle cx="165" cy="120" r="7" fill="#d6efff" stroke="#153567" stroke-width="3"/></svg><div class="balance-part"><span class="balance-label">Acumulado</span><strong class="balance-value" id="balance-before">$0</strong></div><span class="balance-operator" aria-hidden="true">+</span><div class="balance-part"><span class="balance-label">Hoy</span><strong class="balance-value" id="balance-today">$0</strong></div><span class="balance-operator" aria-hidden="true">=</span><div class="balance-part balance-total"><span class="balance-label">Disponible</span><strong class="balance-value" id="in">$0</strong></div></div><div id="imini"></div><div id="home-journey" class="home-journey"></div></div><section class="card maintenance-summary"><h2><span aria-hidden="true">⛽</span> Gasolina y mantenimiento</h2><div class="operating-table-wrap" id="operating-summary"></div></section><div class="actions home-dashboard-actions"><button type="button" onclick="showTab('reg')"><span class="home-action-icon" aria-hidden="true">💵</span><span>Registrar<br>jornada</span></button><button type="button" class="sec" onclick="showTab('gas')"><span class="home-action-icon" aria-hidden="true">🧾</span><span>Agregar<br>gasto</span></button><button type="button" class="sec" onclick="document.getElementById('wallet-card').scrollIntoView({behavior:'smooth',block:'start'})"><span class="home-action-icon" aria-hidden="true">💰</span><span>Ver<br>saldos</span></button></div><div class="card" id="wallet-card"><h2>💵 Cuadre de saldos</h2>
 
 <div id="wallet-summary" aria-live="polite"></div><div id="wallet-list"></div>
 <details id="opening-editor"><summary>Saldo inicial del mes</summary>
@@ -976,7 +999,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
     <button type="button" id="addG">Guardar gasto</button><button type="button" id="cancel-expense" class="sec" hidden>Cancelar edición</button>
 
   </div>
-  <div class="card"><h2><span aria-hidden="true">🧾</span> Gastos registrados</h2><div class="fil"><select id="gft" aria-label="Tipo de gasto en historial"><option value="moto">Moto</option><option value="personal">Personal</option></select><input id="gfm" type="month" aria-label="Mes"><select id="gfc" aria-label="Categoría"></select></div><div id="gsum"></div><div id="hist"></div></div>
+  <div class="card"><h2><span aria-hidden="true">🧾</span> Gastos registrados</h2><div class="fil"><select id="gft" aria-label="Tipo de gasto en historial"><option value="moto">Moto</option><option value="personal">Personal</option></select><input id="gfm" type="month" aria-label="Mes"><select id="gfc" aria-label="Categoría"></select></div><h3 class="expense-section-title">Desglose de gastos</h3><div id="expense-breakdown" aria-live="polite"></div><div id="gsum"></div><div id="hist"></div></div>
 </section>
 
 <section id="t-res" class="sec-tab">
@@ -1022,7 +1045,7 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=63"></script>
+<script src="./app.js?v=64"></script>
 <script>const walletSource = $("wallet-source");
 const walletAmount = $("wallet-amount");
 const walletName = $("wallet-name");
@@ -1277,6 +1300,31 @@ function openExpense(type, record = null) {
   showTab("gas");
 }
 
+function renderExpenseBreakdown(month, historyType, historyCategory) {
+  const monthStart = month + "-01";
+  const monthEnd = iso(new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0));
+  const moto = (S.g || []).filter(record => String(record.f || "").slice(0,7) === month);
+  const personal = (S.b?.e || []).filter(record => String(record.f || "").slice(0,7) === month);
+  const commission = calc([monthStart, monthEnd, Number(monthEnd.slice(8,10))]).com;
+  const total = records => records.reduce((sum, record) => sum + (Number(record.v) || 0), 0);
+  const motoTotal = total(moto), personalTotal = total(personal), grandTotal = motoTotal + personalTotal + commission;
+  const selectedRecords = historyType === "personal" ? personal : moto;
+  const selectedSubtotal = historyCategory ? total(selectedRecords.filter(record => record.c === historyCategory)) : 0;
+  const categoryDetails = (title, records, amount, type) => {
+    if (historyCategory && historyType === type) records = records.filter(record => record.c === historyCategory);
+    const totals = Object.create(null);
+    records.forEach(record => { const category = record.c || "Sin categoría"; totals[category] = (totals[category] || 0) + (Number(record.v) || 0); });
+    const lines = Object.keys(totals).sort((a,b) => totals[b] - totals[a]).map(category => '<div class="kv"><span>'+esc(category)+'</span><b>'+cop(totals[category])+'</b></div>').join("");
+    return lines ? '<details><summary>'+title+' · '+cop(amount)+'</summary>'+lines+'</details>' : "";
+  };
+  return '<div class="expense-month-breakdown">'+(historyCategory?'<div class="expense-filter-subtotal">Subtotal filtrado · '+esc(historyCategory)+' <b>'+cop(selectedSubtotal)+'</b></div>':'')+'<div class="expense-month-kpis">'+
+    '<div class="expense-month-kpi"><span>Moto</span><b>'+cop(motoTotal)+'</b></div>'+
+    '<div class="expense-month-kpi"><span>Personal</span><b>'+cop(personalTotal)+'</b></div>'+
+    '<div class="expense-month-kpi"><span>Comisiones</span><b>'+cop(commission)+'</b></div>'+
+    '<div class="expense-month-kpi total"><span>Total gastos</span><b>'+cop(grandTotal)+'</b></div></div>'+
+    '<div class="expense-category-groups">'+categoryDetails("Gastos de moto",moto,motoTotal,"moto")+categoryDetails("Gastos personales",personal,personalTotal,"personal")+'</div></div>';
+}
+
 function renderHist() {
   const type = $("gft").value;
   const records = expenseRecords(type);
@@ -1286,6 +1334,7 @@ function renderHist() {
   const categories = [...new Set([...expenseCategories(type), ...monthly.map(record => record.c)])].filter(Boolean);
   $("gfc").innerHTML = '<option value="">Todas las categorías</option>' + categories.map(expenseOption).join("");
   if (categories.includes(category)) $("gfc").value = category;
+  $("expense-breakdown").innerHTML = renderExpenseBreakdown(month,type,$("gfc").value);
   const filtered = monthly.filter(record => !$("gfc").value || record.c === $("gfc").value)
     .sort((a,b) => b.f.localeCompare(a.f) || b.id - a.id);
   const today = iso(new Date());
