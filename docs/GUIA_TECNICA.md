@@ -50,11 +50,11 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 ### Presupuesto
 
-`bm` selecciona el mes, `personal-expense` navega al registro de gasto personal, `configure-budget` abre configuración, `bnew`/`badd` agregan categorías y `saveB` guarda cambios. Los campos por categoría guardan monto mensual y día de pago. `renderBud()`, `buildBud()`, `applyBud()` y `saveBudgetCategories()` calculan, construyen y persisten los cambios. Las metas mínima/máxima por km y por hora, y los parámetros de jornada, alimentan el cálculo de meta diaria.
+`bm` selecciona el mes, `personal-expense` navega al registro de gasto personal, `configure-budget` abre configuración, `bnew`/`badd` agregan categorías y `saveB` guarda cambios. Los campos por categoría guardan monto mensual y día de pago. `renderBud()`, `buildBud()`, `applyBud()` y `saveBudgetCategories()` calculan, construyen y persisten los cambios. Las metas mínima/máxima por km y por hora, `goal-work-days` (días laborales mensuales, inicialmente 20) y los parámetros de jornada alimentan el cálculo de meta diaria. Al guardar, los días se escriben también en `S.s.dias`, valor compartido con Ajustes, costos diarios y obligaciones.
 
 ### Ajustes, datos y respaldos
 
-`sg`, `sk`, `sm`, `sf`, `sd`, `smeta` configuran combustible, eficiencia, mantenimiento, costos fijos, días de trabajo y meta por km. `sgm`, `smm`, `sfm` eligen los modos de cálculo; `comis` configura comisión por aplicación. `saveS` guarda ajustes; `apn`/`apa` agregan una app y `apl` administra apps. `moto-categories`/`gcn`/`gca` administran categorías de moto.
+`sg`, `sk`, `sm`, `sf`, `sd`, `smeta` configuran combustible, eficiencia, mantenimiento, costos fijos adicionales de moto, días de trabajo y meta por km. El valor inicial de `sf` es $0; la proyección de meta diaria toma los gastos fijos de la suma de categorías del presupuesto personal, evitando sumar aparte los $1.200.000 anteriores de la moto. `sgm`, `smm`, `sfm` eligen los modos de cálculo; `comis` configura comisión por aplicación. `saveS` guarda ajustes; `apn`/`apa` agregan una app y `apl` administra apps. `moto-categories`/`gcn`/`gca` administran categorías de moto.
 
 En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` uno vacío, `exp` copia JSON, `csv` copia movimientos en CSV, `bk` copia el respaldo automático anterior, `imp`/`impb` restauran tras doble confirmación y `reset-data` borra los datos locales tras confirmación. `downloadPortable()` construye los HTML; `copyT()` copia texto y recurre al campo de importación si el portapapeles falla.
 
@@ -67,7 +67,7 @@ En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` 
 - `cop`, `moneyField`, `money`, `num`, `iso`, `uid`, `cn`, `dmy`, `fd`: formato de pesos, lectura numérica, fechas e identificadores.
 - `msg`: anuncia mensajes temporales accesibles; `esc`: escapa texto antes de insertarlo como HTML; `row`: genera una fila de etiqueta/valor.
 - `currentWeek`, `updateWeekLabels`: calculan la semana ISO y actualizan sus etiquetas.
-- `fix`: aplica migraciones de versión y valores predeterminados, elimina extras/km huérfanos sin jornada y asegura estructura de motos.
+- `fix`: aplica migraciones de versión y valores predeterminados, elimina extras/km huérfanos sin jornada y asegura estructura de motos. La migración `v7` fija los gastos adicionales de moto en $0 y los días laborales en 20; `settingsMigrated` guarda el cambio y lo envía a sincronización.
 - `all`: recalcula y vuelve a renderizar los módulos que dependen del estado.
 
 ### Cálculos y renderizado general (`app.js`)
