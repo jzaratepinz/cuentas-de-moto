@@ -110,9 +110,12 @@ var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cash
 const goal=b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
 const budgetTotal=Object.values(b.cat).reduce((sum,value)=>sum+Number(value||0),0);
 const workDays=Math.max(1,Number(S.s.dias)||20),fixedMonth=budgetTotal,fixedDaily=fixedMonth/workDays;
-const fuelDaily=kmShift/Math.max(1,Number(S.s.kmgal)||110)*(Number(S.s.galon)||0),maintenanceDaily=kmShift*(Number(S.s.mant)||0);
+const fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0;
 const rates=Object.values(S.s.com||{}).map(Number).filter(Number.isFinite),commissionPct=mo.ing>0?mo.com/mo.ing*100:rates.length?rates.reduce((sum,value)=>sum+value,0)/rates.length:15;
-const targetMin=Math.max(goalMinKm*kmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*kmShift,goalMaxHour*hoursShift);
+const contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm;
+const requiredKm=contributionPerKm>0?Math.ceil(fixedDaily/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
+const fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm;
+const targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
 const commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100;
 const dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
 const exceeded=Math.max(0,T-budgetTotal),moneyInput=value=>moneyField(value);
@@ -120,7 +123,7 @@ $("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi"><span>Pres
 '<div class="budget-projection"><h3>Proyección automática de ingresos</h3>'+
 row("Tarifa mínima por km",cop(goalMinKm))+row("Tarifa máxima por km",cop(goalMaxKm))+
 row("Valor mínimo por hora",cop(goalMinHour))+row("Valor máximo por hora",cop(goalMaxHour))+
-row("Km por jornada",kmShift.toLocaleString("es-CO")+" km")+row("Horas por jornada",hoursShift.toLocaleString("es-CO")+" h")+
+row("Km mínimos para cubrir gastos",requiredKm==null?"No viable con la tarifa mínima":""+requiredKm.toLocaleString("es-CO")+" km")+row("Km configurados por jornada",kmShift.toLocaleString("es-CO")+" km")+row("Horas por jornada",hoursShift.toLocaleString("es-CO")+" h")+
 row("Meta mínima diaria",cop(targetMin))+row("Meta máxima diaria",cop(targetMax))+
 row("Meta mínima del mes",cop(targetMin*workDays))+row("Meta máxima del mes",cop(targetMax*workDays))+
 row("Gastos fijos del mes (suma de presupuestos)",cop(fixedMonth))+row("Gastos fijos por jornada",cop(fixedDaily))+
