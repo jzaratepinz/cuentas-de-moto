@@ -395,10 +395,45 @@ $("reset-data").onclick = async () => {
   }
 };
 
+/** Builds a single-file offline copy, embedding local CSS/scripts/icons and including personal state only on explicit data export. */
 async function downloadPortable(includeData) {
   const json = includeData ? JSON.stringify(S).replace(/</g, "\\u003c") : "null";
   try {
-    const html = document.documentElement.outerHTML
+    let html = document.documentElement.outerHTML;
+    const resources = await Promise.all([
+      ...Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(async element => {
+        const response = await fetch(element.href);
+        if (!response.ok) throw Error("style");
+        return {element, markup:element.outerHTML, content:await response.text(), type:"style"};
+      }),
+      ...Array.from(document.querySelectorAll("script[src]")).map(async element => {
+        const response = await fetch(element.src);
+        if (!response.ok) throw Error("script");
+        return {element, markup:element.outerHTML, content:await response.text(), type:"script"};
+      }),
+      ...Array.from(document.querySelectorAll('img[src], link[rel="icon"], link[rel="apple-touch-icon"]')).map(async element => {
+        const attribute = element.hasAttribute("src") ? "src" : "href";
+        const url = new URL(element.getAttribute(attribute), location.href);
+        if (url.origin !== location.origin || url.protocol === "data:") return null;
+        const response = await fetch(url);
+        if (!response.ok) throw Error("image");
+        const blob = await response.blob();
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = "";
+        for (let offset=0; offset<bytes.length; offset+=0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset+0x8000));
+        return {element, markup:element.outerHTML, content:"data:"+(blob.type||"application/octet-stream")+";base64,"+btoa(binary), type:"image", attribute};
+      })
+    ]);
+    resources.filter(Boolean).forEach(resource => {
+      let replacement;
+      if (resource.type === "style") replacement="<style>\n"+resource.content.replace(/<\/style/gi, match => "\\x3C"+match.slice(1))+"\n</style>";
+      else if (resource.type === "script") replacement="<script>\n"+resource.content.replace(/<\/script/gi, match => "\\x3C"+match.slice(1))+"\n</script>";
+      else replacement=resource.markup.replace(resource.element.getAttribute(resource.attribute),resource.content);
+      html=html.replace(resource.markup,()=>replacement);
+    });
+    const manifest = document.querySelector('link[rel="manifest"]');
+    if (manifest) html=html.replace(manifest.outerHTML,"");
+    html=html
       .replace(/<html lang="es"(?: data-portable="[^"]*")?/, '<html lang="es" data-portable="' + crypto.randomUUID() + '"')
       .replace(/(<script id="portable-data" type="application\/json">)[\s\S]*?(<\/script>)/,
         (_, open, close) => open + json + close);

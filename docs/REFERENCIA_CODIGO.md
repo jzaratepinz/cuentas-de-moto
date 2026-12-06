@@ -1088,7 +1088,7 @@ Las funciones listadas son entradas nombradas. Sus callbacks anónimos pertenece
 | `fitAmounts()` | 336 | Reduce tipografía de importes que exceden el ancho de su tarjeta. |
 | `scheduleFit()` | 351 | Programa el ajuste de importes al cambiar tamaño o contenido. |
 | `clearLegacyCopies()` | 362 | Retira copias locales antiguas cuando la copia activa ya quedó guardada. |
-| `downloadPortable()` | 398 | Descarga una copia HTML portable con o sin información personal. |
+| `downloadPortable()` | `js/cloud.js` | Incrusta CSS, JavaScript e iconos en la exportación HTML; agrega los datos solo cuando se solicita una copia con información. |
 
 ### `date-ui.js`
 

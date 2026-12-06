@@ -65,7 +65,7 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 `sg`, `sk`, `sm`, `sf`, `sd`, `smeta` configuran combustible, eficiencia, mantenimiento, costos fijos adicionales de moto, días de trabajo y meta por km. El valor inicial de `sf` es $0; la proyección de meta diaria toma los gastos fijos de la suma de categorías del presupuesto personal, evitando sumar aparte los $1.200.000 anteriores de la moto. `sgm`, `smm`, `sfm` eligen los modos de cálculo; `comis` configura comisión por aplicación. `saveS` guarda ajustes; `apn`/`apa` agregan una app y `apl` administra apps. `moto-categories`/`gcn`/`gca` administran categorías de moto.
 
-En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` uno vacío, `exp` copia JSON, `csv` copia movimientos en CSV, `bk` copia el respaldo automático anterior, `imp`/`impb` restauran tras doble confirmación y `reset-data` borra los datos locales tras confirmación. `downloadPortable()` construye los HTML; `copyT()` copia texto y recurre al campo de importación si el portapapeles falla.
+En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` uno vacío, `exp` copia JSON, `csv` copia movimientos en CSV, `bk` copia el respaldo automático anterior, `imp`/`impb` restauran tras doble confirmación y `reset-data` borra los datos locales tras confirmación. `downloadPortable()` incrusta CSS, JavaScript e iconos para que el HTML exportado sea autónomo; solo incluye registros personales cuando se solicita la copia con datos. `copyT()` copia texto y recurre al campo de importación si el portapapeles falla.
 
 ## 4. Catálogo de funciones
 
@@ -122,10 +122,10 @@ En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` 
 - `resizeProfileAvatar`: escala avatar a dimensiones/tamaño adecuados; `updateHeaderDate`: muestra fecha compacta en móvil y completa en pantalla ancha.
 - `fitAmounts`, `scheduleFit`: adapta importes extensos al ancho disponible.
 - `clearLegacyCopies`: elimina copias antiguas después de comprobar la nueva persistencia.
-- `downloadPortable`: genera documento HTML con o sin los datos seleccionados.
+- `downloadPortable`: genera documento HTML autónomo con CSS, JavaScript e iconos; incluye los datos solo si la persona elige exportarlos.
 - `walletAccounts`: devuelve la lista de cuentas con tolerancia a datos faltantes.
 
-Los listeners declarados en línea (`onclick`, `onchange`, delegación por `data-*` y listeners `input`/`submit`) enlazan controles con las funciones anteriores. Las funciones de renderizado producen presentación; las funciones `save*`, `persist`, `queueSave` y `synchronize` escriben datos. Los `aria-live`/`role=status` comunican el resultado sin depender solo del color.
+Los módulos JavaScript enlazan los controles con las funciones mediante eventos `onclick`, `onchange`, `input`, `submit`, delegación por `data-*` y eventos de documento. Las funciones de renderizado producen presentación; las funciones `save*`, `persist`, `queueSave` y `synchronize` escriben datos. Los `aria-live`/`role=status` comunican el resultado sin depender solo del color.
 
 ## 5. Variantes de cálculo y filtros
 
@@ -193,6 +193,6 @@ El resumen de saldo usa azul (degradado de `#10264f` a `#1a4b96`) y verde claro 
 - Dar nombre accesible a cada campo mediante `<label>`, `aria-label` o `aria-labelledby`; no depender solo del placeholder.
 - Conservar la persistencia local primero y la sincronización remota con control de versión.
 - Mantener web y PWA sobre los mismos archivos; al cambiar los recursos, subir la versión de caché en `sw.js` y la referencia versionada de `app.js` en `index.html`.
-- Después de una edición, validar sintaxis JS, scripts inline, consistencia de IDs, botones, diferencias Git y respuesta publicada. La comprobación estática no sustituye una prueba manual de inicio de sesión ni de uso en iPhone.
+- Después de una edición, validar sintaxis JS, módulos externos, consistencia de IDs, botones, diferencias Git y respuesta publicada. La comprobación estática no sustituye una prueba manual de inicio de sesión ni de uso en iPhone.
 
 
