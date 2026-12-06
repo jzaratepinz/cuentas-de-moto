@@ -118,8 +118,8 @@ const fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*mainten
 const targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
 const commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100;
 const dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
-const exceeded=Math.max(0,T-budgetTotal),moneyInput=value=>moneyField(value);
-$("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi"><span>Presupuesto</span><b>'+cop(budgetTotal)+'</b></div><div class="budget-kpi"><span>Gastado</span><b>'+cop(T)+'</b></div><div class="budget-kpi"><span>Excedido</span><b class="'+(exceeded>0?"neg":"pos")+'">'+cop(exceeded)+'</b></div></div>'+
+const remaining=budgetTotal-T,overBudget=remaining<0,moneyInput=value=>moneyField(value);
+$("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi metric-card"><span>Presupuesto</span><b>'+cop(budgetTotal)+'</b></div><div class="budget-kpi metric-card"><span>Gastado</span><b>'+cop(T)+'</b></div><div class="budget-kpi metric-card budget-state '+(overBudget?'is-over':'is-available')+'"><span>'+(overBudget?'Excedido':'Por gastar')+'</span><b class="'+(overBudget?"neg":"pos")+'">'+cop(Math.abs(remaining))+'</b></div></div>'+
 '<div class="budget-projection"><h3>Proyección automática de ingresos</h3>'+
 row("Tarifa mínima por km",cop(goalMinKm))+row("Tarifa máxima por km",cop(goalMaxKm))+
 row("Valor mínimo por hora",cop(goalMinHour))+row("Valor máximo por hora",cop(goalMaxHour))+
@@ -148,7 +148,7 @@ $("configure-budget").onclick=function(){const editor=$("personal-categories");e
 var sv='<svg viewBox="0 0 42 42" width="170" height="170" role="img" aria-label="Gastos por categoría"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="6"/>',off=25,lg="";
 ks.forEach(function(k,i){var v=tot[k]||0;if(!v)return;var p=v/T*100;sv+='<circle cx="21" cy="21" r="15.9155" fill="none" stroke="'+COL[i%8]+'" stroke-width="6" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"/>';off-=p;lg+='<div class="kv"><span><i class="dot" style="background:'+COL[i%8]+'"></i>'+esc(k)+'</span><b>'+cop(v)+' · '+Math.round(p)+'%</b></div>'});
 $("bdon").innerHTML=T?'<div style="text-align:center">'+sv+'</svg></div>'+lg:'<p class="mute">Registra un gasto personal para ver el gráfico.</p>';
-var h="";ks.forEach(function(k,i){var bud=Object.hasOwn(b.cat,k)?b.cat[k]:0,sp=tot[k]||0;if(!bud&&!sp)return;var p=bud?Math.min(100,sp/bud*100):100,over=bud&&sp>bud;h+='<div style="margin:12px 0"><div class="kv" style="border:0;padding:0"><span>'+esc(k)+'</span><span class="'+(over?'neg':'')+'">'+cop(sp)+(bud?' de '+cop(bud):'')+'</span></div><div class="bar"><div style="width:'+p+'%;background:'+(over?'var(--neg)':COL[i%8])+'"></div></div></div>'});
+var h="";ks.forEach(function(k,i){var bud=Object.hasOwn(b.cat,k)?Number(b.cat[k])||0:0,sp=tot[k]||0;if(!bud&&!sp)return;var ratio=bud?sp/bud:0,p=bud?Math.min(100,Math.round(ratio*100)):0,over=bud>0&&sp>bud,warning=bud>0&&!over&&ratio>=.8,state=over?'is-over':warning?'is-warning':bud?'is-healthy':'is-unbudgeted',status=!bud?'Sin presupuesto':over?'Excedido por '+cop(sp-bud):'Disponible '+cop(Math.max(0,bud-sp));h+='<article class="budget-category-progress metric-card '+state+'"><div class="budget-category-heading"><b>'+esc(k)+'</b><span>'+cop(sp)+(bud?' de '+cop(bud):'')+'</span></div><div class="budget-progress" role="progressbar" aria-label="Avance de '+esc(k)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><div class="budget-progress-fill" style="width:'+p+'%"></div></div><small class="budget-category-status">'+status+'</small></article>'});
 $("bbars").innerHTML=h||'<p class="mute">Define un presupuesto por categoría para ver el avance.</p>';
 var bl=es.slice().sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
 $("bhist").innerHTML=bl.length?bl.slice(0,15).map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
@@ -552,17 +552,40 @@ const homeExpenseDetails=
   expenseGroup("Comisiones",o.com,recentExpenseRows(commissionRecords,"Sin comisiones en este período."));
 
 $("imini").innerHTML=
-'<article class="card tile summary-tile summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
-'<article class="card tile summary-tile summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
-'<article class="card tile summary-tile summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary>Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
+'<article class="card tile summary-tile metric-card summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
+'<article class="card tile summary-tile metric-card summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
+'<article class="card tile summary-tile metric-card summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary>Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
 $("home-journey").innerHTML='<h3>Jornada</h3><div class="num">'+Math.round(o.km)+' km<br>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</div>';
 const maintenance=(S.g||[]).filter(record=>inPeriod(record.f)&&motoGroup(record.c)==="maintenance").reduce((total,record)=>total+Number(record.v||0),0);
 $("operating-summary").innerHTML=
-'<article class="card tile summary-tile home-operating-tile"><h3>Gasolina</h3><div class="num">'+cop(o.gs)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.eg)+'</b></div></article>'+
-'<article class="card tile summary-tile home-operating-tile"><h3>Mantenimiento</h3><div class="num">'+cop(maintenance)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.em)+'</b></div></article>';
+'<article class="card tile summary-tile metric-card home-operating-tile"><h3>Gasolina</h3><div class="num">'+cop(o.gs)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.eg)+'</b></div></article>'+
+'<article class="card tile summary-tile metric-card home-operating-tile"><h3>Mantenimiento</h3><div class="num">'+cop(maintenance)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.em)+'</b></div></article>';
 var c=monthTotals,p=calc([iso(new Date(now.getFullYear(),now.getMonth()-1,1)),iso(new Date(now.getFullYear(),now.getMonth(),0)),1]);
 $("icmp").innerHTML=row("Mes actual",cop(c.neta),c.neta>=0?"pos":"neg")+row("Mes anterior",cop(p.neta),p.neta>=0?"pos":"neg")+row("Diferencia",cop(c.neta-p.neta),c.neta>=p.neta?"pos":"neg");
-$("ialert").innerHTML=oblAlerts()
+$("ialert").innerHTML=oblAlerts();
+const week=currentWeek(now),trendDays=[];
+for(let index=0;index<7;index++){
+  const date=new Date(week.start+"T00:00:00");date.setDate(date.getDate()+index);
+  const dateISO=iso(date),daily=calc([dateISO,dateISO,1]);
+  const motorcycleSpend=(S.g||[]).filter(record=>record.f===dateISO).reduce((sum,record)=>sum+Number(record.v||0),0);
+  const personalSpend=(S.b?.e||[]).filter(record=>record.f===dateISO).reduce((sum,record)=>sum+Number(record.v||0),0);
+  const dayLabel=new Intl.DateTimeFormat("es-CO",{weekday:"short"}).format(date).replace(".","").slice(0,2);
+  trendDays.push({date:dateISO,label:dayLabel,income:daily.ing,expenses:motorcycleSpend+personalSpend+daily.com,net:daily.neta});
+}
+const trendScale=Math.max(1,...trendDays.map(day=>Math.max(day.income,day.expenses,Math.abs(day.net))));
+const trendHeight=(value,maxHeight)=>value?Math.max(2,Math.round(Math.abs(value)/trendScale*maxHeight)):0;
+const hasTrend=trendDays.some(day=>day.income||day.expenses||day.net);
+$("weekly-trend-range").textContent=dateLabel(week.start)+" – "+dateLabel(week.end)+" · semana "+week.number;
+const trendBars=trendDays.map((day,index)=>{
+  const x=8+index*48,base=73,incH=trendHeight(day.income,39),expenseH=trendHeight(day.expenses,39),netH=trendHeight(day.net,24);
+  const title=day.label+" "+dateLabel(day.date)+": ingresos "+cop(day.income)+", gastos "+cop(day.expenses)+", neto operativo "+cop(day.net);
+  return '<g class="weekly-trend-day"><title>'+title+'</title>'+
+    (incH?'<rect class="weekly-bar-income" x="'+x+'" y="'+(base-incH)+'" width="8" height="'+incH+'" rx="2"/>':'')+
+    (expenseH?'<rect class="weekly-bar-expense" x="'+(x+11)+'" y="'+(base-expenseH)+'" width="8" height="'+expenseH+'" rx="2"/>':'')+
+    (netH?'<rect class="'+(day.net<0?'weekly-bar-negative':'weekly-bar-net')+'" x="'+(x+22)+'" y="'+(day.net<0?base:base-netH)+'" width="8" height="'+netH+'" rx="2"/>':'')+
+    '<text class="weekly-day-label" x="'+(x+15)+'" y="112" text-anchor="middle">'+day.label+'</text></g>';
+}).join("");
+$("home-week-trend").innerHTML=hasTrend?'<svg class="weekly-trend-svg" viewBox="0 0 350 120" role="img" aria-label="Ingresos en azul, gastos en naranja y neto operativo sobre o bajo la línea según sea positivo o negativo."><line class="weekly-trend-baseline" x1="3" y1="73" x2="347" y2="73"/>'+trendBars+'</svg>':'<p class="weekly-trend-empty">Registra una jornada o un gasto para ver la tendencia de esta semana.</p>';
 }
 function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
 function remainingBudgetPayment(name,month){if((S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}))return 0;var today=iso(new Date()),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0);return Math.max(0,(Number(S.b.cat[name])||0)-spent)}
