@@ -46,7 +46,7 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 ### Finanzas y filtros
 
-`chips` selecciona Hoy, Semana, Este mes, Mes anterior o Rango; `fc1`/`fc2` fijan límites personalizados. Inicio usa `ichips`/`ic1`/`ic2`. `renderRes()`, `renderIni()` y `renderIni2()` generan totales, costos, comparativos y desglose por app. En Inicio, el neto operativo ocupa la tarjeta central y la jornada se presenta en una franja compacta. `renderExpenseBreakdown()` muestra gastos mensuales de moto, personales, comisiones y total, además del subtotal filtrado y categorías desplegables. `renderWeekdayProfit()` organiza el resultado por día de la semana.
+`chips` selecciona Hoy, Semana, Este mes, Mes anterior o Rango; `fc1`/`fc2` fijan límites personalizados. Inicio usa `ichips`/`ic1`/`ic2`. `renderRes()`, `renderIni()` y `renderIni2()` generan totales, costos, comparativos y desglose por app. En Inicio, el neto operativo ocupa la tarjeta central y la jornada, gasolina y mantenimiento comparten una segunda fila de tarjetas compactas. Los gastos se despliegan desde un único control. `renderExpenseBreakdown()` muestra gastos mensuales de moto, personales, comisiones y total, además del subtotal filtrado y categorías desplegables. `renderWeekdayProfit()` organiza el resultado por día de la semana.
 
 ### Presupuesto
 
