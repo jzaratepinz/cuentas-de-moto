@@ -1,3 +1,4 @@
+/* Main application domain: financial state, calculations, renderers, vehicle records, payments and delegated navigation. See docs/REFERENCIA_CODIGO.md for the complete selector/function/component catalog. */
 const portable = document.documentElement.hasAttribute("data-portable");
 var K=portable ? "cuentasmoto-portatil-" + document.documentElement.dataset.portable : "cuentasmoto1",S=null,settingsMigrated=false;
 if(!portable){
@@ -341,6 +342,7 @@ document.addEventListener("click",function(e){
     $("profile-menu").open=returnToMenu;
     return;
   }
+  var scrollTarget=e.target.closest("[data-scroll-to]");if(scrollTarget){var target=$(scrollTarget.dataset.scrollTo);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});return}
   var b=e.target.closest(".go");
   if(b){
     if(b.id==="settings-toggle"){toggleSettingsOverlay();return}

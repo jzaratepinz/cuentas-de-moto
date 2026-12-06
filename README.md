@@ -4,6 +4,8 @@ Aplicación web progresiva (PWA) para registrar ingresos, gastos, finanzas perso
 
 Consulta la [guía técnica](docs/GUIA_TECNICA.md) para conocer formularios, botones, funciones, cálculos, sincronización, almacenamiento y colores del sistema.
 
+La [referencia completa del código](docs/REFERENCIA_CODIGO.md) cataloga selectores, botones, formularios, funciones y módulos por archivo.
+
 Consulta también la [auditoría de mejoras](docs/AUDITORIA_MEJORAS.md), con la comparación visual, la revisión por módulo y los cambios aplicados.
 
 Para consultar pagos marcados, pendientes y vencidos, sigue la [guía de pagos](docs/HISTORIA_USUARIO_PAGOS.md).

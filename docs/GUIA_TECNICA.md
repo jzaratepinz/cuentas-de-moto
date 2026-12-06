@@ -6,15 +6,24 @@ Esta guía describe la estructura, los flujos de interfaz, las funciones, los c�
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `index.html` | Estructura semántica, formularios, navegación, estilos CSS (incluidos los ajustes responsive) y lógica de interfaz, perfil, gastos, saldos, autenticación y sincronización. |
+| `index.html` | Estructura semántica de pantallas, campos, formularios, botones y puntos de montaje de vistas dinámicas. |
+| `styles.css` | Estilos, variables de color, estados visuales y reglas responsive. |
 | `app.js` | Estado financiero, cálculos, renderizado de módulos, jornadas, presupuesto, reportes, moto, mantenimiento y eventos principales. |
+| `js/wallets.js` | Cuentas de dinero, selección y formularios de saldo. |
+| `js/expenses.js` | Categorías, formularios, recibos, desglose e historial de gastos. |
+| `js/date-ui.js` | Etiquetas de día de semana de los controles de fecha. |
+| `js/cloud.js` | Perfil, autenticación, recuperación, sincronización, exportación y avatar. |
+| `js/bootstrap.js` | Año que aparece en el copyright. |
+| `js/service-worker.js` | Registro de caché offline. |
 | `supabase-config.js` | URL pública del proyecto Supabase y clave publicable para solicitudes desde navegador. No admite claves secretas. |
 | `supabase-schema.sql` | Tabla de cuenta, permisos RLS y procedimiento transaccional de sincronización. |
 | `sw.js` | Caché offline de la PWA, activación de versión nueva y estrategia de red primero para navegación. |
 | `manifest.webmanifest`, `icon-*`, `icon.svg` | Identidad, metadatos de instalación e iconos de la PWA. |
 | `README.md`, `SUPABASE.md` | Instalación, publicación y configuración de la nube. |
 
-`index.html` carga `app.js` como lógica compartida por la web y la instalación PWA. La app instalada es la misma aplicación web servida por GitHub Pages; no hay una segunda implementación móvil.
+`index.html` carga la misma lógica modular para web y PWA. La app instalada es la aplicación web servida por GitHub Pages; no hay una segunda implementación móvil. Los estilos y eventos no dependen de atributos `style`/`onclick` en el HTML. El orden de carga mantiene `app.js` antes de sus módulos dependientes.
+
+La referencia buscable de todos los IDs/selectores, botones y formularios está en [REFERENCIA_CODIGO.md](REFERENCIA_CODIGO.md). Actualízala junto con la guía cuando agregues controles o funciones.
 
 ## 2. Navegación y pantallas
 
