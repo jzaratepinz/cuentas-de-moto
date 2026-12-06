@@ -30,7 +30,7 @@ Los paneles Moto, Presupuesto y Ajustes usan `<details>/<summary>` para expandir
 
 ### Inicio y saldos
 
-`wallet-form` registra/actualiza saldos por cuenta y `wallet-list` presenta el resultado. `opening-form` registra el saldo inicial de un mes; `opening-auto` permite usar el cierre anterior, y `opening-month` selecciona el período. `selectWallet()`, `renderWallet()` y `refreshOpening()` conectan estas vistas con el estado. `payment-plan-card` presenta próximos pagos y `payment-plan-settings` configura días de pago. `weekly-trend-card` se despliega bajo demanda; `renderIni()` construye siete grupos diarios desde la semana ISO actual con ingresos, gastos totales y neto operativo. Los días futuros se muestran sin barras. El neto operativo conserva la definición de `calc()` y excluye gastos personales.
+`wallet-form` registra/actualiza saldos por cuenta y `wallet-list` presenta el resultado. `opening-form` registra el saldo inicial de un mes; `opening-auto` permite usar el cierre anterior, y `opening-month` selecciona el período. `selectWallet()`, `renderWallet()` y `refreshOpening()` conectan estas vistas con el estado. `payment-plan-card` presenta una semana por selector; abre por defecto la semana actual y conserva la anterior como primera opción para consultar pagos recientes. Cada sección muestra solo pagos de esa semana y su total pendiente. `payment-plan-settings` configura días de pago. `weekly-trend-card` se despliega bajo demanda; `renderIni()` construye siete grupos diarios desde la semana ISO actual con ingresos, gastos totales y neto operativo. Los días futuros se muestran sin barras. El neto operativo conserva la definición de `calc()` y excluye gastos personales.
 
 ### Mi moto y mantenimiento
 
@@ -90,7 +90,7 @@ En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` 
 - `copyT`, `cdel`: copian texto con fallback y exigen una segunda acción para borrar.
 - `closeSettingsOverlay`, `toggleSettingsOverlay`, `showTab`, `setTtl`: controlan overlay, navegación y título.
 - `partDescription`, `quoteRange`, `renderParts`, `loadPartQuote`: muestran cotizaciones y completan precios sugeridos.
-- `paymentDate`, `remainingBudgetPayment`, `renderPaymentPlan`: calculan fechas pendientes y presentan el calendario de pagos por semana.
+- `paymentDate`, `remainingBudgetPayment`, `renderPaymentPlan`: calculan fechas pendientes, crean un selector semanal individual y presentan únicamente las obligaciones de la semana elegida.
 - `entry`, `amountShare`, `projectedValue`: construyen registros auxiliares, distribuyen importes y calculan valores proyectados de obligaciones.
 - `addYearsISO`, `obligationDate`, `soatReference`, `taxReference`, `oblList`, `oblAlerts`, `obligationLabel`, `loadOb`, `renderOb`, `toggleObEditor`: referencias, edición, carga e historial de obligaciones.
 
