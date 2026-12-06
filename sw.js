@@ -1,5 +1,5 @@
-const CACHE = "cuentas-moto-iphone-v78";
-const APP_FILES = ["./", "./index.html", "./app.js?v=78", "./styles.css?v=78", "./js/bootstrap.js?v=78", "./js/wallets.js?v=78", "./js/expenses.js?v=78", "./js/date-ui.js?v=78", "./js/cloud.js?v=78", "./js/service-worker.js?v=78", "./supabase-config.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+const CACHE = "cuentas-moto-iphone-v79";
+const APP_FILES = ["./", "./index.html", "./app.js?v=79", "./styles.css?v=79", "./js/bootstrap.js?v=79", "./js/wallets.js?v=79", "./js/expenses.js?v=79", "./js/date-ui.js?v=79", "./js/cloud.js?v=79", "./js/service-worker.js?v=79", "./supabase-config.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)));
   self.skipWaiting();
