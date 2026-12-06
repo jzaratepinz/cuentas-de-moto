@@ -73,7 +73,7 @@ En respaldos, `export-full` descarga un HTML portable con datos, `export-empty` 
 ### Cálculos y renderizado general (`app.js`)
 
 - `rng`, `range`, `bump`: convierten filtros de período a límites y mantienen el kilometraje máximo.
-- `calc`: consolida ingresos, comisiones, kilómetros, horas, gasolina, mantenimiento, gastos, costos fijos, obligaciones prorrateadas y saldo disponible para el período. `cashMovement` calcula el movimiento de efectivo registrado para el saldo inicial; no equivale a utilidad contable.
+- `calc`: consolida ingresos, comisiones, kilómetros, horas, gasolina, mantenimiento, gastos, costos fijos, obligaciones prorrateadas y saldo disponible para el período. El saldo mensual disponible se calcula con el saldo de apertura más el movimiento efectivo registrado (ingresos menos comisiones y gastos registrados); el neto operativo descuenta comisiones y costos de moto (gasolina, mantenimiento, gastos de moto y fijos) y no descuenta gastos personales. El Inicio hace visible la diferencia entre ambas lecturas y muestra el período seleccionado. `cashMovement` calcula el movimiento de efectivo registrado para el saldo inicial; no equivale a utilidad contable.
 - `openingBalance`: deriva el saldo de apertura de un mes desde el último saldo inicial guardado y los movimientos posteriores.
 - `renderSet`: presenta ajustes guardados y costo variable por km.
 - `renderRes`, `renderIni`, `renderIni2`, `evo`, `renderWeekdayProfit`, `renderJ`, `renderAx`: producen vistas y métricas de resultados, inicio, evolución, jornadas, apps y extras. `evo()` genera la serie gráfica reciente; `renderIni2()` actualiza el desglose por aplicación.
