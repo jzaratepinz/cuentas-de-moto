@@ -511,6 +511,10 @@ function dmy(f){return fd(f)}
 function renderIni(){
 updateWeekLabels();
 const period=rng(IP,"i"),o=calc(period),now=new Date(),today=iso(now),month=today.slice(0,7);
+const activityLabels={hoy:"Actividad de hoy",semana:"Actividad de la semana",cal:"Actividad del mes",cus:"Actividad del rango"};
+$("home-activity-label").textContent=activityLabels[IP]||"Actividad del período";
+const dateLabel=value=>String(value||"").split("-").slice(1).reverse().join("/");
+$("home-activity-date").textContent=period[0]===period[1]?dateLabel(period[0]):dateLabel(period[0])+" – "+dateLabel(period[1]);
 const monthTotals=calc([month+"-01",today,1]),todayTotals=calc([today,today,1]);
 const accumulated=openingBalance(month)+monthTotals.cashMovement-todayTotals.cashMovement;
 const available=accumulated+todayTotals.cashMovement;
@@ -527,11 +531,30 @@ const personal=(S.b?.e||[]).filter(record=>inPeriod(record.f)).reduce((total,rec
 const expenses=motorcycle+personal+o.com;
 const incomePerHour=o.h>0?cop(o.ing/o.h):"—";
 const incomePerKm=o.km>0?cop(o.ing/o.km):"—";
+const motorcycleRecords=(S.g||[]).filter(record=>inPeriod(record.f));
+const personalRecords=(S.b?.e||[]).filter(record=>inPeriod(record.f));
+const recentExpenseRows=(records,emptyLabel)=>{
+  const ordered=records.slice().sort((a,b)=>String(b.f||"").localeCompare(String(a.f||""))||(Number(b.id)||0)-(Number(a.id)||0));
+  if(!ordered.length)return '<p class="home-expense-empty">'+emptyLabel+'</p>';
+  const rows=ordered.slice(0,5).map(record=>{
+    const date=dateLabel(record.f),note=record.d||record.n||"";
+    return '<div class="home-expense-line"><span><b>'+esc(record.c||"Sin categoría")+'</b><small>'+date+(note?' · '+esc(note):"")+'</small></span><strong>'+cop(Number(record.v)||0)+'</strong></div>';
+  }).join("");
+  return rows+(ordered.length>5?'<p class="home-expense-more">+'+(ordered.length-5)+' más · Ver movimientos para consultar todos</p>':"");
+};
+const commissionRecords=[...new Set((S.d||[]).filter(record=>inPeriod(record.f)).map(record=>record.f))]
+  .map(date=>({f:date,c:"Comisiones de las apps",v:calc([date,date,1]).com}))
+  .filter(record=>record.v>0).sort((a,b)=>b.f.localeCompare(a.f));
+const expenseGroup=(label,amount,rows)=>'<details class="home-expense-group"><summary><span>'+label+'</span><b>'+cop(amount)+'</b></summary><div class="home-expense-list">'+rows+'</div></details>';
+const homeExpenseDetails=
+  expenseGroup("Moto",motorcycle,recentExpenseRows(motorcycleRecords,"Sin gastos de moto en este período."))+
+  expenseGroup("Personales",personal,recentExpenseRows(personalRecords,"Sin gastos personales en este período."))+
+  expenseGroup("Comisiones",o.com,recentExpenseRows(commissionRecords,"Sin comisiones en este período."));
 
 $("imini").innerHTML=
 '<article class="card tile summary-tile summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
-'<article class="card tile summary-tile summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Después de comisión y costos de moto</small></article>'+
-'<article class="card tile summary-tile summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><div class="expense-breakdown"><div><span>Moto</span><b>'+cop(motorcycle)+'</b></div><div><span>Pers.</span><b>'+cop(personal)+'</b></div><div><span>Com.</span><b>'+cop(o.com)+'</b></div></div><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
+'<article class="card tile summary-tile summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
+'<article class="card tile summary-tile summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><div class="home-expense-details">'+homeExpenseDetails+'</div><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
 $("home-journey").innerHTML='<div class="journey-compact"><span>🕒 JORNADA</span><b>'+Math.round(o.km)+' km · '+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</b></div>';
 const maintenance=(S.g||[]).filter(record=>inPeriod(record.f)&&motoGroup(record.c)==="maintenance").reduce((total,record)=>total+Number(record.v||0),0);
 $("operating-summary").innerHTML='<div class="tbl"><table class="operating-table"><thead><tr><th>Concepto</th><th>Gastado</th><th>Reserva est.</th></tr></thead><tbody><tr><th scope="row">Gasolina</th><td>'+cop(o.gs)+'</td><td>'+cop(o.eg)+'</td></tr><tr><th scope="row">Mantenimiento</th><td>'+cop(maintenance)+'</td><td>'+cop(o.em)+'</td></tr></tbody></table></div>';
