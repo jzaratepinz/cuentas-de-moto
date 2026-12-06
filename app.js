@@ -554,10 +554,12 @@ const homeExpenseDetails=
 $("imini").innerHTML=
 '<article class="card tile summary-tile summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
 '<article class="card tile summary-tile summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
-'<article class="card tile summary-tile summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><div class="home-expense-details">'+homeExpenseDetails+'</div><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
-$("home-journey").innerHTML='<div class="journey-compact"><span>🕒 JORNADA</span><b>'+Math.round(o.km)+' km · '+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</b></div>';
+'<article class="card tile summary-tile summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary>Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
+$("home-journey").innerHTML='<h3>Jornada</h3><div class="num">'+Math.round(o.km)+' km<br>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</div>';
 const maintenance=(S.g||[]).filter(record=>inPeriod(record.f)&&motoGroup(record.c)==="maintenance").reduce((total,record)=>total+Number(record.v||0),0);
-$("operating-summary").innerHTML='<div class="tbl"><table class="operating-table"><thead><tr><th>Concepto</th><th>Gastado</th><th>Reserva est.</th></tr></thead><tbody><tr><th scope="row">Gasolina</th><td>'+cop(o.gs)+'</td><td>'+cop(o.eg)+'</td></tr><tr><th scope="row">Mantenimiento</th><td>'+cop(maintenance)+'</td><td>'+cop(o.em)+'</td></tr></tbody></table></div>';
+$("operating-summary").innerHTML=
+'<article class="card tile summary-tile home-operating-tile"><h3>Gasolina</h3><div class="num">'+cop(o.gs)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.eg)+'</b></div></article>'+
+'<article class="card tile summary-tile home-operating-tile"><h3>Mantenimiento</h3><div class="num">'+cop(maintenance)+'</div><small class="home-cost-label">Gastado</small><div class="home-cost-reserve">Reserva est. <b>'+cop(o.em)+'</b></div></article>';
 var c=monthTotals,p=calc([iso(new Date(now.getFullYear(),now.getMonth()-1,1)),iso(new Date(now.getFullYear(),now.getMonth(),0)),1]);
 $("icmp").innerHTML=row("Mes actual",cop(c.neta),c.neta>=0?"pos":"neg")+row("Mes anterior",cop(p.neta),p.neta>=0?"pos":"neg")+row("Diferencia",cop(c.neta-p.neta),c.neta>=p.neta?"pos":"neg");
 $("ialert").innerHTML=oblAlerts()
