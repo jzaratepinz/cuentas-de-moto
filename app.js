@@ -104,20 +104,24 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}if(!S.v7){S.v7=1;S.s.fijos=0;S.s.dias=20;settingsMigrated=true}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
+function dailyGoalProjection(month,monthStats){
+  var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
+  var budgetTotal=Object.values(S.b.cat||{}).reduce(function(sum,value){return sum+Number(value||0)},0),workDays=Math.max(1,Number(S.s.dias)||20),fixedDaily=budgetTotal/workDays;
+  var fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0,stats=monthStats||calc([month+"-01",month+"-31",30]);
+  var rates=Object.values(S.s.com||{}).map(Number).filter(Number.isFinite),commissionPct=stats.ing>0?stats.com/stats.ing*100:rates.length?rates.reduce(function(sum,value){return sum+value},0)/rates.length:15;
+  var contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm,requiredKm=contributionPerKm>0?Math.ceil(fixedDaily/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
+  var fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm,targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
+  var commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100,dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
+  return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:netMin,netMax:netMax};
+}
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
 var es=b.e.filter(function(x){return x.f.slice(0,7)==m});es.forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
-var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cashMovement;
-const goal=b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
-const budgetTotal=Object.values(b.cat).reduce((sum,value)=>sum+Number(value||0),0);
-const workDays=Math.max(1,Number(S.s.dias)||20),fixedMonth=budgetTotal,fixedDaily=fixedMonth/workDays;
-const fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0;
-const rates=Object.values(S.s.com||{}).map(Number).filter(Number.isFinite),commissionPct=mo.ing>0?mo.com/mo.ing*100:rates.length?rates.reduce((sum,value)=>sum+value,0)/rates.length:15;
-const contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm;
-const requiredKm=contributionPerKm>0?Math.ceil(fixedDaily/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
-const fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm;
-const targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
-const commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100;
-const dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
+var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cashMovement,projection=dailyGoalProjection(m,mo);
+const goalMinKm=projection.goalMinKm,goalMaxKm=projection.goalMaxKm,goalMinHour=projection.goalMinHour,goalMaxHour=projection.goalMaxHour,kmShift=projection.kmShift,hoursShift=projection.hoursShift;
+const budgetTotal=projection.budgetTotal,workDays=projection.workDays,fixedMonth=projection.fixedMonth,fixedDaily=projection.fixedDaily;
+const fuelPerKm=projection.fuelPerKm,maintenancePerKm=projection.maintenancePerKm,commissionPct=projection.commissionPct;
+const requiredKm=projection.requiredKm,minimumKmShift=projection.minimumKmShift,fuelDaily=projection.fuelDaily,maintenanceDaily=projection.maintenanceDaily;
+const targetMin=projection.targetMin,targetMax=projection.targetMax,commissionMin=projection.commissionMin,commissionMax=projection.commissionMax,dailyCosts=projection.dailyCosts,netMin=projection.netMin,netMax=projection.netMax;
 const remaining=budgetTotal-T,overBudget=remaining<0,moneyInput=value=>moneyField(value);
 $("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi metric-card"><span>Presupuesto</span><b>'+cop(budgetTotal)+'</b></div><div class="budget-kpi metric-card"><span>Gastado</span><b>'+cop(T)+'</b></div><div class="budget-kpi metric-card budget-state '+(overBudget?'is-over':'is-available')+'"><span>'+(overBudget?'Excedido':'Por gastar')+'</span><b class="'+(overBudget?"neg":"pos")+'">'+cop(Math.abs(remaining))+'</b></div></div>'+
 '<div class="budget-projection"><h3>Proyección automática de ingresos</h3>'+
@@ -516,12 +520,16 @@ $("home-activity-label").textContent=activityLabels[IP]||"Actividad del período
 const dateLabel=value=>String(value||"").split("-").slice(1).reverse().join("/");
 $("home-activity-date").textContent=period[0]===period[1]?dateLabel(period[0]):dateLabel(period[0])+" – "+dateLabel(period[1]);
 const monthTotals=calc([month+"-01",today,1]),todayTotals=calc([today,today,1]);
+const goalProjection=dailyGoalProjection(month,monthTotals);
 const accumulated=openingBalance(month)+monthTotals.cashMovement-todayTotals.cashMovement;
 const available=accumulated+todayTotals.cashMovement;
 $("balance-before").textContent=cop(accumulated);
 $("balance-today").textContent=cop(todayTotals.cashMovement);
 $("in").textContent=cop(available);
 $("in").className="big balance-value "+(available>=0?"pos":"neg");
+var goalPanel=$("home-goal-progress"),showGoalProgress=today>=period[0]&&today<=period[1],goalTarget=goalProjection.targetMin,goalEarned=todayTotals.ing,goalProgress=Math.min(100,goalTarget>0?goalEarned/goalTarget*100:0),goalRemaining=Math.max(0,goalTarget-goalEarned),goalComplete=goalEarned>=goalTarget;
+goalPanel.hidden=!showGoalProgress;
+if(showGoalProgress){goalPanel.className="goal-progress-strip"+(goalComplete?" is-complete":"");goalPanel.innerHTML='<div class="goal-progress-heading"><span>Progreso de hoy · meta mínima · '+Math.round(goalProgress)+'%</span><strong>'+cop(goalTarget)+'</strong></div><div class="goal-progress-bar" role="progressbar" aria-label="Progreso de la meta diaria mínima" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(goalProgress)+'"><span style="width:'+goalProgress+'%"></span></div><small>'+(goalComplete?'Meta alcanzada · superaste la meta por '+cop(goalEarned-goalTarget):'Llevas '+cop(goalEarned)+' · faltan '+cop(goalRemaining))+'</small>'}
 renderWallet(available);
 renderPaymentPlan();
 if (!$("opening-editor").open) refreshOpening();
