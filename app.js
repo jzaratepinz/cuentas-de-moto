@@ -588,7 +588,8 @@ const trendBars=trendDays.map((day,index)=>{
 $("home-week-trend").innerHTML=hasTrend?'<svg class="weekly-trend-svg" viewBox="0 0 350 120" role="img" aria-label="Ingresos en azul, gastos en naranja y neto operativo sobre o bajo la línea según sea positivo o negativo."><line class="weekly-trend-baseline" x1="3" y1="73" x2="347" y2="73"/>'+trendBars+'</svg>':'<p class="weekly-trend-empty">Registra una jornada o un gasto para ver la tendencia de esta semana.</p>';
 }
 function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
-function remainingBudgetPayment(name,month){if((S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}))return 0;var today=iso(new Date()),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0);return Math.max(0,(Number(S.b.cat[name])||0)-spent)}
+function paymentState(name,month,today=iso(new Date())){var budget=Number(S.b.cat[name])||0,manualPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0),paidByExpenses=!manualPaid&&budget>0&&spent>=budget;return{budget:budget,spent:spent,manualPaid:manualPaid,paidByExpenses:paidByExpenses,paid:manualPaid||paidByExpenses,remaining:manualPaid?0:Math.max(0,budget-spent)}}
+function remainingBudgetPayment(name,month){return paymentState(name,month).remaining}
 var paymentPeriodOffset=1;
 function renderPaymentPlan(){
   var today=iso(new Date()),todayWeek=currentWeek(),todayMonday=new Date(todayWeek.start+"T00:00:00"),firstMonday=new Date(todayMonday);
@@ -607,9 +608,8 @@ function renderPaymentPlan(){
     Object.keys(S.b.payDays||{}).forEach(function(name){
       var day=Number(S.b.payDays[name]);if(!day)return;
       var date=paymentDate(month,day);if(date<selected.start||date>selected.end)return;
-      var manuallyPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month});
-      var amount=remainingBudgetPayment(name,month),paid=manuallyPaid||(Number(S.b.cat[name])>0&&amount===0);
-      payments.push({name:name,month:month,date:date,amount:amount,paid:paid});
+      var state=paymentState(name,month,today);
+      payments.push({name:name,month:month,date:date,amount:state.remaining,plannedAmount:state.budget,paid:state.paid,paidByExpenses:state.paidByExpenses});
     });
     monthCursor.setMonth(monthCursor.getMonth()+1);
   }
@@ -618,13 +618,41 @@ function renderPaymentPlan(){
   $("payment-periods").innerHTML=periods.map(function(period,index){return'<button type="button" class="payment-week-button'+(index===paymentPeriodOffset?' active':'')+'" data-period="'+index+'" aria-pressed="'+(index===paymentPeriodOffset)+'">'+esc(period.label)+'</button>'}).join("");
   var rangeStart=selected.start.split("-").slice(1).reverse().join("/"),rangeEnd=selected.end.split("-").slice(1).reverse().join("/");
   $("payment-plan-range").textContent="Semana "+selected.week+" · "+rangeStart+" – "+rangeEnd;
-  function entry(x,checked){var diff=Math.round((Date.parse(x.date+"T00:00:00")-Date.parse(today+"T00:00:00"))/864e5),status=diff<0?"Venció hace "+(-diff)+(diff===-1?" día":" días"):diff===0?"Vence hoy":"Vence en "+diff+(diff===1?" día":" días");return'<div class="payment-plan-entry'+(diff<0&&!checked?" overdue":"")+'"><div class="payment-plan-entry-top"><b>'+esc(x.name)+'</b><strong>'+(x.amount?cop(x.amount):"Sin monto asignado")+'</strong></div><div class="payment-plan-entry-bottom"><span>'+esc(fd(x.date))+' · '+status+'</span><label class="payment-check"><input type="checkbox" data-payment-name="'+esc(x.name)+'" data-payment-month="'+x.month+'"'+(checked?" checked":"")+'> Pagado</label></div></div>'}
+  function entry(x,checked){var diff=Math.round((Date.parse(x.date+"T00:00:00")-Date.parse(today+"T00:00:00"))/864e5),status=diff<0?"Venció hace "+(-diff)+(diff===-1?" día":" días"):diff===0?"Vence hoy":"Vence en "+diff+(diff===1?" día":" días"),amount=checked?x.plannedAmount:x.amount;return'<div class="payment-plan-entry'+(diff<0&&!checked?" overdue":"")+'"><div class="payment-plan-entry-top"><b>'+esc(x.name)+'</b><strong>'+(amount?cop(amount):"Sin monto asignado")+'</strong></div><div class="payment-plan-entry-bottom"><span>'+esc(fd(x.date))+' · '+status+(x.paidByExpenses?' · Cubierto con gastos registrados':'')+'</span><label class="payment-check"><input type="checkbox" data-payment-name="'+esc(x.name)+'" data-payment-month="'+x.month+'"'+(checked?" checked":"")+(x.paidByExpenses?' disabled title="El gasto registrado cubre el presupuesto de esta categoría"':'')+'> Pagado</label></div></div>'}
   var weekPayments=payments.filter(function(x){return x.date>=selected.start&&x.date<=selected.end}),due=weekPayments.filter(function(x){return!x.paid}),paid=weekPayments.filter(function(x){return x.paid}),total=due.reduce(function(sum,x){return sum+x.amount},0);
   var markup='<section class="payment-week"><div class="payment-week-heading"><b>SEMANA '+selected.week+'</b><strong>'+cop(total)+'</strong></div>'+(due.length?'<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div>':'<p class="payment-week-empty">Sin pagos pendientes.</p>')+(paid.length?'<details class="payment-plan-paid"><summary>Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"")+'</section>';
   $("payment-plan-list").innerHTML=markup;
+  renderPaymentHistory();
+}
+function renderPaymentHistory(){
+  var list=$("payment-history-list"),filter=$("payment-history-filter").value||"all",today=iso(new Date()),currentMonth=today.slice(0,7),names=Object.keys(S.b.payDays||{}).filter(function(name){return Number(S.b.payDays[name])>0}).sort(function(a,b){return a.localeCompare(b,"es")});
+  if(!names.length){$("payment-history-count").textContent="";$("payment-history-summary").textContent="";list.innerHTML='<p class="payment-history-empty">No hay pagos programados. Define los días de pago en el presupuesto para crear la lista.</p>';return}
+  var knownMonths=(S.b.paidOutside||[]).map(function(record){return String(record.month||"")}).concat((S.b.e||[]).filter(function(record){return names.includes(record.c)}).map(function(record){return String(record.f||"").slice(0,7)})).filter(function(month){return /^\d{4}-\d{2}$/.test(month)}).sort();
+  var historyStart=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))-12,1),earliestMonth=knownMonths[0],firstMonth=earliestMonth&&earliestMonth<iso(historyStart).slice(0,7)?earliestMonth:iso(historyStart).slice(0,7),lastMonthDate=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))+2,1),monthCursor=new Date(Number(firstMonth.slice(0,4)),Number(firstMonth.slice(5,7))-1,1),months=[];
+  while(monthCursor<=lastMonthDate){months.push(iso(monthCursor).slice(0,7));monthCursor.setMonth(monthCursor.getMonth()+1)}
+  var groups=[],paidTotal=0,pendingTotal=0,overdueTotal=0;
+  months.forEach(function(month){
+    var entries=names.map(function(name){var day=Number(S.b.payDays[name]),date=paymentDate(month,day),state=paymentState(name,month,today),overdue=!state.paid&&date<today,status=state.paid?"paid":overdue?"overdue":"pending";return{name:name,month:month,date:date,state:state,status:status}}).filter(function(entry){return filter==="all"||(filter==="paid"?entry.status==="paid":entry.status!=="paid")});
+    if(!entries.length)return;
+    var paidCount=entries.filter(function(entry){return entry.status==="paid"}).length,overdueCount=entries.filter(function(entry){return entry.status==="overdue"}).length,pendingCount=entries.filter(function(entry){return entry.status==="pending"}).length;
+    paidTotal+=paidCount;overdueTotal+=overdueCount;pendingTotal+=pendingCount;
+    var monthLabel=new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric"}).format(new Date(month+"-01T00:00:00"));
+    var rows=entries.map(function(entry){
+      var state=entry.state,status=entry.status,statusLabel=status==="paid"?"Pagado":status==="overdue"?"Vencido · pendiente":"Pendiente",method=state.manualPaid?"Marcado manualmente":state.paidByExpenses?"Cubierto con gastos registrados":"Programado",amount=state.budget?cop(state.budget):"Sin monto asignado";
+      return'<article class="payment-history-entry is-'+status+'"><div class="payment-history-entry-main"><div class="payment-history-entry-heading"><b>'+esc(entry.name)+'</b><span class="payment-history-badge">'+statusLabel+'</span></div><small>'+esc(fd(entry.date))+' · '+amount+'</small><small class="payment-history-method">'+method+'</small></div><label class="payment-check payment-history-check"><input type="checkbox" data-payment-name="'+esc(entry.name)+'" data-payment-month="'+entry.month+'"'+(state.paid?" checked":"")+(state.paidByExpenses?' disabled title="El gasto registrado cubre el presupuesto de esta categoría"':'')+'> Pagado</label></article>';
+    }).join("");
+    var monthSummary=paidCount+" pagados · "+(pendingCount+overdueCount)+" pendientes"+(overdueCount?" · "+overdueCount+" vencidos":"");
+    groups.push('<details class="payment-history-month"'+(month===currentMonth?' open':'')+'><summary><span>'+esc(monthLabel)+'</span><small>'+monthSummary+'</small></summary><div class="payment-history-month-list">'+rows+'</div></details>');
+  });
+  $("payment-history-count").textContent="("+paidTotal+" pagados · "+(pendingTotal+overdueTotal)+" pendientes)";
+  $("payment-history-summary").textContent="Vencido y pendiente: "+overdueTotal+" · Próximo y pendiente: "+pendingTotal+" · Pagado: "+paidTotal;
+  list.innerHTML=groups.reverse().join("")||'<p class="payment-history-empty">No hay pagos para el filtro seleccionado.</p>';
 }
 $("payment-periods").onclick=function(event){var button=event.target.closest("button[data-period]");if(!button)return;paymentPeriodOffset=Number(button.dataset.period)||0;renderPaymentPlan();var active=$("payment-periods").querySelector(".active");if(active)active.scrollIntoView({block:"nearest",inline:"center"})};
-$("payment-plan-list").onchange=function(event){var input=event.target.closest("input[data-payment-name]");if(!input)return;var name=input.dataset.paymentName,month=input.dataset.paymentMonth,paid=(S.b.paidOutside||[]).filter(function(x){return x.name!==name||x.month!==month});if(input.checked)paid.push({name:name,month:month});S.b.paidOutside=paid;save();renderPaymentPlan();msg(input.checked?"Pago marcado como pagado":"Pago devuelto a pendientes")};
+$("payment-history-filter").onchange=renderPaymentHistory;
+function updatePaymentStatus(event){var input=event.target.closest("input[data-payment-name]");if(!input||input.disabled)return;var name=input.dataset.paymentName,month=input.dataset.paymentMonth,paid=(S.b.paidOutside||[]).filter(function(x){return x.name!==name||x.month!==month});if(input.checked)paid.push({name:name,month:month});S.b.paidOutside=paid;save();renderPaymentPlan();msg(input.checked?"Pago marcado como pagado":"Pago devuelto a pendientes")}
+$("payment-plan-list").onchange=updatePaymentStatus;
+$("payment-history-list").onchange=updatePaymentStatus;
 $("payment-plan-settings").onclick=function(){showTab("bud");var editor=$("personal-categories");editor.open=true;editor.scrollIntoView({behavior:"smooth",block:"start"})};
 function renderWeekdayProfit(period) {
   const hoursByDate = new Map();
