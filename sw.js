@@ -1,4 +1,4 @@
-const CACHE = "cuentas-moto-iphone-v72";
+const CACHE = "cuentas-moto-iphone-v73";
 const APP_FILES = ["./", "./index.html", "./app.js", "./supabase-config.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)));
