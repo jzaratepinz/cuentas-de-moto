@@ -459,11 +459,54 @@ document.querySelector("nav").addEventListener("click",function(e){var b=e.targe
 function syncApps(){APPS=["Didi","Picap","Uber","Yango","inDrive"].concat(S.ax||[])}
 function cn(n){return new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n||0))}
 function buildDay() {
-  const fields = APPS.map(name => ({id:"i_" + name, name})).concat({id:"xp", name:"Propinas"});
+  const fields = APPS.map(name => ({id:"i_" + name, name})).concat({id:"xp", name:"Bono"});
   $("approws").innerHTML = fields.map(({id, name}) =>
     '<label class="income-field"><span>' + esc(name) + '</span><input id="' + esc(id) +
     '" data-pesos inputmode="numeric" placeholder="$0"></label>').join("");
 }
+// Cambia entre el registro diario y el historial sin desmontar los datos de cada vista.
+$("journey-tabs").addEventListener("click", function(event) {
+  const button = event.target.closest("[data-journey-view]");
+  if (!button) return;
+  const history = button.dataset.journeyView === "history";
+  $("journey-entry-panel").hidden = history;
+  $("journey-history-panel").hidden = !history;
+  document.querySelectorAll("[data-journey-view]").forEach(tab => {
+    const active = tab === button;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+});
+// Calcula las horas de varios turnos y permite cruces de medianoche.
+$("add-shift").onclick = function() {
+  const index = $("shift-rows").querySelectorAll(".shift-row").length + 1;
+  const row = document.createElement("div");
+  row.className = "shift-row";
+  row.innerHTML = '<label>Inicio<input type="time" class="shift-start" aria-label="Inicio del turno '+index+'"></label><label>Fin<input type="time" class="shift-end" aria-label="Fin del turno '+index+'"></label><button type="button" class="x shift-remove" aria-label="Quitar turno '+index+'">×</button>';
+  $("shift-rows").append(row);
+};
+$("shift-rows").onclick = function(event) {
+  const button = event.target.closest(".shift-remove");
+  if (button) button.closest(".shift-row").remove();
+};
+$("calculate-shifts").onclick = function() {
+  let minutes = 0, valid = 0;
+  $("shift-rows").querySelectorAll(".shift-row").forEach(row => {
+    const start = row.querySelector(".shift-start").value;
+    const end = row.querySelector(".shift-end").value;
+    if (!start || !end) return;
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    let duration = eh * 60 + em - (sh * 60 + sm);
+    if (duration < 0) duration += 24 * 60;
+    if (duration > 0) { minutes += duration; valid++; }
+  });
+  if (!valid) { $("shift-total").textContent = "Completa la hora de inicio y fin de al menos un turno."; return; }
+  const hours = minutes / 60;
+  $("h").value = String(Number(hours.toFixed(2))).replace(".", ",");
+  $("shift-total").textContent = "Total: " + String(Number(hours.toFixed(2))).replace(".", ",") + " h. Se actualizaron las horas trabajadas.";
+};
 function updateDayValue() {
   const total = Array.from($("approws").querySelectorAll("input")).reduce((sum, input) => sum + money(input.value), 0);
   $("day-value").textContent = cop(total);

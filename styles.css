@@ -559,6 +559,38 @@ nav button { justify-content: center; }
 .income-grid { gap: 6px 9px; margin-block: 8px; }
 .income-field { display: grid; grid-template-rows: 1fr auto; gap: 2px; align-items: end; margin: 0; }
 .income-field span { overflow-wrap: anywhere; }
+.journey-subtabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; width:min(100%,540px); margin:4px auto 12px; padding:4px; border:1px solid var(--line); border-radius:15px; background:var(--card); }
+.journey-subtab { min-height:40px; margin:0; padding:8px 12px; background:transparent; color:var(--ink); border:1px solid transparent; font-size:13px; }
+.journey-subtab.active { background:var(--bg); border-color:var(--line); color:var(--acc); }
+.journey-entry-card { padding:12px; }
+.journey-section-heading { margin-bottom:10px; color:var(--acc); font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.journey-data-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.journey-data-heading h2 { margin:0; font-size:15px; text-transform:uppercase; }
+.journey-date { display:flex; align-items:center; gap:5px; width:auto; min-width:0; margin:0; padding:5px 8px; border:1px solid var(--line); border-radius:10px; color:var(--acc); font-size:11px; }
+.journey-date .date-box { min-height:30px; padding:0; border:0; background:transparent; }
+.journey-date .date-weekday { max-width:95px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--acc); font-size:11px; }
+.journey-date input[type=date] { height:30px; }
+.journey-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:8px; }
+.journey-metrics > div { min-width:0; }
+.journey-metrics label,.journey-income-grid .income-field span { text-align:center; font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
+.journey-metrics input,.journey-metrics output,.journey-income-grid input { min-width:0; height:42px; padding:8px 10px; text-align:center; font-size:14px; }
+.journey-total { grid-column:1/-1; text-align:center; }
+.shift-calculator { margin-top:7px; }
+.shift-calculator summary { padding:7px; color:var(--acc); text-align:center; font-size:13px; font-weight:700; cursor:pointer; list-style:none; }
+.shift-calculator summary::-webkit-details-marker { display:none; }
+.shift-calculator summary span { display:inline-block; margin-left:4px; transition:transform .15s ease; }
+.shift-calculator[open] summary span { transform:rotate(90deg); }
+.shift-calculator > p { margin:4px 6px 8px; font-size:12px; }
+.shift-row { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:7px; }
+.shift-row label { min-width:0; margin:4px 0; font-size:12px; }
+.shift-row input { height:40px; padding:6px; font-size:14px; }
+.shift-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.shift-actions button { min-height:40px; margin-top:8px; padding:8px; font-size:12px; }
+.journey-income-heading { margin:2px 0 8px; text-align:center; font-size:15px; text-transform:uppercase; }
+.journey-income-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin:0; }
+.journey-income-grid .income-field { gap:1px; }
+.journey-entry-card #addD { margin-top:10px; }
+@media (min-width:700px) { .journey-entry-card { padding:14px; } .journey-income-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .journey-total { grid-column:1/-1; } }
 .field-pair { align-items: end; }
 .field-output { display: block; padding: 11px 10px; border: 1px solid var(--line); border-radius: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .category-picker { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
@@ -1167,5 +1199,10 @@ summary:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
 .app-credit span + span::before { content:"·"; margin-right:9px; color:var(--line); }
 .expense-history-search { display:block; margin:8px 0; font-size:11px; }
 .expense-history-search input { margin-top:4px; padding:9px 10px; font-size:14px; }
+.journey-metrics.close-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.journey-metrics.close-totals > :last-child { grid-column:auto; }
+.journey-total-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:13px; font-weight:700; text-transform:uppercase; }
+.journey-total-row output { min-width:110px; padding:7px 10px; text-align:right; font-size:15px; }
+.journey-metrics label { margin:3px 0; }
 /* Compact utility rules moved from inline HTML attributes. */
 .vehicle-links-spaced{margin-top:10px}.payment-checkbox-label{display:flex;align-items:center;margin-top:12px}.inline-checkbox{width:auto;margin-right:10px}.add-item-row{grid-template-columns:1fr auto}.accent-action{color:var(--acc)}

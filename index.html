@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="./styles.css?v=75">
+<link rel="stylesheet" href="./styles.css?v=76">
 
 
 <title>Cuentas de moto</title>
@@ -43,16 +43,38 @@
 <button type="submit">Guardar saldo</button></form></details></div><div id="imeta" hidden></div><section class="card payment-plan-card" id="payment-plan-card"><h2 id="payment-plan-heading"><span aria-hidden="true">📅</span> Próximos pagos</h2><div id="payment-periods" class="payment-week-tabs" role="group" aria-label="Seleccionar semana de pagos"></div><p id="payment-plan-range" class="payment-period-range" aria-live="polite"></p><div id="payment-plan-list" aria-live="polite"></div><details id="payment-history" class="payment-history"><summary><span>Todos los pagos</span><small id="payment-history-count"></small></summary><div class="payment-history-content"><label for="payment-history-filter">Filtrar por estado</label><select id="payment-history-filter" aria-label="Filtrar pagos"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="paid">Pagados</option></select><p id="payment-history-summary" class="payment-history-summary" aria-live="polite"></p><div id="payment-history-list" aria-live="polite"></div><small class="mute">Al marcar pagado, se añade como gasto del mes lo que faltaba para completar el presupuesto de la categoría. Al desmarcarlo, se elimina solo ese ajuste automático; los gastos registrados por separado se conservan. El estado manual se guarda por categoría y mes; no registra la fecha real ni el comprobante.</small></div></details><button type="button" class="sec" id="payment-plan-settings">Configurar días de pago</button></section><div class="card"><h2><span aria-hidden="true">📈</span> Este mes contra el anterior</h2><div id="icmp"></div></div><details class="card accordion weekly-trend-card"><summary><h2>📊 Tendencia semanal</h2></summary><div class="accordion-body weekly-trend-body"><p id="weekly-trend-range" class="weekly-trend-range"></p><div class="weekly-trend-legend" aria-hidden="true"><span class="legend-income">Ingresos</span><span class="legend-expense">Gastos</span><span class="legend-net">Neto operativo</span></div><div id="home-week-trend"></div><small class="mute weekly-trend-note">Los gastos incluyen moto, personales y comisiones. El neto operativo no descuenta gastos personales.</small></div></details><div id="iapp" hidden></div><div class="card"><h2><span aria-hidden="true">🔔</span> Próximas obligaciones</h2><div id="ialert"></div></div><div id="icash" hidden></div></section><!-- Mi moto: vehículo, mantenimiento, documentos y repuestos. -->
 <section id="t-mot" class="sec-tab"><details class="card accordion"><summary><h2>Ficha de la moto</h2></summary><div class="accordion-body"><label for="vehicle-select">Vehículo activo</label><div class="row"><select id="vehicle-select" aria-label="Vehículo activo"></select><button type="button" id="add-vehicle" class="sec">＋ Agregar moto</button></div><small class="mute">Cada moto guarda su ficha, documentos, obligaciones e historial de mantenimiento. Ingresos y gastos se comparten en los informes.</small><div class="row"><div><label for="mp">Placa</label><input id="mp" autocomplete="off"></div><div><label for="ma">Año modelo</label><input id="ma" inputmode="numeric"></div></div><div class="row"><div><label for="mbrand">Marca</label><input id="mbrand" placeholder="Ej. Suzuki"></div><div><label for="mline">Línea</label><input id="mline" placeholder="Ej. Gixxer 150"></div></div><div class="row"><div><label for="mcc">Cilindraje (cc)</label><input id="mcc" type="number" min="1" inputmode="numeric" placeholder="Ej. 155"></div><div><label for="mreg">Fecha de matrícula</label><input id="mreg" type="date"></div></div><div class="row"><div><label for="mdept">Departamento de matrícula</label><select id="mdept"><option value="">Selecciona</option><option>Bogotá D.C.</option><option>Cundinamarca</option><option>Otro departamento</option></select></div><div><label for="mk">Km actual</label><input id="mk" inputmode="numeric"></div></div><label for="mc">Color</label><input id="mc"><label for="mval">Avalúo oficial 2026 (SIBGA)</label><input id="mval" data-pesos inputmode="numeric" placeholder="Solo si paga impuesto vehicular"><label for="mrate">Tarifa de impuesto (%) según Hacienda</label><input id="mrate" inputmode="decimal" value="1,5"><small class="mute">Referencia nacional 1,5%; en algunas jurisdicciones se suma 0,2 puntos. Confirma la tarifa que aparece en la factura.</small><button type="button" id="mfs">Guardar ficha y calcular obligaciones</button><div class="vehicle-links vehicle-links-spaced"><a class="button-link" target="_blank" rel="noopener" href="https://www.runt.gov.co/actores/ciudadano/consulta-de-vehiculos-por-placa">Consultar placa en RUNT</a><a class="button-link" target="_blank" rel="noopener" href="https://web.mintransporte.gov.co/sibga/">Consultar avalúo SIBGA</a><a class="button-link" target="_blank" rel="noopener" href="https://www.superfinanciera.gov.co/publicaciones/10115953/superfinanciera-divulga-las-tarifas-maximas-del-soat-para-2026/">Tarifas SOAT 2026</a><a class="button-link" target="_blank" rel="noopener" href="https://www.cundinamarca.gov.co/dependencias/sechacienda/impuestos/vehiculos">Hacienda Cundinamarca</a><a class="button-link" target="_blank" rel="noopener" href="https://www.haciendabogota.gov.co/es/impuestos/impuesto-sobre-vehiculos-automotores">Hacienda Bogotá</a></div><p id="vehicle-data-note" class="mute"></p></div></details><details class="card accordion"><summary><h2>Obligaciones vehiculares</h2></summary><div class="accordion-body"><div id="obl"></div><div id="obt"></div><div id="ob-help" class="card nota"></div><button type="button" class="sec" id="edit-ob" aria-controls="ob-editor" aria-expanded="false">✏️ Editar obligaciones</button><div id="ob-editor" hidden><label for="obn">Obligación</label><select id="obn"></select><label for="obv">Fecha de vencimiento (confirma en RUNT o en tu póliza)</label><input id="obv" type="date"><label for="obb">Valor de referencia o cotizado (COP)</label><input data-pesos id="obb" inputmode="numeric"><small class="mute">SOAT se estima según el cilindraje. Puedes reemplazar el valor por el de tu recibo. La tecnomecánica varía según el CDA; ingresa allí el precio cotizado.</small><button type="button" id="obs">Guardar cambios</button><label for="ob-remind">Recordatorio en Inicio</label><select id="ob-remind"><option value="30">30 días antes</option><option value="15">15 días antes</option><option value="7">7 días antes</option><option value="1">1 día antes</option></select><small class="mute">Se guarda automáticamente al cambiarlo.</small></div></div></details><details class="card accordion"><summary><h2>Historial de renovaciones</h2></summary><div class="accordion-body"><div id="ob-history"></div></div></details><details class="card accordion"><summary><h2>Nuevo mantenimiento</h2></summary><div class="accordion-body"><label for="mcmp">Componente</label><select id="mcmp"></select><label for="mf">Fecha</label><input id="mf" type="date"><div class="row"><div><label for="mkm">Kilometraje al hacer el mantenimiento</label><input id="mkm" inputmode="numeric"></div><div><label for="mv">Valor total (COP)</label><input data-pesos id="mv" inputmode="numeric"></div></div><label for="mint">Cada cuántos km toca de nuevo</label><input id="mint" inputmode="numeric" placeholder="Según su manual o su mecánico"><label for="mmes">Cada cuántos meses (opcional)</label><input id="mmes" inputmode="numeric"><label class="payment-checkbox-label"><input type="checkbox" id="mpag" class="inline-checkbox" checked>Ya lo pagué: registrarlo como gasto</label><label for="mn">Nota (repuesto, mano de obra)</label><input id="mn"><button type="button" id="addM">Guardar mantenimiento</button></div></details><details class="card accordion"><summary><h2>🧩 Repuestos y precios</h2></summary><div class="accordion-body"><div id="parts-list" class="parts-list"></div><details class="part-editor"><summary>Agregar o editar cotización</summary><label for="pcc">Componente</label><select id="pcc"></select><label for="pdesc">Descripción del repuesto</label><textarea id="pdesc" rows="2" maxlength="300" placeholder="Marca, referencia o especificación"></textarea><div class="row"><div><label for="pr1">Repuesto mín.</label><input data-pesos id="pr1" inputmode="numeric"></div><div><label for="pr2">Repuesto máx.</label><input data-pesos id="pr2" inputmode="numeric"></div></div><div class="row"><div><label for="pl1">Mano de obra mín.</label><input data-pesos id="pl1" inputmode="numeric"></div><div><label for="pl2">Mano de obra máx.</label><input data-pesos id="pl2" inputmode="numeric"></div></div><button type="button" id="addP" class="sec">Guardar cotización</button><div class="brow add-item-row"><input id="mcn" aria-label="Nuevo componente" placeholder="Nuevo componente"><button type="button" id="mca" class="x accent-action">Agregar</button></div></details></div></details><details class="card accordion"><summary><h2><span aria-hidden="true">🔧</span> Próximos mantenimientos</h2></summary><div class="accordion-body"><div id="mnext"></div></div></details><details class="card accordion"><summary><h2>Historial de mantenimiento</h2></summary><div class="accordion-body"><div id="mhist"></div></div></details></section><!-- Ingresos: captura, edición e historial de jornadas. -->
 <section id="t-reg" class="sec-tab">
-  <div class="card">
-    <div class="close-heading"><label for="f">Fecha</label><input id="f" type="date"></div>
-    <div id="approws" class="row income-grid"></div>
-    <div class="row close-totals">
-      <div><label for="km">Km totales</label><input id="km" inputmode="decimal" placeholder="45"></div>
-      <div><label for="h">Horas totales</label><input id="h" inputmode="decimal" placeholder="4,5"></div>
-      <div><label for="day-value">Valor total</label><output id="day-value" class="field-output"></output></div>
+  <div id="journey-tabs" class="journey-subtabs" role="tablist" aria-label="Ingresos">
+    <button type="button" id="journey-register-tab" class="journey-subtab active" role="tab" aria-selected="true" aria-controls="journey-entry-panel" data-journey-view="register">Registrar</button>
+    <button type="button" id="journey-history-tab" class="journey-subtab" role="tab" aria-selected="false" aria-controls="journey-history-panel" data-journey-view="history">Historial</button>
+  </div>
+  <div id="journey-entry-panel" role="tabpanel" aria-labelledby="journey-register-tab">
+    <div class="card journey-entry-card">
+      <div class="journey-section-heading"><span>01 - Recorrido</span></div>
+      <div class="journey-data-heading"><h2>Datos de la jornada</h2><label class="journey-date" for="f"><span aria-hidden="true">▢</span><input id="f" type="date" aria-label="Fecha de la jornada"></label></div>
+      <div class="row close-totals journey-metrics">
+        <div><label for="km">Km recorridos</label><input id="km" inputmode="decimal" placeholder="0"></div>
+        <div><label for="h">Horas trabajadas</label><input id="h" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <details class="shift-calculator">
+        <summary>Calcular horas por turnos <span aria-hidden="true">›</span></summary>
+        <p class="mute">Agrega cada turno. Si termina después de medianoche, también se calcula.</p>
+        <div id="shift-rows" class="shift-rows"><div class="shift-row"><label>Inicio<input type="time" class="shift-start" aria-label="Inicio del turno 1"></label><label>Fin<input type="time" class="shift-end" aria-label="Fin del turno 1"></label></div></div>
+        <div class="shift-actions"><button type="button" id="add-shift" class="sec">＋ Agregar turno</button><button type="button" id="calculate-shifts">Usar total en horas</button></div>
+        <p id="shift-total" class="mute" aria-live="polite"></p>
+      </details>
     </div>
-    <button type="button" id="addD">Guardar jornada</button><small id="journey-save-note" class="mute journey-save-note" hidden>Al actualizar, se reemplazarán los valores guardados para esta fecha.</small>
-  </div><div class="card"><h2><span aria-hidden="true">🗓️</span> Historial de jornadas</h2><div class="row date-range journey-filters"><div><label for="journey-from">Desde</label><input type="date" id="journey-from"></div><div><label for="journey-to">Hasta</label><input type="date" id="journey-to"></div><button type="button" class="sec" id="journey-clear">Quitar filtros</button></div><div id="histI"></div></div></section><!-- Gastos: captura, filtros, categorías y movimientos. -->
+    <div class="card journey-entry-card">
+      <div class="journey-section-heading"><span>02 - Ingresos</span></div>
+      <h2 class="journey-income-heading">Ingresos por app</h2>
+      <div id="approws" class="row income-grid journey-income-grid"></div>
+      <div class="journey-total-row"><span>Ingreso total</span><output id="day-value" class="field-output" aria-label="Valor total de ingresos"></output></div>
+      <button type="button" id="addD">Guardar jornada</button><small id="journey-save-note" class="mute journey-save-note" hidden>Al actualizar, se reemplazarán los valores guardados para esta fecha.</small>
+    </div>
+  </div>
+  <div id="journey-history-panel" role="tabpanel" aria-labelledby="journey-history-tab" hidden>
+    <div class="card"><h2><span aria-hidden="true">🗓️</span> Historial de jornadas</h2><div class="row date-range journey-filters"><div><label for="journey-from">Desde</label><input type="date" id="journey-from"></div><div><label for="journey-to">Hasta</label><input type="date" id="journey-to"></div><button type="button" class="sec" id="journey-clear">Quitar filtros</button></div><div id="histI"></div></div>
+  </div>
+</section><!-- Gastos: captura, filtros, categorías y movimientos. -->
 <section id="t-gas" class="sec-tab">
   <div class="card">
     <h2>Registrar gasto</h2>
@@ -115,15 +137,15 @@
 </nav>
 <div id="msg" role="status"></div>
 
-<script src="./js/bootstrap.js?v=75"></script>
+<script src="./js/bootstrap.js?v=76"></script>
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=75"></script>
-<script src="./js/wallets.js?v=75"></script>
-<script src="./js/expenses.js?v=75"></script>
-<script src="./js/date-ui.js?v=75"></script>
-<script src="./js/cloud.js?v=75"></script>
-<script src="./js/service-worker.js?v=75"></script></body>
+<script src="./app.js?v=76"></script>
+<script src="./js/wallets.js?v=76"></script>
+<script src="./js/expenses.js?v=76"></script>
+<script src="./js/date-ui.js?v=76"></script>
+<script src="./js/cloud.js?v=76"></script>
+<script src="./js/service-worker.js?v=76"></script></body>
 </html>
 
 
