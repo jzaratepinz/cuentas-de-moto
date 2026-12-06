@@ -4,6 +4,8 @@ Aplicación web progresiva (PWA) para registrar ingresos, gastos, finanzas perso
 
 Consulta la [guía técnica](docs/GUIA_TECNICA.md) para conocer formularios, botones, funciones, cálculos, sincronización, almacenamiento y colores del sistema.
 
+Consulta también la [auditoría de mejoras](docs/AUDITORIA_MEJORAS.md), con la comparación visual, la revisión por módulo y los cambios aplicados.
+
 ## Instalar en iPhone
 
 1. Abre la URL publicada en Safari.
