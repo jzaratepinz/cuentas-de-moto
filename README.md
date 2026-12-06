@@ -6,6 +6,8 @@ Consulta la [guía técnica](docs/GUIA_TECNICA.md) para conocer formularios, bot
 
 Consulta también la [auditoría de mejoras](docs/AUDITORIA_MEJORAS.md), con la comparación visual, la revisión por módulo y los cambios aplicados.
 
+Para consultar pagos marcados, pendientes y vencidos, sigue la [guía de pagos](docs/HISTORIA_USUARIO_PAGOS.md).
+
 ## Instalar en iPhone
 
 1. Abre la URL publicada en Safari.
@@ -27,5 +29,3 @@ En el repositorio, abre **Settings → Pages**, selecciona **Deploy from a branc
 ## Sincronización entre dispositivos
 
 La pantalla **Ajustes (⚙️, arriba a la derecha) → Sincronizar mis datos** permite crear una cuenta y sincronizar registros. Antes de usarla, crea un proyecto de Supabase, ejecuta `supabase-schema.sql`, y coloca el Project URL y la clave pública `anon` en `supabase-config.js`. La app conserva los datos locales y pide resolver cualquier diferencia entre copias.
-
-
