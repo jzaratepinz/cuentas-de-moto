@@ -1,5 +1,5 @@
 /* Offline static shell only. Never reload an open form on activation. */
-const CACHE="cuentas-moto-iphone-v82";
+const CACHE="cuentas-moto-iphone-v83";
 const root=new URL("./",self.location.href);
 const appFiles=["index.html","app.js?v=82","styles.css?v=82","audit-design.css?v=82","js/bootstrap.js?v=82","js/wallets.js?v=82","js/expenses.js?v=82","js/date-ui.js?v=82","js/cloud.js?v=82","js/service-worker.js?v=82","supabase-config.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png"];
 const assets=new Set(appFiles.map(path=>new URL(path,root).href));

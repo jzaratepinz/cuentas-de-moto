@@ -165,8 +165,59 @@ try{
   await p.evaluate(tab=>showTab(tab),tab);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab+' overflow at '+width);
  }
+ // Profile: one pencil, two native pickers, remove to the blank avatar.
+ const profile=p.locator('#profile-menu'), pencil=p.locator('#profile-photo-pencil');
+ await p.locator('#profile-trigger').click();
+ assert(!(await pencil.isVisible()),'photo editing is only for a signed-in account');
+ await p.evaluate(()=>switchScope({id:'test-profile',email:'jhon@example.test',user_metadata:{display_name:'Perfil de prueba'}}));
+ assert(await pencil.isVisible());
+ assert.equal(await p.locator('#profile-avatar-input,#profile-remove-avatar').count(),0);
+ assert(!(await p.locator('#profile-photo-library').isVisible()));
+ assert.equal(await p.locator('#profile-photo-file').getAttribute('capture'),null);
+ assert.equal(await p.locator('#profile-photo-camera').getAttribute('capture'),'user');
+ await pencil.click();
+ assert.equal(await pencil.getAttribute('aria-expanded'),'true');
+ assert(!(await p.locator('#profile-photo-remove').isVisible()));
+ assert(await p.locator('#profile-photo-take').isVisible());
+ const size=await pencil.boundingBox();assert(size.width>=44&&size.height>=44);
+ const available=await p.locator('.profile-popover').boundingBox();assert(available.x>=0&&available.x+available.width<=width+1);
+ await p.locator('#profile-photo-library').press('Escape');
+ assert.equal(await pencil.getAttribute('aria-expanded'),'false');
+ assert(await pencil.evaluate(el=>el===document.activeElement));
+ const photo=path.join(root,'icon-192.png');
+ for(const [button,input] of [['#profile-photo-library','profile-photo-file'],['#profile-photo-take','profile-photo-camera']]){
+   await pencil.click();
+   const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.locator(button).click()]);
+   assert.equal(await picker.element().getAttribute('id'),input);
+   await picker.setFiles(photo);
+   await p.waitForFunction(()=>!!document.querySelector('#profile-avatar-preview').getAttribute('src'));
+   assert.match(await p.locator('#cloud-auth-msg').textContent(),/guardada/);
+   assert.equal(await p.evaluate(()=>parseCache(cacheKey).data.profile.avatar===S.profile.avatar),true);
+   assert.equal(await pencil.getAttribute('aria-expanded'),'false');
+   await pencil.click();
+   assert(await p.locator('#profile-photo-remove').isVisible());
+   if(width===390&&process.env.MOTO_PREVIEW_DIR&&input==='profile-photo-camera'){
+    await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'Foto-perfil-v83.png'),style:'#msg {visibility:hidden}'});
+   }
+   if(width===390&&input==='profile-photo-file'){
+     await p.evaluate(()=>{window.__orig=save;save=()=>false;});
+     await p.locator('#profile-photo-remove').click();
+     assert.match(await p.locator('#cloud-auth-msg').textContent(),/Se conservó/);
+     assert(await p.locator('#profile-avatar-preview').isVisible());
+     await p.evaluate(()=>{save=window.__orig;});
+   }
+   await p.locator('#profile-photo-remove').click();
+   assert(!(await p.locator('#profile-avatar-preview').isVisible()));
+   assert(await p.locator('#profile-avatar-fallback').isVisible());
+   assert.equal(await p.locator('#profile-avatar-badge').getAttribute('src'),null);
+   assert.equal(await p.evaluate(()=>Boolean(parseCache(cacheKey).data.profile.avatar)),false);
+ }
+ await pencil.click();
+ await p.evaluate(()=>switchScope(null));
+ assert(!(await pencil.isVisible()));
+ assert.equal(await pencil.getAttribute('aria-expanded'),'false');
  assert.deepEqual(errors,[]);
- console.log(width,'OK: journey/commission, expenses, navigation'+(width===390?', payments/maintenance and separate HTML exports':''));
+ console.log(width,'OK: journey/commission, expenses, navigation and profile photo'+(width===390?', payments/maintenance and separate HTML exports':''));
  await p.close();
  }
 }finally{await browser.close();server.close()}

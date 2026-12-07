@@ -66,10 +66,11 @@ function renderProfileMenu() {
   const nameInput = $("profile-display-name");
   if (document.activeElement !== nameInput) nameInput.value = cloudUser?.user_metadata?.display_name || "";
   const avatar = cloudUser ? (S?.profile?.avatar || "") : "";
-  const badge = $("profile-avatar-badge"), preview = $("profile-avatar-preview"), fallback = $("profile-avatar-fallback");
+  const badge = $("profile-avatar-badge"), preview = $("profile-avatar-preview");
   const avatarFrame = preview.parentElement;
   if (avatar) { badge.src = avatar; badge.hidden = false; preview.src = avatar; avatarFrame.classList.add("has-avatar"); }
   else { badge.removeAttribute("src"); badge.hidden = true; preview.removeAttribute("src"); avatarFrame.classList.remove("has-avatar"); }
+  $("profile-photo-remove").hidden = !avatar;
   $("profile-trigger").title = cloudUser ? "Mi perfil · " + name : "Iniciar sesión";
   $("profile-trigger").setAttribute("aria-label", cloudUser ? "Abrir perfil de " + name : "Iniciar sesión para abrir el perfil");
 }
@@ -262,17 +263,72 @@ async function resizeProfileAvatar(file) {
   if(result.length>120000) throw Error("La foto quedó muy pesada. Prueba con otra imagen.");
   return result;
 }
-$("profile-avatar-input").onchange = async event => {
-  const file=event.target.files?.[0], generation=activeGeneration; if(!file || !cloudUser) return;
-  authStatus("Guardando foto…");
-  try { const avatar=await resizeProfileAvatar(file); if(generation!==activeGeneration || !cloudUser) return; if(!S.profile)S.profile={}; const previous=S.profile.avatar; S.profile.avatar=avatar; if(!save()){S.profile.avatar=previous; throw Error("No se pudo guardar la foto en este navegador.");} renderProfileMenu(); authStatus("Foto de perfil guardada en este dispositivo."); }
-  catch(e) { authStatus(e.message); }
-  finally { event.target.value=""; }
-};
-$("profile-remove-avatar").onclick = () => {
-  if(!cloudUser || !S.profile) return;
-  const previous=S.profile.avatar; delete S.profile.avatar;
-  if(!save()){S.profile.avatar=previous; authStatus("No se pudo guardar el cambio en este navegador."); return;} renderProfileMenu(); authStatus("Foto de perfil eliminada.");
+// Separate pickers let mobile users select an existing image or open the front camera.
+const photoPencil=$("profile-photo-pencil"), photoActions=$("profile-photo-actions");
+const photoInputs=[$("profile-photo-file"),$("profile-photo-camera")];
+let photoBusy=false;
+function showPhotoActions(open,restoreFocus=false) {
+  const visible=Boolean(open&&cloudUser&&$("profile-menu").open);
+  photoActions.hidden=!visible;
+  photoPencil.setAttribute("aria-expanded",String(visible));
+  if(restoreFocus&&cloudUser&&$("profile-menu").open)photoPencil.focus();
+}
+function setPhotoBusy(value){
+  photoBusy=value;
+  for(const id of ["profile-photo-library","profile-photo-take","profile-photo-remove"])$(id).disabled=value;
+}
+photoPencil.onclick=()=>showPhotoActions(photoActions.hidden);
+$("profile-photo-library").onclick=()=>photoInputs[0].click();
+$("profile-photo-take").onclick=()=>photoInputs[1].click();
+$("profile-menu").addEventListener("toggle",()=>{
+  if(!$("profile-menu").open)showPhotoActions(false);
+});
+$("profile-menu").addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!photoActions.hidden){
+    event.preventDefault();event.stopPropagation();showPhotoActions(false,true);
+  }
+});
+window.addEventListener("cuentasmoto:scopechange",()=>{
+  showPhotoActions(false);
+  for(const input of photoInputs)input.value="";
+  setPhotoBusy(false);
+});
+function saveProfilePhoto(avatar){
+  const before=structuredClone(S);
+  if(!S.profile)S.profile={};
+  if(avatar) S.profile.avatar=avatar;
+  else delete S.profile.avatar;
+  if(!commitEdit(before))throw Error("No se pudo guardar el cambio. Se conservó tu foto anterior.");
+  renderProfileMenu();
+}
+async function pickProfilePhoto(event){
+  const input=event.currentTarget, file=input.files?.[0];
+  input.value=""; // A user can choose the same file again after cancelling or removing it.
+  if(!file||!cloudUser||photoBusy)return;
+  const generation=activeGeneration, owner=cloudUser.id;
+  const stillOwner=()=>generation===activeGeneration&&cloudUser?.id===owner;
+  setPhotoBusy(true);
+  authStatus("Preparando foto…");
+  try{
+    const avatar=await resizeProfileAvatar(file);
+    if(!stillOwner())return;
+    saveProfilePhoto(avatar);
+    showPhotoActions(false,true);
+    authStatus("Foto de perfil guardada en este dispositivo.");
+  } catch(error) {
+    if(stillOwner())authStatus(error.message);
+  } finally {
+    if(stillOwner())setPhotoBusy(false);
+  }
+}
+for(const input of photoInputs)input.addEventListener("change",pickProfilePhoto);
+$("profile-photo-remove").onclick=()=>{
+  if(!cloudUser||!S?.profile?.avatar||photoBusy)return;
+  try {
+    saveProfilePhoto("");
+    showPhotoActions(false,true);
+    authStatus("Foto de perfil eliminada.");
+  } catch(error) { authStatus(error.message); }
 };
 $("profile-password-form").onsubmit = async event => {
   event.preventDefault();

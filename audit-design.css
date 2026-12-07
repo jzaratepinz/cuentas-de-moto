@@ -276,3 +276,26 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
 [data-icon="copy"] { --pictogram:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggOGgxMnYxMkg4ek0xNiA4VjRINHYxMmg0Ii8+PC9zdmc+); }
 [data-icon="key"] { --pictogram:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEwIDE0YTUgNSAwIDEgMSA0LTVsNyA3LTMgMy0yLTItMiAyLTMtM3ogTTggOWguMDEiLz48L3N2Zz4=); }
 [data-icon="bell"] { --pictogram:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgMTdoMTZsLTMtNHYtM2E1IDUgMCAwIDAtMTAgMHYzeiBNMTAgMjFoNCIvPjwvc3ZnPg==); }
+
+/* v83: un lápiz en el avatar. Galería, cámara y quitar quedan dentro del mismo menú. */
+.profile-avatar-wrap { position:relative; flex:0 0 72px; padding:0 12px 6px 0; width:72px; }
+.moto-audit-ui .profile-avatar-wrap .profile-avatar-frame { width:60px; height:60px; background:var(--bg); }
+.moto-audit-ui .profile-avatar-wrap .profile-avatar-frame > :is(.avatar-preview,.profile-placeholder) {
+  width:60px !important; height:60px !important; max-width:60px !important; max-height:60px !important;
+}
+.moto-audit-ui .profile-avatar-wrap .profile-placeholder { padding:14px; border:1px solid var(--line); }
+.moto-audit-ui .profile-popover #profile-photo-pencil {
+  position:absolute; display:grid; place-items:center; right:0; bottom:0;
+  width:44px; height:44px; min-height:44px; margin:0; padding:0;
+  border:2px solid var(--card); border-radius:50%; color:var(--acc); background:var(--bg);
+}
+.moto-audit-ui .profile-popover #profile-photo-pencil[aria-expanded="true"] { border-color:var(--acc); }
+.moto-audit-ui .profile-popover #profile-photo-pencil::before { margin:0; }
+.profile-photo-actions { display:grid; gap:6px; margin:0 0 10px; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+.moto-audit-ui .profile-popover .profile-photo-actions button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0; text-align:left; text-transform:none; }
+@media(max-width:600px) {
+  .moto-audit-ui .mast { position:relative; }
+  .moto-audit-ui .mast .profile-menu { position:static; }
+  .moto-audit-ui .mast .profile-popover { right:0; width:min(360px,100%); }
+}
+.moto-audit-ui .profile-popover .profile-photo-actions button::before { margin:0; }
