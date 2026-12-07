@@ -55,3 +55,11 @@ Los tests usan registros ficticios y bloquean el tráfico ajeno al servidor de p
 - **Gastos e ingresos:** el recibo se abre dentro de la app, los filtros admiten montos con miles y el guardado valida turnos traslapados o incompletos. Los saldos de apertura de copias antiguas se normalizan a números.
 
 La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prueba sin conexión a Supabase.
+
+### v84: arranque sin red y consistencia de Caja
+
+- El precaché calcula las URL de recursos a partir de `RELEASE` en `sw.js`. Cuando se incrementa la versión, `index.html` debe apuntar a esa misma versión. `tests/offline.cjs` comprueba ambos y prueba recargar sin red conservando registros ficticios. Para simular la actualización: `MOTO_PREVIOUS_DIR=/ruta/a/v83 node tests/offline.cjs`.
+- Al editar un pago programado, las reglas anteriores se guardan por intervalo mensual en `S.b.payRuleHistory`. Fecha real del egreso y periodo de la obligación siguen separados. Los cambios programados aplican desde el mes actual; no recalculan obligaciones anteriores.
+- Si no se puede estimar una comisión, el neto proyectado queda sin cifra. Ajustes, fichas, saldos, categorías y borrados comprueban el guardado antes de confirmar.
+- Los turnos empiezan en la fecha de la jornada; fin menor a inicio significa el día siguiente. El historial conserva las horas totales, no los tramos.
+- Los archivos y pruebas no necesitan datos de producción. La verificación de una cuenta de nube al abrir una sesión sigue requiriendo conexión.

@@ -71,9 +71,10 @@ function renderGC() {
 $("gca").onclick = function() {
   const name = $("gcn").value.trim();
   if (!name || S.gc.includes(name)) return msg("Escribe un nombre de categoría nuevo");
+  const before=structuredClone(S);
   S.gc.push(name);
+  if(!commitEdit(before))return;
   $("gcn").value = "";
-  save();
   renderGC();
   renderHist();
   msg("Categoría agregada");
@@ -85,6 +86,7 @@ $("gcl").onclick = function(event) {
   const index = Number(button.dataset.index);
   const previous = S.gc[index];
   if (!previous) return;
+  const before=structuredClone(S);
   if (button.dataset.action === "delete") {
     S.gc.splice(index, 1);
   } else {
@@ -97,7 +99,7 @@ $("gcl").onclick = function(event) {
     S.gc[index] = name;
     S.g.forEach(record => { if (record.c === previous) record.c = name; });
   }
-  save();
+  if(!commitEdit(before))return;
   all();
   msg(button.dataset.action === "delete" ? "Categoría quitada. Se conservó el historial." : "Categoría actualizada");
 };
@@ -131,7 +133,7 @@ function openExpense(type, record = null) {
   showTab("gas");
 }
 
-function renderExpenseBreakdown(month, historyType, historyCategory) {
+function renderExpenseBreakdown(month, historyType, historyCategory, currentMatches) {
   const monthStart = month + "-01";
   const monthEnd = iso(new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 0));
   const moto = (S.g || []).filter(record => String(record.f || "").slice(0,7) === month);
@@ -140,7 +142,7 @@ function renderExpenseBreakdown(month, historyType, historyCategory) {
   const total = records => records.reduce((sum, record) => sum + (Number(record.v) || 0), 0);
   const motoTotal = total(moto), personalTotal = total(personal), grandTotal = motoTotal + personalTotal + commission;
   const selectedRecords = historyType === "personal" ? personal : moto;
-  const selectedSubtotal = historyCategory ? total(selectedRecords.filter(record => record.c === historyCategory)) : 0;
+  const selectedSubtotal = total(currentMatches ?? selectedRecords.filter(record => !historyCategory || record.c === historyCategory));
   const categoryDetails = (title, records, amount, type) => {
     if (historyCategory && historyType === type) {records = records.filter(record => record.c === historyCategory);amount=total(records);}
     const totals = Object.create(null);
@@ -148,7 +150,7 @@ function renderExpenseBreakdown(month, historyType, historyCategory) {
     const lines = Object.keys(totals).sort((a,b) => totals[b] - totals[a]).map(category => '<div class="kv"><span>'+esc(category)+'</span><b>'+cop(totals[category])+'</b></div>').join("");
     return lines ? '<details><summary>'+title+' · '+cop(amount)+'</summary>'+lines+'</details>' : "";
   };
-  return '<div class="expense-month-breakdown">'+(historyCategory?'<div class="expense-filter-subtotal">Subtotal filtrado · '+esc(historyCategory)+' <b>'+cop(selectedSubtotal)+'</b></div>':'')+'<div class="expense-month-kpis">'+
+  return '<div class="expense-month-breakdown">'+(historyCategory||currentMatches?'<div class="expense-filter-subtotal">Total de los resultados'+(historyCategory?" · "+esc(historyCategory):"")+' <b>'+cop(selectedSubtotal)+'</b></div>':'')+'<div class="expense-month-kpis">'+
     '<div class="expense-month-kpi metric-card"><span>Moto</span><b>'+cop(motoTotal)+'</b></div>'+
     '<div class="expense-month-kpi metric-card"><span>Personal</span><b>'+cop(personalTotal)+'</b></div>'+
     '<div class="expense-month-kpi metric-card"><span>Comisiones</span><b>'+cop(commission)+'</b></div>'+
@@ -167,9 +169,9 @@ function renderHist() {
   const categories = [...new Set([...expenseCategories(type), ...monthly.map(record => record.c)])].filter(Boolean);
   $("gfc").innerHTML = '<option value="">Todas las categorías</option>' + categories.map(expenseOption).join("");
   if (categories.includes(category)) $("gfc").value = category;
-  $("expense-breakdown").innerHTML = renderExpenseBreakdown(month,type,$("gfc").value);
   const filtered = monthly.filter(record => (!$("gfc").value || record.c === $("gfc").value) && (!query || [record.c,record.d,record.n,record.v].some(value => String(value ?? "").toLocaleLowerCase("es-CO").includes(query)) || (amountQuery && String(record.v).includes(amountQuery))))
     .sort((a,b) => b.f.localeCompare(a.f) || b.id - a.id);
+  $("expense-breakdown").innerHTML=renderExpenseBreakdown(month,type,$("gfc").value,(query||$("gfc").value)?filtered:undefined);
   const today = iso(new Date());
   const week = currentWeek();
   const sum = list => list.reduce((total, record) => total + record.v, 0);
@@ -209,7 +211,7 @@ $("addG").onclick = async function() {
   const payment=previous&&draft.type==="personal"?paymentLink(previous):null;
   const paymentMonth=previous&&draft.type==="personal"?(previous.paymentMonth||payment?.month):"";
   if(paymentMonth&&(type!=="personal"||category!==previous.c))return msg("El gasto pertenece a una obligación. Conserva su categoría y tipo, o devuelve el pago a pendientes.");
-  if((previous?.m||previous?.t)&&type!=="moto")return msg("Este gasto vinculado debe permanecer como gasto de moto.");
+  if((previous?.m||previous?.t)&&(type!=="moto"||category!==previous.c))return msg("Este gasto está vinculado a un registro de la moto y debe conservar su tipo y categoría.");
   const photo=$("expense-receipt").files?.[0];
   const button=$("addG"),oldText=button.textContent;
   savingExpense=true;button.disabled=true;button.textContent=photo?"Preparando recibo…":"Guardando…";
@@ -269,8 +271,8 @@ $("hist").onclick = function(event) {
     if(!commitEdit(before))return;
     if(editingExpense?.id===record.id&&editingExpense.type===type)clearExpenseForm();
     all();
-    msg("Gasto borrado");
-  });
+    msg(link?"Gasto y registro vinculado borrados":"Gasto borrado");
+  },record.m||record.t?"¿Borrar también el registro de la moto?":"¿Borrar gasto?");
 };
 
 $("personal-expense").onclick = () => openExpense("personal");

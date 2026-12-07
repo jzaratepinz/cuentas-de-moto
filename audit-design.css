@@ -299,3 +299,14 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
   .moto-audit-ui .mast .profile-popover { right:0; width:min(360px,100%); }
 }
 .moto-audit-ui .profile-popover .profile-photo-actions button::before { margin:0; }
+
+/* v84: maintain Caja's color scheme, increase field-boundary contrast and reuse semantic icons. */
+.moto-audit-ui :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { border-color:#66707e; }
+.moto-audit-ui :is(input,textarea,select):focus-visible { outline:2px solid var(--acc);outline-offset:2px; }
+.moto-audit-ui :is(h2,label,b)[data-icon]::before { color:var(--acc); }
+.moto-audit-ui b[data-icon]::before { margin-inline-end:.4em; }
+.moto-audit-ui .field-glyph { display:inline-flex;color:var(--acc); }
+@media(max-width:600px){
+ .moto-audit-ui :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { font-size:16px; }
+ .moto-audit-ui :is(.journey-date input, .journey-metrics input, .shift-row input){min-height:44px}
+}

@@ -92,8 +92,9 @@ $("wallet-list").onclick = event => {
     walletAmount.focus();
     walletAmount.select();
   } else if (confirm("¿Eliminar el saldo de " + account.name + " del cuadre?")) {
+    const before=structuredClone(S);
     S.wallets.splice(index, 1);
-    save(); renderIni(); selectWallet();
+    if(!commitEdit(before))return;renderIni();selectWallet();msg("Saldo eliminado");
   }
 };
 
@@ -118,8 +119,9 @@ $("opening-form").onsubmit = event => {
   if(!commitEdit(before))return; all(); refreshOpening(); msg("Saldo inicial confirmado");
 };
 $("opening-auto").onclick = () => {
+  const before=structuredClone(S);
   delete S.openingBalances[$("opening-month").value];
-  save(); all(); refreshOpening(); msg("Saldo inicial recalculado");
+  if(!commitEdit(before))return;all(); refreshOpening(); msg("Saldo inicial recalculado");
 };
 
 window.addEventListener("cuentasmoto:scopechange",()=>{

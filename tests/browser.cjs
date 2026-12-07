@@ -89,7 +89,7 @@ try{
     const incomplete=$('msg').textContent;
     row.querySelector('.shift-end').value='02:00';
     $('add-shift').click();
-    rows[1].querySelector('.shift-start').value='01:00';rows[1].querySelector('.shift-end').value='06:00';
+    rows[1].querySelector('.shift-start').value='23:00';rows[1].querySelector('.shift-end').value='06:00';
     $('addD').click();const overlap=$('msg').textContent;
     rows[1].querySelector('.shift-start').value='04:00';
     $('addD').click();
@@ -134,6 +134,49 @@ try{
    assert.equal(priority.breakeven,100);
    assert.equal(priority.balance,1000);
    assert(priority.hidden&&priority.shown);
+   const v84=await p.evaluate(()=>{
+     const backup=structuredClone(S), realSave=save;
+     const d=iso(new Date()), m=d.slice(0,7), prev=addCivilMonths(m+'-01',-1).slice(0,7);
+     S.b.cat={Arriendo:500000};S.b.payDays={Arriendo:5};S.b.payStarts={Arriendo:prev};S.b.payRuleHistory=[];
+     buildBud();$('ba_0').value='$550.000';$('pday_0').value='20';$('saveB').click();
+     const oldRule=[plannedPaymentDate('Arriendo',prev),paymentState('Arriendo',prev).remaining];
+     const currentRule=[plannedPaymentDate('Arriendo',m),paymentState('Arriendo',m).remaining];
+     const editedRules=structuredClone(S.b.payRuleHistory);
+     save=()=>false;$('ba_0').value='$699.000';$('saveB').click();
+     const failedBudget=[S.b.cat.Arriendo,$('ba_0').value,$('msg').textContent];
+     $('mp').value='PRUEBA-123';$('mfs').click();
+     const failedVehicle=[S.mo.placa||'',$('mp').value,$('msg').textContent];
+     save=realSave;
+     renderSet();renderCom();$('sd').value='99';$('saveS').click();const days=$('msg').textContent;
+     $('sd').value='22';$('cm_Uber').value='pct';$('cp_Uber').value='150';$('saveS').click();const percent=$('msg').textContent;
+     S.s.cm=Object.fromEntries(APPS.map(n=>[n,'fix']));S.s.cf=Object.fromEntries(APPS.map(n=>[n,20000]));
+     S.b.goal={};const unknown=dailyGoalProjection(m,{apps:{},com:0});
+     S.b.goal={app:'Uber'};const fixed=dailyGoalProjection(m,{apps:{},com:0});
+     const fuel=S.gc.find(c=>/gasolina/i.test(c));S.g=[{id:10,f:d,v:10000,c:fuel,d:'especial'},{id:11,f:d,v:20000,c:fuel,d:'otra compra'}];
+     $('gft').value='moto';$('expense-search').value='especial';renderHist();
+     $('gfc').value=fuel;renderHist();const filter=$('expense-breakdown').querySelector('.expense-filter-subtotal').textContent;
+     const dup={...S,g:[S.g[0],S.g[0]]};let duplicateError='';
+     try{validateMotoBackup(JSON.stringify(dup));}catch(e){duplicateError=e.message}
+     const legacy=validateMotoBackup(JSON.stringify({...S,g:[{f:d,v:800,c:fuel}]}));
+     const idx=S.m.length;
+     S.m.push({id:998,f:'2026-10-01',c:'Caso control',km:1000,v:50000,int:1000},{id:999,f:'2026-08-01',c:'Caso control',km:1000,v:50000,int:1000});
+     const chronological=nextM().find(x=>x.c==='Caso control').last;
+     S=backup;save();all();$('expense-search').value='';renderHist();
+     return {m,prev,oldRule,currentRule,editedRules,failedBudget,failedVehicle,days,percent,unknown:[unknown.commissionKnown,unknown.netMin],fixed:[fixed.commissionMin,fixed.commissionMax],filter,duplicateError,legacyId:legacy.g[0].id,chronological};
+   });
+   assert.deepEqual(v84.oldRule,[v84.prev+'-05',500000]);
+   assert.deepEqual(v84.currentRule,[v84.m+'-20',550000]);
+   assert.equal(v84.editedRules.length,1);
+   assert.deepEqual(v84.failedBudget.slice(0,2),[550000,'$699.000']);
+   assert.match(v84.failedBudget[2],/No se guardó/);
+   assert.equal(v84.failedVehicle[0],'');
+   assert.equal(v84.failedVehicle[1],'PRUEBA-123');
+   assert.match(v84.failedVehicle[2],/No se guardó/);
+   assert.match(v84.days,/1 y 31/);assert.match(v84.percent,/0 y 100/);
+   assert.deepEqual(v84.unknown,[false,null]);assert.deepEqual(v84.fixed,[20000,20000]);
+   assert.match(v84.filter,/10\.000/);assert.match(v84.duplicateError,/duplicado/);
+   assert(v84.legacyId>0);assert.equal(v84.chronological,'2026-10-01');
+
    const checks=await p.evaluate(()=>{
     const t=iso(new Date()),month=t.slice(0,7),name="Prueba pago";
     const last=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
