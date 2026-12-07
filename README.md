@@ -46,3 +46,12 @@ La pantalla **Ajustes (⚙️, arriba a la derecha) → Sincronizar mis datos** 
 
 Los tests usan registros ficticios y bloquean el tráfico ajeno al servidor de prueba. Ejecutar con Node y Playwright:
 \`CHROMIUM_PATH=/ruta/a/chromium node tests/browser.cjs\`. El esquema de Supabase y los registros reales no se modifican.
+
+### Caja v82: iconos y correcciones de la auditoría
+- **Iconos:** atributo semántico `data-icon` en controles y una sola biblioteca de pictogramas en `audit-design.css`. El texto sigue siendo el nombre accesible; los botones que solo muestran un icono conservan `aria-label`.
+- **Pagos:** `paymentMonth` indica a cuál obligación se aplica el gasto; `f` sigue siendo la fecha real para caja y movimientos. Las marcas anteriores se leen por `expenseId` sin migrar registros al abrir la app. Una marca vinculada a un gasto eliminado deja de cubrir su obligación.
+- **Meta diaria:** el selector de plataforma usa su comisión fija o porcentual. El modo automático se muestra como estimación; no modifica las comisiones históricas de las jornadas.
+- **Mantenimiento:** los enteros y la fecha se validan antes de guardar. El servicio y su gasto relacionado se confirman solo si se guardan juntos. Cambiar de moto limpia los borradores de mantenimiento, cotizaciones y obligaciones sin borrar datos guardados.
+- **Gastos e ingresos:** el recibo se abre dentro de la app, los filtros admiten montos con miles y el guardado valida turnos traslapados o incompletos. Los saldos de apertura de copias antiguas se normalizan a números.
+
+La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prueba sin conexión a Supabase.

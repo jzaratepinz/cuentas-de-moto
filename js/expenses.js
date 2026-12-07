@@ -142,7 +142,7 @@ function renderExpenseBreakdown(month, historyType, historyCategory) {
   const selectedRecords = historyType === "personal" ? personal : moto;
   const selectedSubtotal = historyCategory ? total(selectedRecords.filter(record => record.c === historyCategory)) : 0;
   const categoryDetails = (title, records, amount, type) => {
-    if (historyCategory && historyType === type) records = records.filter(record => record.c === historyCategory);
+    if (historyCategory && historyType === type) {records = records.filter(record => record.c === historyCategory);amount=total(records);}
     const totals = Object.create(null);
     records.forEach(record => { const category = record.c || "Sin categoría"; totals[category] = (totals[category] || 0) + (Number(record.v) || 0); });
     const lines = Object.keys(totals).sort((a,b) => totals[b] - totals[a]).map(category => '<div class="kv"><span>'+esc(category)+'</span><b>'+cop(totals[category])+'</b></div>').join("");
@@ -163,11 +163,12 @@ function renderHist() {
   const monthly = records.filter(record => record.f.slice(0,7) === month);
   const category = $("gfc").value;
   const query = $("expense-search").value.trim().toLocaleLowerCase("es-CO");
+  const amountQuery=/^[\d.$\s]+$/.test(query)?query.replace(/\D/g,""):"";
   const categories = [...new Set([...expenseCategories(type), ...monthly.map(record => record.c)])].filter(Boolean);
   $("gfc").innerHTML = '<option value="">Todas las categorías</option>' + categories.map(expenseOption).join("");
   if (categories.includes(category)) $("gfc").value = category;
   $("expense-breakdown").innerHTML = renderExpenseBreakdown(month,type,$("gfc").value);
-  const filtered = monthly.filter(record => (!$("gfc").value || record.c === $("gfc").value) && (!query || [record.c,record.d,record.n,record.v].some(value => String(value ?? "").toLocaleLowerCase("es-CO").includes(query))))
+  const filtered = monthly.filter(record => (!$("gfc").value || record.c === $("gfc").value) && (!query || [record.c,record.d,record.n,record.v].some(value => String(value ?? "").toLocaleLowerCase("es-CO").includes(query)) || (amountQuery && String(record.v).includes(amountQuery))))
     .sort((a,b) => b.f.localeCompare(a.f) || b.id - a.id);
   const today = iso(new Date());
   const week = currentWeek();
@@ -177,10 +178,10 @@ function renderHist() {
     row("Semana " + week.number, cop(sum(records.filter(record => record.f >= week.start && record.f <= week.end)))) +
     row("Total del filtro", cop(sum(filtered)));
   $("hist").innerHTML = filtered.length ? filtered.map(record => {
-    const detail = [dmy(record.f), esc(record.d || record.n || ""), record.receipt?'<a href="'+record.receipt+'" target="_blank" rel="noopener">Ver recibo</a>':""].filter(Boolean).join(" · ");
+    const detail = [dmy(record.f), esc(record.d || record.n || ""), validReceipt(record.receipt)?'<button type="button" class="x receipt-link" data-a="r" data-id="'+Number(record.id)+'" data-icon="camera">Ver recibo</button>':""].filter(Boolean).join(" · ");
     return '<div class="item"><div><div>' + esc(record.c || "Sin categoría") + ' · ' + cop(record.v) +
-      '</div><div class="mute">' + detail + '</div></div><span class="expense-actions"><button type="button" class="x" data-a="e" data-id="' + record.id +
-      '">Editar</button><button type="button" class="x" data-a="d" data-id="' + record.id + '">Borrar</button></span></div>';
+      '</div><div class="mute">' + detail + '</div></div><span class="expense-actions"><button type="button" class="x" data-icon="edit" data-a="e" data-id="' + record.id +
+      '">Editar</button><button type="button" class="x" data-icon="trash" data-a="d" data-id="' + record.id + '">Borrar</button></span></div>';
   }).join("") : '<p class="mute">Sin gastos para este filtro.</p>';
 }
 
@@ -205,6 +206,9 @@ $("addG").onclick = async function() {
   const draft=editingExpense, id=draft?.id??uid(), owner=S;
   const previous=draft&&expenseRecords(draft.type).find(record=>record.id===id);
   if(draft&&!previous)return msg("El gasto ya no está disponible. Cancela la edición.");
+  const payment=previous&&draft.type==="personal"?paymentLink(previous):null;
+  const paymentMonth=previous&&draft.type==="personal"?(previous.paymentMonth||payment?.month):"";
+  if(paymentMonth&&(type!=="personal"||category!==previous.c))return msg("El gasto pertenece a una obligación. Conserva su categoría y tipo, o devuelve el pago a pendientes.");
   if((previous?.m||previous?.t)&&type!=="moto")return msg("Este gasto vinculado debe permanecer como gasto de moto.");
   const photo=$("expense-receipt").files?.[0];
   const button=$("addG"),oldText=button.textContent;
@@ -220,7 +224,7 @@ $("addG").onclick = async function() {
     if(previous&&(previous.m||previous.t)&&!link)return msg("No fue posible identificar la moto vinculada. No se cambió el gasto.");
     const before=structuredClone(S),record={id,f:day,c:category,v:value};
     if(receipt)record.receipt=receipt;
-    if(type==="personal"){record.n=note}
+    if(type==="personal"){record.n=note;if(paymentMonth)record.paymentMonth=paymentMonth;if(payment){payment.amount=value;payment.paidAt=day}}
     else{
       record.d=note;
       if(previous?.km!=null)record.km=previous.km;
@@ -247,6 +251,11 @@ $("hist").onclick = function(event) {
   const collection = expenseRecords(type);
   const record = collection.find(item => item.id === Number(button.dataset.id));
   if (!record) return;
+  if (button.dataset.a === "r" && validReceipt(record.receipt)) {
+    $("receipt-preview").src=record.receipt;
+    $("receipt-viewer").showModal();
+    return;
+  }
   if (button.dataset.a === "e") return openExpense(type, record);
   cdel(button, () => {
     if(savingExpense)return msg("Espera a que termine el guardado.");
@@ -290,3 +299,5 @@ $("gc").addEventListener("change", updateCategoryBalance);
 $("gf").addEventListener("input", updateCategoryBalance);
 $("gf").addEventListener("change", updateCategoryBalance);
 $("gft").onchange = $("gfm").onchange = $("gfc").onchange = renderHist;$("expense-search").oninput = renderHist;
+
+$("receipt-viewer").addEventListener("close",()=>{$("receipt-preview").removeAttribute("src")});

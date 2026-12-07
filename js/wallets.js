@@ -34,8 +34,8 @@ function renderWallet(available) {
 
   $("wallet-list").innerHTML = accounts.map((a, i) =>
     '<div class="wallet-account"><strong>' + esc(a.name) + '</strong><b>' + cop(a.balance) +
-    '</b><div><button type="button" class="x" data-edit="' + i + '">Editar</button> ' +
-    '<button type="button" class="x" data-remove="' + i + '">Eliminar</button></div></div>').join("");
+    '</b><div><button type="button" class="x" data-icon="edit" data-edit="' + i + '">Editar</button> ' +
+    '<button type="button" class="x" data-icon="trash" data-remove="' + i + '">Eliminar</button></div></div>').join("");
 
   const previous = walletSource.value;
   const names = [...new Set([...accounts.map(a => a.name), "Efectivo", "Nequi", "BBVA", ...APPS]
@@ -121,3 +121,8 @@ $("opening-auto").onclick = () => {
   delete S.openingBalances[$("opening-month").value];
   save(); all(); refreshOpening(); msg("Saldo inicial recalculado");
 };
+
+window.addEventListener("cuentasmoto:scopechange",()=>{
+  walletDraft=false;walletAmount.value="";walletName.value="";
+  $("wallet-editor").open=false;$("opening-editor").open=false;
+});

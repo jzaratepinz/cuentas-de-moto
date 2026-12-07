@@ -44,6 +44,96 @@ try{
  assert.equal(double,1,'double event produced more than one expense');
  assert.match(await p.locator('#hist').textContent(),/NOTA-CONTROL-4511/);
  if(width===390){
+   // The production handlers are exercised with a disposable profile and network blocked.
+   const byIcon=p.locator('#t-mot summary[data-icon=wrench]').first();
+   await p.locator('.mast-action[data-go=mot]').click();
+   assert(await byIcon.isVisible());
+   assert.match(await byIcon.evaluate(node=>getComputedStyle(node,'::before').webkitMaskImage),/data:image/);
+   if(process.env.MOTO_PREVIEW_DIR)await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'01-Mi-moto.png'),style:'#msg {visibility:hidden}'});
+   await byIcon.click();
+   await p.locator('#mkm').fill('-25');await p.locator('#mv').fill('35000');await p.locator('#addM').click();
+   assert.match(await p.locator('#msg').textContent(),/kilometraje entero/);
+   await p.locator('#mkm').fill('2500');await p.locator('#mint').fill('23,5');await p.locator('#addM').click();
+   assert.match(await p.locator('#msg').textContent(),/intervalo entero/);
+   await p.locator('#mint').fill('2500');
+   await p.evaluate(()=>{window.__originalSave=save;save=()=>false;});
+   await p.locator('#addM').click();
+   assert.match(await p.locator('#msg').textContent(),/No se guardó/);
+   assert.equal(await p.locator('#mkm').inputValue(),'2500');
+   assert.equal(await p.evaluate(()=>S.m.length),0);
+   await p.evaluate(()=>{save=window.__originalSave;});
+   if(process.env.MOTO_PREVIEW_DIR){await byIcon.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-16));await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'02-Mantenimiento.png'),style:'#msg {visibility:hidden}'});}
+   await p.locator('#addM').click();
+   assert.equal(await p.evaluate(()=>S.m.length),1);
+   assert.equal(await p.evaluate(()=>S.g.filter(x=>x.m&&x.id===S.m[0].id).length),1);
+   await p.locator('nav [data-t=gas]').click();
+   await p.locator('#expense-search').evaluate(el=>{for(let a=el.parentElement;a;a=a.parentElement)if(a.tagName==='DETAILS')a.open=true;});
+   await p.locator('#expense-search').fill('25.000');
+   assert.match(await p.locator('#hist').textContent(),/NOTA-CONTROL-4511/);
+   await p.locator('#hist [data-a=r]').click();
+   assert(await p.locator('#receipt-viewer').isVisible());
+   assert(await p.locator('#receipt-preview').evaluate(img=>img.complete&&img.naturalWidth>0));
+   await p.locator('#receipt-viewer button').click();
+   assert(!(await p.locator('#receipt-viewer').isVisible()));
+   await p.locator('#expense-search').fill('');
+   await p.locator('nav [data-t=reg]').click();
+   await p.locator('#journey-register-tab').click();
+   await p.locator('#journey-register-tab').press('ArrowRight');
+   assert.equal(await p.locator('#journey-history-tab').getAttribute('aria-selected'),'true');
+   await p.locator('#journey-history-tab').press('Home');
+   await p.locator('.shift-calculator summary').click();
+   const shifts=await p.evaluate(()=>{
+    let rows=$('shift-rows').children, row=rows[0];
+    row.querySelector('.shift-start').value='22:00';row.querySelector('.shift-end').value='';
+    $('addD').click();
+    const incomplete=$('msg').textContent;
+    row.querySelector('.shift-end').value='02:00';
+    $('add-shift').click();
+    rows[1].querySelector('.shift-start').value='01:00';rows[1].querySelector('.shift-end').value='06:00';
+    $('addD').click();const overlap=$('msg').textContent;
+    rows[1].querySelector('.shift-start').value='04:00';
+    $('addD').click();
+    return {incomplete,overlap,h:S.k[$('f').value].h};
+   });
+   assert.match(shifts.incomplete,/Completa inicio y fin/);
+   assert.match(shifts.overlap,/turnos que se cruzan/);assert.equal(shifts.h,6);
+   const priority=await p.evaluate(()=>{
+    const today=iso(new Date()), month=today.slice(0,7), old=addCivilMonths(month+'-01',-1).slice(0,7);
+    const name='Control atrasado';S.b.cat[name]=500000;S.b.payDays[name]=1;S.b.payStarts[name]=old;
+    const control={disabled:false,checked:true,dataset:{paymentName:name,paymentMonth:old}};
+    updatePaymentStatus({target:{closest:()=>control}});
+    updatePaymentStatus({target:{closest:()=>control}});
+    const marker=markedPayment(name,old), expense=S.b.e.find(x=>x.id===marker.expenseId);
+    const after=[paymentState(name,old,today).paid,paymentState(name,month,today).paid,expense.f===today,expense.paymentMonth,S.b.e.filter(x=>x.c===name).length];
+    delete expense.paymentMonth;const legacy=!paymentState(name,month,today).paid&&paymentState(name,old,today).paid;
+    const cash=calc([today,today,1]).personal;
+    $('gft').value='personal';$('gfm').value=month;renderHist();
+    const del=$('hist').querySelector('[data-a=d][data-id="'+expense.id+'"]');del.click();del.click();
+    const deleted=[paymentState(name,old,today).paid,calc([today,today,1]).personal];
+    const before=structuredClone(S);
+    S.b.cat={Arriendo:500000};S.b.goal={app:'Uber'};S.s.dias=20;S.s.galon=15000;S.s.kmgal=100;S.s.mant=100;S.s.cm={Uber:'fix'};S.s.cf={Uber:20000};
+    const fixed=dailyGoalProjection(month,{ing:0,apps:{},com:0});
+    S.s.cf.Uber=50000;
+    const breakeven=dailyGoalProjection(month,{ing:0,apps:{},com:0});
+    const pack=validateMotoBackup(JSON.stringify({...S,openingBalances:{[month]:'1000'}}));
+    const draftDate=iso(new Date(Date.now()+20*864e5));
+    S.doc.SOAT=draftDate;storeActiveVehicle();
+    $('obv').value=draftDate;$('obb').value='$777';
+    $('ob-remind').value='7';$('ob-remind').onchange();
+    const hidden=!$('ialert').textContent.includes('SOAT')&&$('obb').value==='$777';
+    $('ob-remind').value='30';$('ob-remind').onchange();
+    const shown=$('ialert').textContent.includes('SOAT');
+    S=before;save();all();
+    return {old,after,legacy,cash,deleted,commission:[fixed.commissionMin,fixed.commissionMax,fixed.netMin,fixed.netMax],breakeven:breakeven.requiredKm,balance:pack.openingBalances[month],hidden,shown};
+   });
+   assert.deepEqual(priority.after,[true,false,true,priority.old,1]);
+   assert.equal(priority.legacy,true);
+   assert.equal(priority.cash,500000);
+   assert.deepEqual(priority.deleted,[false,0]);
+   assert.deepEqual(priority.commission,[20000,20000,21000,113000]);
+   assert.equal(priority.breakeven,100);
+   assert.equal(priority.balance,1000);
+   assert(priority.hidden&&priority.shown);
    const checks=await p.evaluate(()=>{
     const t=iso(new Date()),month=t.slice(0,7),name="Prueba pago";
     const last=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
@@ -67,9 +157,14 @@ try{
    assert.equal(pack.out.length,2,pack.status);
    assert(!pack.out[0].includes('NOTA-CONTROL-4511'),'empty export leaked a synthetic record');
    assert(pack.out[1].includes('NOTA-CONTROL-4511'),'full export lost synthetic record');
+   if(process.env.MOTO_PREVIEW_DIR)fs.writeFileSync(path.join(process.env.MOTO_PREVIEW_DIR,'Cuentas-de-moto-v82-vista-previa.html'),pack.out[0]);
  }
  await p.locator('nav [data-t=res]').click();
  assert(await p.locator('#kv').isVisible());
+ for(const tab of ['ini','reg','gas','res','mot','bud','set']){
+  await p.evaluate(tab=>showTab(tab),tab);
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab+' overflow at '+width);
+ }
  assert.deepEqual(errors,[]);
  console.log(width,'OK: journey/commission, expenses, navigation'+(width===390?', payments/maintenance and separate HTML exports':''));
  await p.close();

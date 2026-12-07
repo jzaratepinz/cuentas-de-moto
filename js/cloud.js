@@ -330,6 +330,7 @@ function switchScope(user, initialPortable=false) {
   window.dispatchEvent(new Event("cuentasmoto:scopechange"));
   displayData(cached?.data || (initialPortable ? S : freshData()));
   if(typeof clearExpenseForm==="function")clearExpenseForm();
+  resetVehicleEditors();
   resolveButton.hidden=!cloudUser || !conflict;
   $("export-full").disabled=!(cached || initialPortable);
   setCloudUI();

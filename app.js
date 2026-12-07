@@ -99,9 +99,9 @@ function calc(rr, dates){var r=rr||range(),s=S.s;
   const included = f => f>=r[0] && f<=r[1] && (!dates || dates.has(f));
   var d=S.d.filter(function(x){return included(x.f)});
   var g=S.g.filter(function(x){return included(x.f)});
-  var sn={},o={ing:0,com:0,km:0,h:0,gas:0,apps:{}};
-  d.forEach(function(x){var kk=x.f+x.app,c;if(x.com!=null)c=x.com;else if(s.cm&&s.cm[x.app]=="fix"){c=sn[kk]?0:((s.cf&&s.cf[x.app])||0);sn[kk]=1}else c=x.ing*((s.com&&s.com[x.app])||0)/100;o.ing+=x.ing;o.com+=c;o.km+=x.km;o.h+=x.h;
-    var a=o.apps[x.app]||(o.apps[x.app]={ing:0,com:0,km:0,h:0});a.ing+=x.ing;a.com+=c;a.km+=x.km;a.h+=x.h});
+  var sn={},o={ing:0,com:0,km:0,h:0,gas:0,apps:Object.create(null)};
+  d.forEach(function(x){var kk=x.f+x.app,c;if(x.com!=null)c=Number(x.com)||0;else if(s.cm&&s.cm[x.app]=="fix"){c=sn[kk]?0:((s.cf&&s.cf[x.app])||0);sn[kk]=1}else c=x.ing*((s.com&&s.com[x.app])||0)/100;o.ing+=Number(x.ing)||0;o.com+=c;o.km+=Number(x.km)||0;o.h+=Number(x.h)||0;
+    var a=o.apps[x.app]||(o.apps[x.app]={ing:0,com:0,km:0,h:0});a.ing+=Number(x.ing)||0;a.com+=c;a.km+=Number(x.km)||0;a.h+=Number(x.h)||0});
   Object.keys(S.k||{}).forEach(function(f){if(included(f)){o.km+=S.k[f].km;o.h+=S.k[f].h}});Object.keys(S.x||{}).forEach(function(f){if(included(f))o.ing+=S.x[f].bon+S.x[f].prop+S.x[f].otr});o.comb=s.kmgal>0?o.km/s.kmgal*s.galon:0;
   o.mant=o.km*s.mant;
   var gs=0,ms=0,fs=0;o.cats=Object.create(null);g.forEach(function(x){const group=motoGroup(x.c);if(group==="fuel")gs+=x.v;else if(group==="maintenance")ms+=x.v;else if(group==="fixed")fs+=x.v;else{o.gas+=x.v;o.cats[x.c]=(o.cats[x.c]||0)+x.v}});o.eg=o.comb;o.em=o.mant;o.gs=gs;if(s.gmode=="real")o.comb=gs;if(s.mmode=="real")o.mant=ms;
@@ -115,11 +115,11 @@ function calc(rr, dates){var r=rr||range(),s=S.s;
 function openingBalance(month) {
   const balances = S.openingBalances || {};
   const anchor = Object.keys(balances).filter(key => key <= month).sort().pop();
-  if (anchor === month) return balances[anchor];
+  if (anchor === month) return Number(balances[anchor]) || 0;
   const [year, number] = month.split("-").map(Number);
   const previousEnd = iso(new Date(year, number - 1, 0));
   const movement = calc([anchor ? anchor + "-01" : "0000-01-01", previousEnd, 1]).cashMovement;
-  return (anchor ? balances[anchor] : 0) + movement;
+  return (anchor ? Number(balances[anchor]) || 0 : 0) + movement;
 }
 function row(a,b,c){return'<div class="kv"><span>'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>'}
 function renderSet(){var s=S.s;$("sg").value=moneyField(s.galon);$("sk").value=String(s.kmgal).replace(".",",");$("sm").value=moneyField(s.mant);$("sf").value=moneyField(s.fijos);$("sd").value=s.dias||20;$("smeta").value=moneyField(s.meta||1000);$("sfm").value=s.fmode||"real";$("sgm").value=s.gmode||"calc";$("smm").value=s.mmode||"calc";
@@ -136,11 +136,18 @@ function dailyGoalProjection(month,monthStats){
   var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
   var budgetTotal=Object.values(S.b.cat||{}).reduce(function(sum,value){return sum+Number(value||0)},0),workDays=Math.max(1,Number(S.s.dias)||20),fixedDaily=budgetTotal/workDays;
   var fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0,stats=monthStats||calc([month+"-01",month+"-31",30]);
-  var rates=Object.values(S.s.com||{}).map(Number).filter(Number.isFinite),commissionPct=stats.ing>0?stats.com/stats.ing*100:rates.length?rates.reduce(function(sum,value){return sum+value},0)/rates.length:15;
-  var contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm,requiredKm=contributionPerKm>0?Math.ceil(fixedDaily/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
-  var fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm,targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
-  var commissionMin=targetMin*commissionPct/100,commissionMax=targetMax*commissionPct/100,dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
-  return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:netMin,netMax:netMax};
+  // Una meta por plataforma aplica su comisión exacta sin cambiar comisiones históricas.
+  const app=APPS.includes(goal.app)?goal.app:"", isFixed=app&&S.s.cm?.[app]==="fix";
+  const fixedFee=isFixed?currentCommission(S.s,app,0):0;
+  const rates=APPS.filter(name=>S.s.cm?.[name]!=="fix").map(name=>Number(S.s.com?.[name])||0);
+  const appRevenue=Object.values(stats.apps||{}).reduce((sum,item)=>sum+(Number(item.ing)||0),0);
+  const commissionPct=isFixed?0:app?currentCommission(S.s,app,100):appRevenue>0?stats.com/appRevenue*100:rates.length?rates.reduce((a,b)=>a+b,0)/rates.length:0;
+  const commissionLabel=isFixed?"Comisión fija · "+app:app?"Comisión de "+app:appRevenue>0?"Comisión estimada · histórico del mes":rates.length?"Comisión estimada · promedio porcentual":"Comisión sin estimar";
+  const contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm;
+  const requiredKm=contributionPerKm>0?Math.ceil((fixedDaily+fixedFee)/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
+  const fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm,targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
+  const commissionMin=isFixed?fixedFee:targetMin*commissionPct/100,commissionMax=isFixed?fixedFee:targetMax*commissionPct/100,dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
+  return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,commissionLabel,app,isFixed,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:netMin,netMax:netMax};
 }
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
 var es=b.e.filter(function(x){return x.f.slice(0,7)==m});es.forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
@@ -160,9 +167,10 @@ row("Meta mínima diaria",cop(targetMin))+row("Meta máxima diaria",cop(targetMa
 row("Meta mínima del mes",cop(targetMin*workDays))+row("Meta máxima del mes",cop(targetMax*workDays))+
 row("Gastos fijos del mes (suma de presupuestos)",cop(fixedMonth))+row("Gastos fijos por jornada",cop(fixedDaily))+
 row("Gasolina por jornada",cop(fuelDaily))+row("Mantenimiento por jornada",cop(maintenanceDaily))+
-row("Comisión estimada · "+commissionPct.toLocaleString("es-CO",{maximumFractionDigits:1})+" %",cop(commissionMin)+" – "+cop(commissionMax))+
+row(esc(projection.commissionLabel)+(projection.isFixed?" por jornada":" · "+commissionPct.toLocaleString("es-CO",{maximumFractionDigits:1})+" %"),commissionMin===commissionMax?cop(commissionMin):cop(commissionMin)+" – "+cop(commissionMax))+
+(!projection.app?'<p class="mute">Si trabajas con una tarifa fija, elige esa plataforma en Configurar meta diaria para que se descuente en pesos.</p>':"")+
 row("Disponible neto estimado por jornada",cop(netMin)+" – "+cop(netMax))+'</div>'+
-'<details class="accordion budget-goals"><summary><h3>Configurar meta diaria</h3></summary><div class="budget-goal-fields">'+
+'<details class="accordion budget-goals"><summary data-icon="settings"><h3>Configurar meta diaria</h3></summary><div class="budget-goal-fields">'+
 '<label>Tarifa mínima por km<input data-pesos id="goal-min-km" inputmode="numeric" value="'+moneyInput(goalMinKm)+'"></label>'+
 '<label>Tarifa máxima por km<input data-pesos id="goal-max-km" inputmode="numeric" value="'+moneyInput(goalMaxKm)+'"></label>'+
 '<label>Valor mínimo por hora<input data-pesos id="goal-min-hour" inputmode="numeric" value="'+moneyInput(goalMinHour)+'"></label>'+
@@ -170,12 +178,13 @@ row("Disponible neto estimado por jornada",cop(netMin)+" – "+cop(netMax))+'</d
 '<label>Km por jornada<input id="goal-km-shift" inputmode="decimal" value="'+String(kmShift).replace(".",",")+'"></label>'+
 '<label>Horas por jornada<input id="goal-hours-shift" inputmode="decimal" value="'+String(hoursShift).replace(".",",")+'"></label>'+
 '<label>Días trabajados al mes<input id="goal-work-days" inputmode="numeric" min="1" max="31" value="'+workDays+'"></label>'+
-'<button type="button" id="saveDailyGoal">Guardar metas</button></div></details>'+
+ '<label>Plataforma para calcular la comisión<select id="goal-app"><option value="">Automática (estimación)</option>'+APPS.map(name=>'<option value="'+esc(name)+'"'+(name===projection.app?' selected':'')+'>'+esc(name)+'</option>').join("")+'</select></label>'+
+'<button type="button" id="saveDailyGoal" data-icon="check">Guardar metas</button></div></details>'+
 '<div class="budget-bank-balance"><h3>Saldo del mes</h3>'+row("Saldo inicial",cop(opening))+row("Ingresos de moto menos comisiones y gastos pagados",cop(mo.cashMovement+T))+row("Gastos personales","− "+cop(T))+row("Disponible",cop(rest),rest>=0?"pos":"neg")+'</div>';
 $("saveDailyGoal").onclick=function(){const values={minKm:money($("goal-min-km").value),maxKm:money($("goal-max-km").value),minHour:money($("goal-min-hour").value),maxHour:money($("goal-max-hour").value),kmShift:num($("goal-km-shift").value),hoursShift:num($("goal-hours-shift").value),workDays:money($("goal-work-days").value)};
 if(Object.values(values).some(value=>!Number.isFinite(value)||value<=0)||values.workDays>31){msg("Completa las siete metas con valores válidos mayores que cero");return}
 if(values.maxKm<values.minKm||values.maxHour<values.minHour){msg("Los valores máximos deben ser iguales o mayores que los mínimos");return}
-S.s.dias=values.workDays;delete values.workDays;S.b.goal=values;save();renderBud();renderSet();msg("Metas guardadas y presupuesto recalculado")};
+const before=structuredClone(S);S.s.dias=values.workDays;delete values.workDays;values.app=$("goal-app").value;S.b.goal=values;if(!commitEdit(before))return;renderBud();renderSet();renderIni();msg("Metas guardadas y presupuesto recalculado")};
 $("configure-budget").onclick=function(){const editor=$("personal-categories");editor.open=true;editor.scrollIntoView({behavior:"smooth",block:"start"})};
 var sv='<svg viewBox="0 0 42 42" width="170" height="170" role="img" aria-label="Gastos por categoría"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="6"/>',off=25,lg="";
 ks.forEach(function(k,i){var v=tot[k]||0;if(!v)return;var p=v/T*100;sv+='<circle cx="21" cy="21" r="15.9155" fill="none" stroke="'+COL[i%8]+'" stroke-width="6" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"/>';off-=p;lg+='<div class="kv"><span><i class="dot" style="background:'+COL[i%8]+'"></i>'+esc(k)+'</span><b>'+cop(v)+' · '+Math.round(p)+'%</b></div>'});
@@ -183,11 +192,11 @@ $("bdon").innerHTML=T?'<div style="text-align:center">'+sv+'</svg></div>'+lg:'<p
 var h="";ks.forEach(function(k,i){var bud=Object.hasOwn(b.cat,k)?Number(b.cat[k])||0:0,sp=tot[k]||0;if(!bud&&!sp)return;var ratio=bud?sp/bud:0,p=bud?Math.min(100,Math.round(ratio*100)):0,over=bud>0&&sp>bud,warning=bud>0&&!over&&ratio>=.8,state=over?'is-over':warning?'is-warning':bud?'is-healthy':'is-unbudgeted',status=!bud?'Sin presupuesto':over?'Excedido por '+cop(sp-bud):'Disponible '+cop(Math.max(0,bud-sp));h+='<article class="budget-category-progress metric-card '+state+'"><div class="budget-category-heading"><b>'+esc(k)+'</b><span>'+cop(sp)+(bud?' de '+cop(bud):'')+'</span></div><div class="budget-progress" role="progressbar" aria-label="Avance de '+esc(k)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><div class="budget-progress-fill" style="width:'+p+'%"></div></div><small class="budget-category-status">'+status+'</small></article>'});
 $("bbars").innerHTML=h||'<p class="mute">Define un presupuesto por categoría para ver el avance.</p>';
 var bl=es.slice().sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
-$("bhist").innerHTML=bl.length?bl.slice(0,15).map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
+$("bhist").innerHTML=bl.length?bl.slice(0,15).map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal" data-icon="edit">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
 $("f").onchange=loadDay;fix();buildDay();loadDay();
 $("bm").value=iso(new Date()).slice(0,7);$("bm").onchange=renderBud;
 var BK=[];
-function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){var options='<option value="">Sin programar</option>';for(var day=1;day<=31;day++)options+='<option value="'+day+'"'+(Number(S.b.payDays[k])===day?' selected':'')+'>'+day+' de cada mes</option>';return'<details class="category-editor"><summary>'+esc(k)+'</summary><div class="category-editor-fields"><div class="category-editor-field"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"></div><div class="category-editor-field"><label for="ba_'+i+'">Presupuesto mensual</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"></div><div class="category-editor-field"><label for="pday_'+i+'">Día de pago</label><select id="pday_'+i+'" aria-label="Día de pago de '+esc(k)+'">'+options+'</select></div><button type="button" class="x" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
+function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){var options='<option value="">Sin programar</option>';for(var day=1;day<=31;day++)options+='<option value="'+day+'"'+(Number(S.b.payDays[k])===day?' selected':'')+'>'+day+' de cada mes</option>';return'<details class="category-editor"><summary>'+esc(k)+'</summary><div class="category-editor-fields"><div class="category-editor-field"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"></div><div class="category-editor-field"><label for="ba_'+i+'">Presupuesto mensual</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"></div><div class="category-editor-field"><label for="pday_'+i+'">Día de pago</label><select id="pday_'+i+'" aria-label="Día de pago de '+esc(k)+'">'+options+'</select></div><button type="button" class="x" data-icon="trash" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
 function applyBud(removed, added) {
   const rows = BK.map((previous, index) => ({
     previous,
@@ -216,6 +225,7 @@ function saveBudgetCategories(message) {
   renderBud();
   renderGC();
   renderHist();
+  renderIni();
   msg(message);
 }
 $("saveB").onclick = () => { if (applyBud()) saveBudgetCategories("Cambios guardados"); };
@@ -237,10 +247,10 @@ function rng(p,q){var t=new Date(),e=iso(t),a=new Date(t);if(p=="cus")return[$(q
 function bump(k){if(k>(S.mo.km||0))S.mo.km=k}
 function renderMoto(){renderVehicles();var m=S.mo||{};$("mp").value=m.placa||"";$("ma").value=m.anio||"";$("mbrand").value=m.marca||"";$("mline").value=m.linea||"";$("mcc").value=m.cc||"";$("mreg").value=m.matricula||"";$("mdept").value=m.departamento||"";$("mval").value=moneyField(m.avaluo||"");$("mrate").value=String(m.tarifa||1.5).replace(".",",");$("mc").value=m.color||"";$("mk").value=m.km||"";$("vehicle-data-note").textContent="Datos de placa no se consultan automáticamente: RUNT solicita placa y documento del propietario. Ingresa los datos de tu tarjeta y confirma avalúo y vencimientos en fuentes oficiales.";
 var l=[];S.m.forEach(function(x){l.push({k:"m",id:x.id,f:x.f,a:esc(x.c)+" · "+cop(x.v),b:x.km+" km"+(x.n?" · "+esc(x.n):"")})});l.sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
-$("mhist").innerHTML=l.length?l.slice(0,15).map(function(x){return'<div class="item"><div><div>'+x.a+'</div><div class="mute">'+dmy(x.f)+" · "+x.b+'</div></div><button type="button" class="x" data-k="'+x.k+'" data-id="'+x.id+'" aria-label="Borrar registro">Borrar</button></div>'}).join(""):'<p class="mute">Sin registros de la moto todavía.</p>'}
+$("mhist").innerHTML=l.length?l.slice(0,15).map(function(x){return'<div class="item"><div><div>'+x.a+'</div><div class="mute">'+dmy(x.f)+" · "+x.b+'</div></div><button type="button" class="x" data-k="'+x.k+'" data-id="'+x.id+'" aria-label="Borrar registro" data-icon="trash">Borrar</button></div>'}).join(""):'<p class="mute">Sin registros de la moto todavía.</p>'}
 $("mf").value=iso(new Date());
 $("ichips").onclick=function(e){var b=e.target.closest("button");if(!b)return;IP=b.dataset.p;$("icus").hidden=IP!="cus";[].forEach.call($("ichips").children,function(c){c.className=c==b?"":"sec"});renderIni();renderIni2()};
-$("vehicle-select").onchange=function(){storeActiveVehicle();S.activeVehicleId=$("vehicle-select").value;all();save();msg("Vehículo cambiado")};$("add-vehicle").onclick=function(){if(!confirm("Vas a crear otra moto y cambiar a ella. La actual se conservará; guarda antes cualquier cambio pendiente en la ficha. ¿Continuar?"))return;storeActiveVehicle();var id="moto-"+Date.now();S.mo={};S.doc={};S.p27={};S.ov={};S.ohist=[];S.m=[];S.t=[];S.dp={};S.iv={};S.pc={};S.cx=[];S.activeVehicleId=id;S.vehicles.push(vehicleSnapshot(id));all();save();msg("Nueva moto agregada. Completa su ficha")};$("mfs").onclick=function(){S.mo={...S.mo,placa:$("mp").value.trim(),anio:$("ma").value.trim(),marca:$("mbrand").value.trim(),linea:$("mline").value.trim(),cc:num($("mcc").value),matricula:$("mreg").value,departamento:$("mdept").value,avaluo:money($("mval").value),tarifa:num($("mrate").value),color:$("mc").value.trim(),km:num($("mk").value)};save();all();msg("Ficha guardada y obligaciones recalculadas")};
+$("vehicle-select").onchange=function(){storeActiveVehicle();S.activeVehicleId=$("vehicle-select").value;all();resetVehicleEditors();save();msg("Vehículo cambiado")};$("add-vehicle").onclick=function(){if(!confirm("Vas a crear otra moto y cambiar a ella. La actual se conservará; guarda antes cualquier cambio pendiente en la ficha. ¿Continuar?"))return;storeActiveVehicle();var id="moto-"+Date.now();S.mo={};S.doc={};S.p27={};S.ov={};S.ohist=[];S.m=[];S.t=[];S.dp={};S.iv={};S.pc={};S.cx=[];S.activeVehicleId=id;S.vehicles.push(vehicleSnapshot(id));all();resetVehicleEditors();save();msg("Nueva moto agregada. Completa su ficha")};$("mfs").onclick=function(){S.mo={...S.mo,placa:$("mp").value.trim(),anio:$("ma").value.trim(),marca:$("mbrand").value.trim(),linea:$("mline").value.trim(),cc:num($("mcc").value),matricula:$("mreg").value,departamento:$("mdept").value,avaluo:money($("mval").value),tarifa:num($("mrate").value),color:$("mc").value.trim(),km:num($("mk").value)};save();all();msg("Ficha guardada y obligaciones recalculadas")};
 function reserveLine(label, amount, detail) {
   return '<div class="kv reserve-line"><span>' + label + '</span><b class="reserve-amount">' +
     cop(amount) + '</b>' + (detail ? '<small class="mute">' + detail + '</small>' : "") + '</div>';
@@ -271,7 +281,7 @@ function evo() {
   return '<div class="daily-head mute"><span>Fecha</span><span>Saldo disponible</span></div>' +
     '<ol class="daily-chart ' + scale + '" aria-label="Saldo diario después de gastos personales en COP">' + items + '</ol>';
 }
-function renderIni2(){$("ievo").innerHTML=evo();var o=calc(rng(IP,"i")),k=Object.keys(o.apps),T=0;k.forEach(function(n){T+=o.apps[n].ing-o.apps[n].com});$("iapp").innerHTML=k.length&&T>0?k.sort(function(a,b){return(o.apps[b].ing-o.apps[b].com)-(o.apps[a].ing-o.apps[a].com)}).map(function(n,i){var v=o.apps[n].ing-o.apps[n].com,p=Math.max(0,v/T*100);return'<div style="margin:10px 0"><div class="kv" style="border:0;padding:0"><span>'+n+'</span><span>'+cop(v)+' · '+Math.round(p)+'%</span></div><div class="bar"><div style="width:'+p+'%;background:'+COL[i%8]+'"></div></div></div>'}).join(""):'<p class="mute">Sin ingresos en este periodo.</p>'}
+function renderIni2(){$("ievo").innerHTML=evo();var o=calc(rng(IP,"i")),k=Object.keys(o.apps),T=0;k.forEach(function(n){T+=o.apps[n].ing-o.apps[n].com});$("iapp").innerHTML=k.length&&T>0?k.sort(function(a,b){return(o.apps[b].ing-o.apps[b].com)-(o.apps[a].ing-o.apps[a].com)}).map(function(n,i){var v=o.apps[n].ing-o.apps[n].com,p=Math.max(0,v/T*100);return'<div style="margin:10px 0"><div class="kv" style="border:0;padding:0"><span>'+esc(n)+'</span><span>'+cop(v)+' · '+Math.round(p)+'%</span></div><div class="bar"><div style="width:'+p+'%;background:'+COL[i%8]+'"></div></div></div>'}).join(""):'<p class="mute">Sin ingresos en este periodo.</p>'}
 $("ic1").value=$("ic2").value=$("fc1").value=$("fc2").value=iso(new Date());bindDateRange("i", function(){renderIni();renderIni2()});
 bindDateRange("f", renderRes);
 function bindDateRange(prefix, render) {
@@ -288,7 +298,7 @@ function bindDateRange(prefix, render) {
 }
 var _cf={},_cm={};
 function getCom(){var c={},s=S.s;_cf={};_cm={};APPS.forEach(function(a){var m=$("cm_"+a).value,v=m==="fix"?money($("cp_"+a).value):num($("cp_"+a).value);_cm[a]=m;if(m=="fix"){_cf[a]=v;c[a]=(s.com&&s.com[a])||0}else{c[a]=v;_cf[a]=(s.cf&&s.cf[a])||0}});return c}
-function renderCom(){var s=S.s;$("comis").innerHTML=APPS.map(function(a){var m=(s.cm&&s.cm[a])=="fix";return'<div><label for="cm_'+a+'">'+a+'</label><select id="cm_'+a+'" data-a="'+a+'"><option value="pct"'+(m?'':' selected')+'>Porcentaje (%)</option><option value="fix"'+(m?' selected':'')+'>Fijo por día (COP)</option></select><input '+(m?"data-pesos":"")+' id="cp_'+a+'" inputmode="decimal" aria-label="Valor de la comisión de '+a+'" style="margin-top:6px" value="'+(m?cop((s.cf&&s.cf[a])||0):String((s.com&&s.com[a])||0).replace(".",","))+'"></div>'}).join("")}
+function renderCom(){var s=S.s;$("comis").innerHTML=APPS.map(function(a){var m=(s.cm&&s.cm[a])=="fix";return'<div><label for="cm_'+esc(a)+'">'+esc(a)+'</label><select id="cm_'+esc(a)+'" data-a="'+esc(a)+'"><option value="pct"'+(m?'':' selected')+'>Porcentaje (%)</option><option value="fix"'+(m?' selected':'')+'>Fijo por día (COP)</option></select><input '+(m?"data-pesos":"")+' id="cp_'+esc(a)+'" inputmode="decimal" aria-label="Valor de la comisión de '+esc(a)+'" style="margin-top:6px" value="'+(m?cop((s.cf&&s.cf[a])||0):String((s.com&&s.com[a])||0).replace(".",","))+'"></div>'}).join("")}
 $("comis").onchange=function(e){var t=e.target;if(!t.dataset||!t.dataset.a)return;var a=t.dataset.a,s=S.s;const field=$("cp_"+a), fixed=t.value==="fix";field.toggleAttribute("data-pesos",fixed);field.value=fixed?cop((s.cf&&s.cf[a])||0):String((s.com&&s.com[a])||0).replace(".",",")};
 var MC=["Mantenimiento","Repuestos","Aceite","Llantas","Kit de arrastre","Frenos"];
 var IV0={"Aceite de motor":{km:2000},"Filtro de aceite":{km:2000},"Filtro de aire":{km:6000},"Bujía":{km:8000},"Lubricación de cadena":{km:500},"Kit de arrastre":{km:20000},"Aceite de suspensión":{km:15000},"Líquido de frenos":{mes:12}};
@@ -297,7 +307,12 @@ function cnt(o){return(o.d||[]).length+(o.g||[]).length+(o.m||[]).length+(o.t||[
 function comps(){var a=Array.from(new Set(BASEC.concat(S.cx||[],Object.keys(S.pc||{}))));S.m.forEach(function(x){if(a.indexOf(x.c)<0)a.push(x.c)});return a}
 function ivOf(c){var v=S.iv[c]||IV0[c]||{};return{km:v.km||0,mes:v.mes||0}}
 function copyT(t){try{navigator.clipboard.writeText(t).then(function(){msg("Copiado")},function(){$("imp").value=t;msg("Copia el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}}
-function cdel(b,fn){if(b.dataset.c){b.dataset.c="";fn();return}b.dataset.c="1";var o=b.textContent;b.textContent="¿Borrar?";setTimeout(function(){b.dataset.c="";b.textContent=o},3000)}
+function cdel(b,fn,hint="¿Borrar?"){
+  if(b.dataset.c){b.dataset.c="";fn();return;}
+  b.dataset.c="1";const text=b.textContent,label=b.getAttribute("aria-label");
+  b.textContent=hint;b.setAttribute("aria-label",hint);
+  setTimeout(()=>{b.dataset.c="";b.textContent=text;if(label===null)b.removeAttribute("aria-label");else b.setAttribute("aria-label",label);},3000);
+}
 let profileReturnTab = "ini";
 let profileReturnToMenu = false;
 let mastShortcutReturnTab = "ini";
@@ -365,7 +380,33 @@ function renderMoto2(){var cs=comps(),o="";cs.forEach(function(c){o+="<option>"+
 renderParts();
 var nx=nextM(),km=S.mo.km||0,mn=0,mx=0,ok=0;
 $("mnext").innerHTML=nx.length?nx.map(function(x){var p=S.pc[x.c],pr="Sin información de precios";if(p&&(p.rmin||p.rmax||p.lmin||p.lmax)){var a=(p.rmin||0)+(p.lmin||0),b=(p.rmax||0)+(p.lmax||0);pr=cop(a)+" – "+cop(b);mn+=a;mx+=b;ok=1}var w=[];if(x.next!=null)w.push("a los "+x.next+" km"+(km?(x.left>=0?" (faltan "+x.left+")":" (pasado "+(-x.left)+")"):""));if(x.nd)w.push(dmy(x.nd)+" ("+(x.dleft>=0?"en "+x.dleft+" días":"vencido")+")");return'<div class="kv"><span>'+esc(x.c)+'<div class="mute">Último: '+dmy(x.last)+' · '+x.lastKm+' km<br>Estimado: '+pr+'</div></span><b class="'+(x.urg?"neg":"")+'">'+w.join("<br>")+'</b></div>'}).join("")+(ok?'<p class="mute">Estimado de los listados: '+cop(mn)+' – '+cop(mx)+'. No afecta la ganancia hasta que lo registre como pagado.</p>':""):'<p class="mute">Registra un mantenimiento para ver cuándo toca el siguiente.</p>'}
-$("addM").onclick=function(){var v=money($("mv").value),k=num($("mkm").value);if(!v||!k){msg("Escribe los kilómetros y el valor");return}var id=uid(),f=$("mf").value||iso(new Date()),c=$("mcmp").value,ik=num($("mint").value),im=num($("mmes").value),pg=$("mpag").checked;S.m.push({id:id,c:c,f:f,km:k,v:v,int:ik,mes:im,n:$("mn").value,g:pg?1:0});if(pg)S.g.push({id:id,f:f,c:maintenanceExpenseCategory(),v:v,km:k,d:c,m:1,vehicleId:S.activeVehicleId});S.iv[c]={km:ik||ivOf(c).km,mes:im||ivOf(c).mes};bump(k);save();["mv","mkm","mint","mmes","mn"].forEach(function(i){$(i).value=""});all();msg("Mantenimiento guardado")};
+// Guardar servicio, intervalos y gasto como una sola edición local.
+$("addM").onclick=function(){
+  const field=(key)=>$(key).value.trim(),v=parseCOP(field("mv")),k=parseMeasure(field("mkm")),ik=parseMeasure(field("mint")),im=parseMeasure(field("mmes"));
+  const date=field("mf")||iso(new Date());
+  if(!field("mkm")||!Number.isSafeInteger(k)||k<0){$("mkm").focus();return msg("Escribe un kilometraje entero, de cero en adelante.")}
+  if(!v||v<0){$("mv").focus();return msg("Escribe un valor mayor que cero.");}
+  if(!Number.isSafeInteger(ik)||ik<0){$("mint").focus();return msg("Escribe un intervalo entero en kilómetros.");}
+  if(!Number.isSafeInteger(im)||im<0||im>1200){$("mmes").focus();return msg("Escribe un intervalo entero de hasta 1.200 meses.");}
+  if(!motoDate(date)||date>iso(new Date())){$("mf").focus();return msg("Selecciona la fecha en que hiciste el servicio (hoy o antes).");}
+  if(ik>Number.MAX_SAFE_INTEGER-k){$("mint").focus();return msg("El intervalo en kilómetros es demasiado grande.");}
+  const before=structuredClone(S),id=uid(),c=$("mcmp").value,pg=$("mpag").checked;
+  S.m.push({id,c,f:date,km:k,v,int:ik,mes:im,n:field("mn"),g:pg?1:0});
+  if(pg) S.g.push({id,f:date,c:maintenanceExpenseCategory(),v,km:k,d:c,m:1,vehicleId:S.activeVehicleId});
+  S.iv[c]={km:ik||ivOf(c).km,mes:im||ivOf(c).mes};bump(k);
+  if(!commitEdit(before))return;
+  clearMaintenanceDraft();
+  all();msg("Mantenimiento guardado");
+};
+function clearMaintenanceDraft(){
+  ["mv","mkm","mn","mcn"].forEach(id=>{$(id).value=""});
+  $("mf").value=iso(new Date());$("mpag").checked=true;
+  $("mcmp").onchange();
+}
+function resetVehicleEditors(){
+  $("mcmp").selectedIndex=0;$("pcc").selectedIndex=0;
+  clearMaintenanceDraft();loadPartQuote();toggleObEditor(false);refreshDateWeekdays();
+}
 $("mcmp").onchange=function(){var v=ivOf($("mcmp").value);$("mint").value=v.km||"";$("mmes").value=v.mes||""};
 $("mhist").onclick=function(e){var x=e.target.closest("button");if(!x)return;var id=+x.dataset.id,k=x.dataset.k;cdel(x,function(){if(k=="m"){S.m=S.m.filter(function(y){return y.id!=id});S.g=S.g.filter(function(y){return!(y.id==id&&y.m)})}else{S.t=S.t.filter(function(y){return y.id!=id});S.g=S.g.filter(function(y){return!(y.id==id&&y.t)})}save();all();msg("Registro y gasto relacionado borrados")})};
 function partDescription(name, quote) {
@@ -390,7 +431,7 @@ function renderParts() {
     return '<article class="part-quote"><h3>' + esc(name) + '</h3>' +
       (description ? '<p class="mute">' + esc(description) + '</p>' : "") +
       '<div class="kv"><span>Repuesto</span><b>' + quoteRange(quote.rmin, quote.rmax) + '</b></div>' + labor +
-      '<button type="button" class="sec part-edit" data-part="' + esc(name) + '">Editar</button></article>';
+      '<button type="button" class="sec part-edit" data-icon="edit" data-part="' + esc(name) + '">Editar</button></article>';
   }).join("") : '<p class="mute">Agrega una cotización para ver aquí el repuesto y su rango de precio.</p>';
 }
 
@@ -476,22 +517,30 @@ $("journey-tabs").addEventListener("click", function(event) {
     tab.tabIndex = active ? 0 : -1;
   });
 });
+$("journey-tabs").addEventListener("keydown",event=>{
+  if(!["ArrowRight","ArrowLeft","Home","End"].includes(event.key))return;
+  const tabs=Array.from($("journey-tabs").querySelectorAll('[role="tab"]')),index=tabs.indexOf(event.target);
+  if(index<0)return;
+  event.preventDefault();
+  const next=event.key==="Home"?tabs[0]:event.key==="End"?tabs.at(-1):tabs[(index+1)%tabs.length];
+  next.click();next.focus();
+});
 // Calcula las horas de varios turnos y permite cruces de medianoche.
 $("add-shift").onclick = function() {
   const index = $("shift-rows").querySelectorAll(".shift-row").length + 1;
   const row = document.createElement("div");
   row.className = "shift-row";
-  row.innerHTML = '<label>Inicio<input type="time" class="shift-start" aria-label="Inicio del turno '+index+'"></label><label>Fin<input type="time" class="shift-end" aria-label="Fin del turno '+index+'"></label><button type="button" class="x shift-remove" aria-label="Quitar turno '+index+'">×</button>';
+  row.innerHTML = '<label>Inicio<input type="time" class="shift-start" aria-label="Inicio del turno '+index+'"></label><label>Fin<input type="time" class="shift-end" aria-label="Fin del turno '+index+'"></label><button type="button" class="x shift-remove" data-icon="close" aria-label="Quitar turno '+index+'"></button>';
   $("shift-rows").append(row);
 };
 $("shift-rows").onclick = function(event) {
   const button = event.target.closest(".shift-remove");
   if (button) button.closest(".shift-row").remove();
 };
-$("calculate-shifts").onclick = function() {
+function shiftHours() {
   const spans=[];
   const convert=value=>{const [h,m]=value.split(":").map(Number);return h*60+m};
-  const fail=message=>{$("shift-total").textContent=message};
+  const fail=error=>({error});
   for(const row of $("shift-rows").querySelectorAll(".shift-row")){
     const start=row.querySelector(".shift-start").value,end=row.querySelector(".shift-end").value;
     if(!start&&!end)continue;
@@ -500,11 +549,15 @@ $("calculate-shifts").onclick = function() {
     if(a===raw)return fail("Inicio y fin no pueden ser iguales.");
     spans.push({a,b:raw<a?raw+1440:raw});
   }
-  if(!spans.length)return fail("Completa al menos un turno.");
+  if(!spans.length)return {hours:null};
   const overlap=(a,b)=>Math.max(a.a,b.a)<Math.min(a.b,b.b);
   if(spans.some((a,i)=>spans.slice(i+1).some(b=>[-1440,0,1440].some(o=>overlap(a,{a:b.a+o,b:b.b+o})))))return fail("Hay turnos que se cruzan. Corrige los horarios antes de sumar.");
-  const hours=spans.reduce((sum,t)=>sum+t.b-t.a,0)/60;
-  $("h").value=String(Number(hours.toFixed(2))).replace(".",",");
+  return {hours:Number((spans.reduce((sum,t)=>sum+t.b-t.a,0)/60).toFixed(2))};
+}
+$("calculate-shifts").onclick=function(){
+  const {hours,error}=shiftHours();
+  if(error||hours===null){$("shift-total").textContent=error||"Completa al menos un turno.";return;}
+  $("h").value=String(hours).replace(".",",");
   $("shift-total").textContent="Total: "+$("h").value+" h. Se actualizaron las horas trabajadas.";
 };
 function updateDayValue() {
@@ -513,9 +566,12 @@ function updateDayValue() {
 }
 $("approws").oninput = updateDayValue;
 function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved}
-function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
+function loadDay(){const shiftRows=$("shift-rows");while(shiftRows.children.length>1)shiftRows.lastElementChild.remove();for(const input of shiftRows.querySelectorAll("input"))input.value="";$("shift-total").textContent="";var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
 $("addD").onclick=function(){
   const f=$("f").value||iso(new Date()),updating=S.d.some(x=>x.f===f);
+  const shifts=shiftHours();
+  if(shifts.error){$("shift-total").textContent=shifts.error;return msg(shifts.error);}
+  if(shifts.hours!==null)$("h").value=String(shifts.hours).replace(".",",");
   const km=parseMeasure($("km").value),h=parseMeasure($("h").value),extra=parseCOP($("xp").value);
   if(km===null||h===null||h>24||extra===null)return msg("Revisa los kilómetros, horas (máximo 24) e ingresos adicionales.");
   const rows=[];
@@ -536,7 +592,7 @@ $("addD").onclick=function(){
   all();updateJourneySaveState();msg(updating?"Jornada actualizada":"Jornada guardada");
 };
 $("histI").onclick=function(e){var b=e.target.closest("button");if(!b)return;var f=b.dataset.f;if(b.dataset.a=="e"){$("journey-register-tab").click();$("f").value=f;loadDay();window.scrollTo(0,0);msg("Jornada cargada: edítala y guárdala");return}cdel(b,function(){S.d=S.d.filter(function(y){return y.f!=f});delete S.k[f];delete S.x[f];save();all();msg("Jornada borrada")})};
-function renderAx(){$("apl").innerHTML=(S.ax||[]).map(function(a){var u=S.d.some(function(x){return x.app==a});return'<div class="item"><span>'+esc(a)+'</span>'+(u?'<span class="mute">con registros</span>':'<button type="button" class="x" data-a="'+esc(a)+'">Borrar</button>')+'</div>'}).join("")}
+function renderAx(){$("apl").innerHTML=(S.ax||[]).map(function(a){var u=S.d.some(function(x){return x.app==a});return'<div class="item"><span>'+esc(a)+'</span>'+(u?'<span class="mute">con registros</span>':'<button type="button" class="x" data-icon="trash" data-a="'+esc(a)+'">Borrar</button>')+'</div>'}).join("")}
 $("apa").onclick=function(){var n=$("apn").value.replace(/["'<>&]/g,"").trim();if(!n||APPS.indexOf(n)>-1){msg("Escriba un nombre nuevo");return}if(!S.ax)S.ax=[];S.ax.push(n);if(S.s.com)S.s.com[n]=S.s.com[n]||0;$("apn").value="";save();syncApps();buildDay();loadDay();all();msg("Aplicación agregada")};
 $("apl").onclick=function(e){var b=e.target.closest("button");if(!b)return;var n=b.dataset.a;cdel(b,function(){S.ax=S.ax.filter(function(x){return x!=n});save();syncApps();buildDay();loadDay();all();msg("Aplicación borrada")})};
 var DS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
@@ -680,9 +736,26 @@ const trendBars=trendDays.map((day,index)=>{
 $("home-week-trend").innerHTML=hasTrend?'<svg class="weekly-trend-svg" viewBox="0 0 350 120" role="img" aria-label="Ingresos en azul, gastos en naranja y neto operativo sobre o bajo la línea según sea positivo o negativo."><line class="weekly-trend-baseline" x1="3" y1="73" x2="347" y2="73"/>'+trendBars+'</svg>':'<p class="weekly-trend-empty">Registra una jornada o un gasto para ver la tendencia de esta semana.</p>';
 }
 function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
-function paymentState(name,month,today=iso(new Date())){var record=markedPayment(name,month),budget=Number(record?.budget??S.b.cat[name])||0,manualPaid=Boolean(record),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0),paidByExpenses=!manualPaid&&budget>0&&spent>=budget;return{budget:budget,spent:spent,manualPaid:manualPaid,paidByExpenses:paidByExpenses,paid:manualPaid||paidByExpenses,remaining:manualPaid?0:Math.max(0,budget-spent)}}
-function remainingBudgetPayment(name,month){return paymentState(name,month).remaining}
+// El periodo de la obligación no es la fecha contable del gasto.
 function markedPayment(name,month){return (S.b.paidOutside||[]).find(x=>x.name===name&&x.month===month)}
+function paymentLink(expense){return (S.b.paidOutside||[]).find(record=>record.expenseId!=null&&Number(record.expenseId)===Number(expense.id)&&record.name===expense.c)}
+function expensePaymentMonth(expense,legacyLinks){
+  return expense.paymentMonth||(legacyLinks?legacyLinks.get(Number(expense.id))?.[expense.c]:paymentLink(expense)?.month)||expense.f.slice(0,7);
+}
+function paymentState(name,month,today=iso(new Date())){
+  const record=markedPayment(name,month),budget=Number(record?.budget??S.b.cat[name])||0;
+  const links=new Map();
+  for(const item of S.b.paidOutside||[]) if(item.expenseId!=null) links.set(Number(item.expenseId),{[item.name]:item.month});
+  let spent=0, linked=false;
+  for(const row of S.b.e||[]){
+    if(row.c!==name||row.f>today||expensePaymentMonth(row,links)!==month)continue;
+    spent+=Number(row.v)||0;
+    if(record?.expenseId!=null&&Number(row.id)===Number(record.expenseId))linked=true;
+  }
+  const manualPaid=Boolean(record&&(record.expenseId==null||(linked&&spent>=budget)));
+  const paidByExpenses=!manualPaid&&budget>0&&spent>=budget;
+  return {budget,spent,manualPaid,paidByExpenses,paid:manualPaid||paidByExpenses,remaining:manualPaid?0:Math.max(0,budget-spent)};
+}
 function plannedPaymentDate(name,month){
   const saved=markedPayment(name,month),day=Number(S.b.payDays?.[name]);
   if(saved?.dueDate)return saved.dueDate;
@@ -720,20 +793,20 @@ function renderPaymentPlan(){
     monthCursor.setMonth(monthCursor.getMonth()+1);
   }
   payments.sort(function(a,b){return a.date.localeCompare(b.date)||a.name.localeCompare(b.name,"es")});
-  $("payment-plan-heading").textContent="📅 Próximos pagos · SEM. "+todayWeek.number;
+  $("payment-plan-heading").textContent="Próximos pagos · SEM. "+todayWeek.number;
   $("payment-periods").innerHTML=periods.map(function(period,index){return'<button type="button" class="payment-week-button'+(index===paymentPeriodOffset?' active':'')+'" data-period="'+index+'" aria-pressed="'+(index===paymentPeriodOffset)+'">'+esc(period.label)+'</button>'}).join("");
   var rangeStart=selected.start.split("-").slice(1).reverse().join("/"),rangeEnd=selected.end.split("-").slice(1).reverse().join("/");
   $("payment-plan-range").textContent="Semana "+selected.week+" · "+rangeStart+" – "+rangeEnd;
   function entry(x,checked){var diff=Math.round((Date.parse(x.date+"T00:00:00")-Date.parse(today+"T00:00:00"))/864e5),status=diff<0?"Venció hace "+(-diff)+(diff===-1?" día":" días"):diff===0?"Vence hoy":"Vence en "+diff+(diff===1?" día":" días"),amount=checked?x.plannedAmount:x.amount;return'<div class="payment-plan-entry'+(diff<0&&!checked?" overdue":"")+'"><div class="payment-plan-entry-top"><b>'+esc(x.name)+'</b><strong>'+(amount?cop(amount):"Sin monto asignado")+'</strong></div><div class="payment-plan-entry-bottom"><span>'+esc(fd(x.date))+' · '+status+(x.paidByExpenses?' · Cubierto con gastos registrados':'')+'</span><label class="payment-check"><input type="checkbox" data-payment-name="'+esc(x.name)+'" data-payment-month="'+x.month+'"'+(checked?" checked":"")+(x.paidByExpenses?' disabled title="El gasto registrado cubre el presupuesto de esta categoría"':'')+'> Pagado</label></div></div>'}
   var weekPayments=payments.filter(function(x){return x.date>=selected.start&&x.date<=selected.end}),due=weekPayments.filter(function(x){return!x.paid}),paid=weekPayments.filter(function(x){return x.paid}),total=due.reduce(function(sum,x){return sum+x.amount},0);
-  var markup='<section class="payment-week"><div class="payment-week-heading"><b>SEMANA '+selected.week+'</b><strong>'+cop(total)+'</strong></div>'+(due.length?'<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div>':'<p class="payment-week-empty">Sin pagos pendientes.</p>')+(paid.length?'<details class="payment-plan-paid"><summary>Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"")+'</section>';
+  var markup='<section class="payment-week"><div class="payment-week-heading"><b>SEMANA '+selected.week+'</b><strong>'+cop(total)+'</strong></div>'+(due.length?'<div class="payment-plan-list">'+due.map(function(x){return entry(x,false)}).join("")+'</div>':'<p class="payment-week-empty">Sin pagos pendientes.</p>')+(paid.length?'<details class="payment-plan-paid"><summary data-icon="check">Pagos cubiertos ('+paid.length+')</summary><div class="payment-plan-list">'+paid.map(function(x){return entry(x,true)}).join("")+'</div></details>':"")+'</section>';
   $("payment-plan-list").innerHTML=markup;
   renderPaymentHistory();
 }
 function renderPaymentHistory(){
   var list=$("payment-history-list"),filter=$("payment-history-filter").value||"all",today=iso(new Date()),currentMonth=today.slice(0,7),names=paymentNames().sort(function(a,b){return a.localeCompare(b,"es")});
   if(!names.length){$("payment-history-count").textContent="";$("payment-history-summary").textContent="";list.innerHTML='<p class="payment-history-empty">No hay pagos programados. Define los días de pago en el presupuesto para crear la lista.</p>';return}
-  var knownMonths=(S.b.paidOutside||[]).map(function(record){return String(record.month||"")}).concat((S.b.e||[]).filter(function(record){return names.includes(record.c)}).map(function(record){return String(record.f||"").slice(0,7)})).filter(function(month){return /^\d{4}-\d{2}$/.test(month)}).sort();
+  var knownMonths=(S.b.paidOutside||[]).map(function(record){return String(record.month||"")}).concat((S.b.e||[]).filter(function(record){return names.includes(record.c)}).map(function(record){return expensePaymentMonth(record)})).filter(function(month){return /^\d{4}-\d{2}$/.test(month)}).sort();
   var historyStart=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))-12,1),earliestMonth=knownMonths[0],firstMonth=earliestMonth&&earliestMonth<iso(historyStart).slice(0,7)?earliestMonth:iso(historyStart).slice(0,7),lastMonthDate=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))+2,1),monthCursor=new Date(Number(firstMonth.slice(0,4)),Number(firstMonth.slice(5,7))-1,1),months=[];
   while(monthCursor<=lastMonthDate){months.push(iso(monthCursor).slice(0,7));monthCursor.setMonth(monthCursor.getMonth()+1)}
   var groups=[],paidTotal=0,pendingTotal=0,overdueTotal=0;
@@ -761,20 +834,20 @@ function updatePaymentStatus(event){
   if(!input||input.disabled)return;
   const name=input.dataset.paymentName,month=input.dataset.paymentMonth,today=iso(new Date());
   const current=markedPayment(name,month),dueDate=plannedPaymentDate(name,month);
-  if(!dueDate||(input.checked&&current)){renderPaymentPlan();return}
-  if(!input.checked&&!current){renderPaymentPlan();return}
-  const state=paymentState(name,month,today),before=structuredClone(S);
+  const state=paymentState(name,month,today);
+  if(!dueDate||(input.checked&&state.paid)||(!input.checked&&!state.manualPaid)){renderPaymentPlan();return;}
+  const before=structuredClone(S);
   const paid=(S.b.paidOutside||[]).filter(x=>x.name!==name||x.month!==month);
   if(input.checked){
     if(month>today.slice(0,7)){renderPaymentPlan();return msg("Registra el pago cuando llegue su mes; no se modificó el presupuesto.");}
     let expenseId=null;
     if(state.remaining>0){
       expenseId=uid();
-      S.b.e.push({id:expenseId,f:today,c:name,v:state.remaining,n:"Pago del periodo "+month+" confirmado el "+today});
+      S.b.e.push({id:expenseId,f:today,c:name,v:state.remaining,paymentMonth:month,n:"Pago del periodo "+month+" confirmado el "+today});
     }
     paid.push({name,month,expenseId,dueDate,paidAt:today,amount:state.remaining,budget:state.budget});
-  }else if(current.expenseId){
-    S.b.e=S.b.e.filter(x=>x.id!==current.expenseId);
+  }else if(current?.expenseId!=null){
+    S.b.e=S.b.e.filter(x=>Number(x.id)!==Number(current.expenseId));
   }
   S.b.paidOutside=paid;
   if(!commitEdit(before)){renderPaymentPlan();return}
@@ -839,11 +912,11 @@ function renderJ(){
   var from=$("journey-from").value,to=$("journey-to").value,fs=[];
   S.d.forEach(function(x){if(x.f&&(!from||x.f>=from)&&(!to||x.f<=to)&&fs.indexOf(x.f)<0)fs.push(x.f)});
   fs.sort().reverse();
-  if(!fs.length){$("histI").innerHTML='<p class="mute">'+(S.d.length?'No hay jornadas en este rango. Pulsa “Ver todo” para consultar el historial completo.':'Sin jornadas registradas.')+'</p>';return}
+  if(!fs.length){$("histI").innerHTML='<p class="mute">'+(S.d.length?'No hay jornadas en este rango. Pulsa “Quitar filtros” para consultar el historial completo.':'Sin jornadas registradas.')+'</p>';return}
   var T={ing:0,com:0,cost:0,net:0,personal:0,available:0,k:0,h:0};
   fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;T.ing+=o.ing;T.com+=o.com;T.cost+=cost;T.net+=o.neta;T.personal+=o.personal;T.available+=o.disponible;T.k+=o.km;T.h+=o.h});
   var h='<div class="journey-summary"><span>Jornadas: <b>'+fs.length+'</b></span><span>Ganancia neta: <b>'+cop(T.net)+'</b></span><span>Disponible tras gastos personales: <b>'+cop(T.available)+'</b></span><span>Km: <b>'+Math.round(T.k)+'</b></span><span>Horas: <b>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</b></span></div><div class="journey-table-wrap"><table class="jt"><thead><tr><th>Fecha</th><th>Ingreso bruto</th><th>Comisión</th><th>Costos moto</th><th>Ganancia neta</th><th>Gasto personal</th><th>Disponible</th><th>Km</th><th>Horas</th><th></th></tr></thead><tbody>';
-  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;h+='<tr><td>'+fd(f)+'</td><td>'+cop(o.ing)+'</td><td>'+cop(o.com)+'</td><td>'+cop(cost)+'</td><td>'+cop(o.neta)+'</td><td>'+cop(o.personal)+'</td><td>'+cop(o.disponible)+'</td><td>'+Math.round(o.km)+'</td><td>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td><button type="button" class="x ic" data-a="e" data-f="'+f+'" aria-label="Editar jornada">✏️</button><button type="button" class="x ic" data-f="'+f+'" aria-label="Borrar jornada">🗑️</button></td></tr>'});
+  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;h+='<tr><td>'+fd(f)+'</td><td>'+cop(o.ing)+'</td><td>'+cop(o.com)+'</td><td>'+cop(cost)+'</td><td>'+cop(o.neta)+'</td><td>'+cop(o.personal)+'</td><td>'+cop(o.disponible)+'</td><td>'+Math.round(o.km)+'</td><td>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td><button type="button" class="x ic" data-icon="edit" data-a="e" data-f="'+f+'" aria-label="Editar jornada"></button><button type="button" class="x ic" data-icon="trash" data-f="'+f+'" aria-label="Borrar jornada"></button></td></tr>'});
   h+='<tr class="tot"><td>Total</td><td>'+cop(T.ing)+'</td><td>'+cop(T.com)+'</td><td>'+cop(T.cost)+'</td><td>'+cop(T.net)+'</td><td>'+cop(T.personal)+'</td><td>'+cop(T.available)+'</td><td>'+Math.round(T.k)+'</td><td>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td></td></tr></tbody></table></div><p class="mute">Se muestran todas las jornadas guardadas en el rango. Los costos estimados siguen tus ajustes; el gasto personal se resta para calcular el disponible.</p>';
   $("histI").innerHTML=h;
 }
@@ -857,7 +930,7 @@ function obligationDate(name){if(S.doc[name])return S.doc[name];if(name!=="Tecno
 function soatReference(){if(new Date().getFullYear()!==2026)return null;const cc=Number(S.mo?.cc)||0;if(!cc)return null;return cc<100?256200:cc<=200?343300:761400}
 function taxReference(){if(new Date().getFullYear()!==2026)return null;const m=S.mo||{},cc=Number(m.cc)||0,base=Number(m.avaluo)||0,rate=num(m.tarifa||1.5);if(!cc)return null;if(cc<=125)return 0;if(!base||!rate)return null;return Math.round(base*rate/100)}
 function oblList(){var r=[];OBL.forEach(function(n){var d=obligationDate(n);if(!d)return;var k=OK[n],v=projectedValue(k);r.push({n:n,d:d,days:dd(d),v:v})});return r.sort(function(x,y){return x.days-y.days})}
-function oblAlerts(){var l=oblList().slice(0,3),services=nextM().filter(function(x){return x.urg}).slice(0,3),T=0,h=l.map(function(x){T+=x.v;return'<div class="al"><div class="alh"><b>'+esc(obligationLabel(x.n))+'</b><span class="'+(x.days<=30?"neg":"")+'">'+(x.days<0?"Vencida hace "+(-x.days)+(x.days==-1?" día":" días"):x.days==0?"Vence hoy":x.days==1?"Falta 1 día":"Faltan "+x.days+" días")+'</span></div><div class="mute">Vence: '+fd(x.d)+'</div><div>A pagar: <b>'+(x.v>0?cop(x.v):"sin valor")+'</b></div></div>'}).join("");h+=services.map(function(x){var status=[];if(x.left!=null&&S.mo.km)status.push(x.left<0?"Pasado por "+(-x.left)+" km":"Toca en "+x.left+" km");if(x.dleft!=null)status.push(x.dleft<0?"Vencido hace "+(-x.dleft)+" días":x.dleft===0?"Toca hoy":"Toca en "+x.dleft+" días");return'<div class="al"><div class="alh"><b>🔧 '+esc(x.c)+'</b><span class="neg">'+status.join(" · ")+'</span></div><div class="mute">Último servicio: '+fd(x.last)+' · '+x.lastKm+' km</div></div>'}).join("");if(!h)return'<p class="mute">Sin vencimientos próximos. Registra mantenimientos en Mi moto para activar recordatorios.</p>';return h+(T?'<div class="kv"><span>Reserva para obligaciones</span><b>'+cop(T)+'</b></div>':'')+'<button type="button" class="go sec" data-go="mot">Revisar Mi moto</button>'}
+function oblAlerts(){var l=oblList().filter(x=>x.days<=(Number(S.remindDays)||30)).slice(0,3),services=nextM().filter(function(x){return x.urg}).slice(0,3),T=0,h=l.map(function(x){T+=x.v;return'<div class="al"><div class="alh"><b>'+esc(obligationLabel(x.n))+'</b><span class="'+(x.days<=(Number(S.remindDays)||30)?"neg":"")+'">'+(x.days<0?"Vencida hace "+(-x.days)+(x.days==-1?" día":" días"):x.days==0?"Vence hoy":x.days==1?"Falta 1 día":"Faltan "+x.days+" días")+'</span></div><div class="mute">Vence: '+fd(x.d)+'</div><div>A pagar: <b>'+(x.v>0?cop(x.v):"sin valor")+'</b></div></div>'}).join("");h+=services.map(function(x){var status=[];if(x.left!=null&&S.mo.km)status.push(x.left<0?"Pasado por "+(-x.left)+" km":"Toca en "+x.left+" km");if(x.dleft!=null)status.push(x.dleft<0?"Vencido hace "+(-x.dleft)+" días":x.dleft===0?"Toca hoy":"Toca en "+x.dleft+" días");return'<div class="al"><div class="alh"><b>🔧 '+esc(x.c)+'</b><span class="neg">'+status.join(" · ")+'</span></div><div class="mute">Último servicio: '+fd(x.last)+' · '+x.lastKm+' km</div></div>'}).join("");if(!h)return'<p class="mute">Sin vencimientos próximos. Registra mantenimientos en Mi moto para activar recordatorios.</p>';return h+(T?'<div class="kv"><span>Reserva para obligaciones</span><b>'+cop(T)+'</b></div>':'')+'<button type="button" class="go sec" data-icon="moto" data-go="mot">Revisar Mi moto</button>'}
 function obligationLabel(name){return name==="Tecnomecánica"?"Tecno":name}
 function projectedValue(key) { const manual=S.ov?.[key];if(manual!=null&&Number(manual)>0)return Number(manual);if(key==="soat"){const q=soatReference();if(q!=null)return q}if(key==="imp"){const q=taxReference();if(q!=null)return q}return S.p27?.[key] ?? S.ob?.[key] ?? 0; }
 function loadOb() {
@@ -885,7 +958,12 @@ function toggleObEditor(open) {
   if(open) { loadOb(); $("obn").focus(); }
 }
 $("edit-ob").onclick=()=>toggleObEditor($("ob-editor").hidden);
-$("obn").onchange=loadOb; $("ob-remind").onchange=()=>{S.remindDays=Number($("ob-remind").value)||30;save();all();msg("Aviso actualizado")};
+$("obn").onchange=loadOb; $("ob-remind").onchange=()=>{
+  const before=structuredClone(S);
+  S.remindDays=Number($("ob-remind").value)||30;
+  if(!commitEdit(before)){$("ob-remind").value=String(S.remindDays||30);return;}
+  $("ialert").innerHTML=oblAlerts();msg("Aviso actualizado");
+};
 $("obs").onclick=()=>{
   const name=$("obn").value;
   const due=$("obv").value,value=money($("obb").value),key=OK[name],previousDate=S.doc[name]||"",previousValue=projectedValue(key);
@@ -906,6 +984,7 @@ const motoDate = value => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
 };
 const motoAmount = value => ((typeof value === "number" || (typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value))) && Number.isFinite(Number(value)) && Math.abs(Number(value)) <= Number.MAX_SAFE_INTEGER);
+const validReceipt = value => typeof value==="string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(value);
 const motoName = value => typeof value === "string" && value.trim() && value.length <= 500;
 function backupFieldAllowed(name) {
   return !/^(?:__proto__|prototype|constructor|session|access.?token|refresh.?token|id.?token|password|contraseña|anon.?key|service.?role.?key|authorization|jwt|owner|cookie)$/i.test(name);
@@ -940,7 +1019,10 @@ function validateMotoBackup(raw) {
   if (Object.keys(state).some(key=>!MOTO_FIELDS.has(key))) throw Error("El respaldo contiene secciones no reconocidas.");
   const checkFields=(record,keys,rule,label)=>{
     if (!motoObject(record)) throw Error(label+": formato no válido.");
-    for (const key of keys) if (record[key]!=null && !rule(record[key])) throw Error(label+": campo "+key+" no válido.");
+    for (const key of keys) if (record[key]!=null) {
+      if(!rule(record[key]))throw Error(label+": campo "+key+" no válido.");
+      if(rule===motoAmount)record[key]=Number(record[key]);
+    }
   };
   checkFields(state.s,["galon","kmgal","mant","fijos","dias","meta"],motoAmount,"Ajustes");
   checkFields(state.s,["com","cf","cm"],motoObject,"Comisiones");
@@ -952,6 +1034,10 @@ function validateMotoBackup(raw) {
     const tag=label+" #"+(i+1);
     if (!motoObject(entry) || !motoDate(entry.f) || !motoName(entry[name]) || !motoAmount(entry[amount])) throw Error(tag+": revisa la fecha, la categoría o el importe.");
     checkFields(entry,["id","com","km","h","int","mes"],motoAmount,tag);
+    const numbers=[amount,"id","com","km","h","int","mes"];
+    for(const key of numbers) if(entry[key]!=null)entry[key]=Number(entry[key]);
+    if(entry.receipt&&!validReceipt(entry.receipt))throw Error(tag+": la imagen del recibo no es válida.");
+    if(entry.paymentMonth!=null&&!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(entry.paymentMonth))throw Error(tag+": mes de obligación no válido.");
   });
   rows(state.d,"Ingreso","app","ing");
   rows(state.g,"Gasto de moto","c","v");
@@ -971,10 +1057,13 @@ function validateMotoBackup(raw) {
       if (!motoObject(entry) || !motoName(entry.name) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month)) throw Error("Hay un pago programado no válido.");
     }
     if (!state.b.cat) state.b.cat={};
+    checkFields(state.b.cat,Object.keys(state.b.cat),motoAmount,"Presupuesto");
+    if(state.b.goal)checkFields(state.b.goal,["minKm","maxKm","minHour","maxHour","kmShift","hoursShift"],motoAmount,"Metas");
     if (!state.b.e) state.b.e=[];
   }
   for (const [month,amount] of Object.entries(state.openingBalances||{})) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!motoAmount(amount)) throw Error("Hay un saldo de apertura no válido.");
+    state.openingBalances[month]=Number(amount);
   }
   for (const account of requireList(state.wallets,"Saldos")) {
     if (!motoObject(account) || !motoName(account.name) || !motoAmount(account.balance)) throw Error("Hay una cuenta de saldos no válida.");
