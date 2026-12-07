@@ -93,3 +93,130 @@
 .moto-audit-ui #t-ini .audit-home-intro h2{font:850 clamp(25px,4.5vw,40px)/1.05 system-ui,sans-serif!important;letter-spacing:-.05em;text-transform:none}
 .moto-audit-ui #t-ini #ichips button:not(.sec){background:var(--audit-accent);color:var(--audit-on-accent);border-color:var(--audit-accent)}
 .moto-audit-ui #t-ini .home-summary .summary-net h3{text-align:left;text-transform:none;letter-spacing:0}
+
+/* Caja | hielo, blanco y cobalto. Palette and component treatment apply to every route. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#eaf2fc; --card:#fff; --ink:#152842; --mute:#415d7b; --line:#cad9ee;
+  --acc:#2247c2; --accink:#fff; --pos:#18604f; --neg:#9e302b;
+  --caja-soft:#f2f6fd; --caja-press:#dfe9fc; --caja-axis:#e3ebfa;
+  --caja-white:#fff; --caja-on-blue:#f1f6ff; --caja-blue-lite:#e6eeff;
+  --audit-bg:var(--bg); --audit-card:var(--card); --audit-ink:var(--ink); --audit-muted:var(--mute);
+  --audit-border:var(--line); --audit-accent:var(--acc); --audit-on-accent:var(--accink);
+  --audit-positive:var(--pos); --audit-negative:var(--neg); --audit-hero:var(--acc);
+  --audit-hero-ink:var(--caja-white); --audit-hero-sub:var(--caja-on-blue);
+  --audit-hero-number:var(--caja-white); --audit-hero-negative:#ffe0db;
+}
+.moto-audit-ui { background:var(--bg); color:var(--ink); }
+.moto-audit-ui .mast { border-color:var(--line); }
+.moto-audit-ui .mast :is(#today,#cst) { color:var(--mute); }
+.moto-audit-ui :is(input,select,textarea) { background:var(--caja-soft); color:var(--ink); border-color:var(--line); }
+.moto-audit-ui input:not([type=checkbox]):not([type=radio]),.moto-audit-ui select,
+.moto-audit-ui textarea { min-height:44px; }
+.moto-audit-ui :is(input,textarea)::placeholder { color:#607592; }
+.moto-audit-ui :is(input[type=checkbox],input[type=radio]) { accent-color:var(--acc); }
+.moto-audit-ui :is(.card,.profile-popover,.profile-section,.part-editor,.home-expense-details,
+  .home-expense-group,.payment-history,.payment-history-entry,.payment-week,.payment-plan-entry,
+  .category-editor,.category-more,.journey-entry-card,.budget-category-progress,.wallet-summary,
+  .expense-history-content,#cgc,#bcat,.category-progress,.journey-summary) {
+  background:var(--card); border-color:var(--line); color:var(--ink);
+}
+.moto-audit-ui .mast-actions :is(.mast-action,.profile-menu>summary) {
+  color:var(--acc); background:var(--card); border-color:var(--line);
+}
+.moto-audit-ui :is(button,.button-link,summary):focus-visible,
+.moto-audit-ui :is(input,select,textarea):focus-visible {
+  outline:3px solid #375eda; outline-offset:2px;
+}
+.moto-audit-ui :is(.chips button:not(.sec),.payment-week-tabs>button.active) {
+  background:var(--acc); border-color:var(--acc); color:var(--accink);
+}
+.moto-audit-ui :is(.chips button.sec,.journey-subtab,.payment-week-tabs>button,button.sec,.button-link) {
+  color:var(--acc); border-color:var(--line); background:var(--card);
+}
+.moto-audit-ui :is(.journey-subtab.active,.payment-week-tabs>button.active) {
+  color:var(--accink); background:var(--acc); border-color:var(--acc);
+}
+.moto-audit-ui > nav { background:var(--card); color:var(--ink); border-color:var(--line); }
+.moto-audit-ui > nav button { color:var(--mute); background:transparent; }
+.moto-audit-ui > nav button:is(.on,:hover) { color:var(--acc); background:var(--caja-blue-lite); }
+.moto-audit-ui #t-set.settings-overlay,.moto-audit-ui #t-set.settings-overlay > details.card,
+.moto-audit-ui #t-mot > details.card.accordion { border-color:var(--line); background:var(--card); }
+.moto-audit-ui #t-set.settings-overlay > details.card > summary,
+.moto-audit-ui #t-mot > details.card.accordion > summary { background:var(--caja-soft); color:var(--ink); }
+.moto-audit-ui :is(.payment-plan-entry.overdue,.payment-history-entry.is-overdue) {
+  background:#fff4ed; color:#7c3c24; border-color:#f0d2c3;
+}
+.moto-audit-ui :is(.journey-compact,.part-quote,.date-weekday,.home-goal-progress,.profile-section>summary) {
+  color:var(--ink); border-color:var(--line);
+}
+.moto-audit-ui :is(.budget-progress-legend,.profile-email,.date-weekday,.payment-period-range,
+  .weekly-trend-note,.weekly-trend-empty,.goal-progress-detail,.wallet-empty) { color:var(--mute); }
+.moto-audit-ui .wallet-short { color:var(--neg); }
+.moto-audit-ui .wallet-over { color:var(--pos); }
+.moto-audit-ui .weekly-trend-legend span::before,.moto-audit-ui .weekly-bar-income { fill:var(--acc); background:var(--acc); }
+
+/* Caja dashboard: summary, four clear totals, then the cost breakdown. */
+.moto-audit-ui #t-ini .home-summary { display:grid; grid-template-columns:minmax(0,1fr)!important; gap:10px!important; }
+.moto-audit-ui #t-ini .home-summary > :is(#caja-hero,.caja-kpis,.caja-costs,.caja-ledger) {
+  grid-column:1; grid-row:auto; margin:0;
+}
+.moto-audit-ui #t-ini .home-summary .summary-net {
+  margin:0; min-height:0!important; background:var(--acc); border-color:var(--acc); color:var(--caja-white);
+}
+.moto-audit-ui #t-ini .home-summary .summary-net .num.neg { color:var(--audit-hero-negative); }
+.caja-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.caja-kpis .card { margin:0; padding:11px 12px; }
+.caja-kpi h3 { font-size:clamp(11px,3vw,13px); margin:0 0 4px; color:var(--mute); line-height:1.25; }
+.caja-kpi strong { display:block; font-size:clamp(18px,5vw,26px); letter-spacing:-.02em; overflow-wrap:anywhere; }
+.caja-kpi small { display:block; color:var(--mute); margin-top:3px; font-size:10px; }
+.caja-kpi:last-child strong:not(.neg) { color:var(--acc); }
+.caja-costs { padding:13px; }
+.caja-costs-head,.caja-cost-row>div:first-child { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; column-gap:8px; }
+.caja-costs-head h3 { margin:0; font-size:17px; letter-spacing:-.025em; }
+.caja-costs-head small,.caja-cost-row span { color:var(--mute); }
+.caja-cost-row { margin-top:10px; font-size:12px; }
+.caja-track { height:7px; border-radius:99px; margin-top:4px; background:var(--caja-axis); overflow:hidden; }
+.caja-track span { display:block; height:100%; background:var(--acc); border-radius:inherit; }
+.caja-cost-row:nth-child(2n) .caja-track span { background:#4666d5; }
+.caja-ledger { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:0 10px 0; }
+.caja-ledger>summary { min-height:44px; padding:11px 0; font-weight:700; color:var(--acc); cursor:pointer; }
+.caja-ledger-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding-bottom:10px; }
+.moto-audit-ui #t-ini .caja-ledger-body > :not(#home-journey) { grid-column:1/-1!important; grid-row:auto!important; }
+.moto-audit-ui #t-ini .caja-ledger-body #imini { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; }
+.moto-audit-ui #t-ini .caja-ledger-body #imini>.summary-tile { grid-row:auto; grid-column:auto; margin:0; }
+.moto-audit-ui #t-ini .caja-ledger-body #home-journey { grid-row:auto; grid-column:1/-1; margin:0; }
+.moto-audit-ui #t-ini .caja-ledger-body .home-operating-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.moto-audit-ui #t-ini .caja-ledger-body .hero.balance-hero { margin:0; }
+.moto-audit-ui #t-ini .home-dashboard-actions { order:0; }
+@media(max-width:780px){
+  .moto-audit-ui #t-ini .home-dashboard-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .moto-audit-ui #t-ini .home-dashboard-actions>[data-scroll-to] { grid-column:1/-1; }
+}
+
+.moto-audit-ui #t-ini .home-summary>.home-dashboard-actions { grid-column:1; margin:0; }
+.moto-audit-ui #t-ini .home-summary .summary-net h3 { text-align:left!important; }
+.caja-kpi h3 { text-transform:none!important; }
+.moto-audit-ui :is(nav,.mast) .caja-icon { display:block; flex:none; margin:auto; }
+
+/* Caja oscura · acento azul eléctrico. The same palette applies to all views. */
+:root[data-caja-negro="azul"]{
+  color-scheme:dark;
+  --bg:#101114;--card:#1a1c21;--ink:#f1f2f5;--mute:#b8becb;--line:#414650;
+  --acc:#80abff;--accink:#101d35;--pos:#8ce4b6;--neg:#ffaca6;
+  --caja-soft:#23262d;--caja-press:#1f2c48;--caja-axis:#263956;
+  --caja-white:#f1f5fa;--caja-on-blue:#d4dce7;--caja-blue-lite:#263956;
+  --caja-hero-surface:#1f2c48;--caja-hero-frame:#425b83;
+  --audit-hero-ink:var(--caja-white);--audit-hero-sub:var(--caja-on-blue);--audit-hero-number:var(--acc);
+  --audit-hero-negative:#ffd7d3;
+}
+:root[data-caja-negro="azul"] .moto-audit-ui #t-ini .home-summary .summary-net {
+  background:var(--caja-hero-surface);border-color:var(--caja-hero-frame)
+}
+:root[data-caja-negro="azul"] .moto-audit-ui #t-ini .home-summary .summary-net .num:not(.neg){color:var(--acc)}
+:root[data-caja-negro="azul"] .moto-audit-ui :is(button,.button-link,summary,input,select,textarea):focus-visible{outline-color:var(--acc)}
+:root[data-caja-negro="azul"] .moto-audit-ui :is(input,textarea)::placeholder{color:#a5afbf}
+:root[data-caja-negro="azul"] .moto-audit-ui :is(.payment-plan-entry.overdue,.payment-history-entry.is-overdue){
+  background:#392622;color:#ffd4ca;border-color:#754b42;
+}
+:root[data-caja-negro="azul"] .moto-audit-ui .caja-cost-row:nth-child(2n) .caja-track span{background:#709eea}

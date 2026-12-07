@@ -577,6 +577,24 @@ function refreshDateWeekdays() {
   document.querySelectorAll('input[type="date"]').forEach(updateDateWeekday);
 }
 function dmy(f){return fd(f)}
+// Caja only presents totals already used by Inicio and Finanzas; no entries are written here.
+function renderCaja(o, monthlyCash){
+  const items=[
+    ["Ingresos",o.ing,"Brutos del período"],
+    ["Costos de operación",o.com+o.comb+o.mant+o.gas+o.fijos,"Incluye comisiones"],
+    ["Caja calculada",monthlyCash,"Saldo del mes al día de hoy"],
+    ["Reserva sugerida",o.eg+o.em+o.ob,"Estimación, no un gasto adicional"]
+  ];
+  $("caja-hero").replaceChildren($("imini").querySelector(".summary-net"));
+  $("caja-kpis").innerHTML=items.map(([label,value,note])=>
+    '<article class="card caja-kpi"><h3>'+esc(label)+'</h3><strong class="'+(value<0?'neg':'')+'">'+cop(value)+'</strong><small>'+esc(note)+'</small></article>'
+  ).join("");
+  const amounts=[["Gasolina",o.comb],["Comisiones",o.com],["Mantenimiento o desgaste",o.mant],["Otros y gastos fijos",o.gas+o.fijos]].filter(([,n])=>Number.isFinite(n)&&n>0);
+  const total=amounts.reduce((sum,[,n])=>sum+n,0);
+  $("caja-cost-chart").innerHTML=amounts.length?amounts.map(([name,value])=>
+    '<div class="caja-cost-row"><div><span>'+esc(name)+'</span><strong>'+cop(value)+'</strong></div><div class="caja-track" aria-hidden="true"><span style="width:'+(100*value/total).toFixed(2)+'%"></span></div></div>'
+  ).join(""):'<p class="mute">Todavía no hay costos para mostrar en este período.</p>';
+}
 function renderIni(){
 updateWeekLabels();
 const period=rng(IP,"i"),o=calc(period),now=new Date(),today=iso(now),month=today.slice(0,7);
@@ -628,6 +646,7 @@ $("imini").innerHTML=
 '<article class="card tile summary-tile metric-card summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
 '<article class="card tile summary-tile metric-card summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
 '<article class="card tile summary-tile metric-card summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary>Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas">Ver movimientos</button></article>';
+renderCaja(o,available);
 $("home-journey").innerHTML='<h3>Jornada</h3><div class="num">'+Math.round(o.km)+' km<br>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</div>';
 const maintenance=(S.g||[]).filter(record=>inPeriod(record.f)&&motoGroup(record.c)==="maintenance").reduce((total,record)=>total+Number(record.v||0),0);
 $("operating-summary").innerHTML=
