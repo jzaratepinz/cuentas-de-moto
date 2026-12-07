@@ -63,3 +63,11 @@ La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prue
 - Si no se puede estimar una comisión, el neto proyectado queda sin cifra. Ajustes, fichas, saldos, categorías y borrados comprueban el guardado antes de confirmar.
 - Los turnos empiezan en la fecha de la jornada; fin menor a inicio significa el día siguiente. El historial conserva las horas totales, no los tramos.
 - Los archivos y pruebas no necesitan datos de producción. La verificación de una cuenta de nube al abrir una sesión sigue requiriendo conexión.
+
+### v85: auditoría de Cuentas de Moto y diseño grafito
+
+- El ingreso nuevo conserva el modo y el valor de comisión de su registro. Al corregir una jornada histórica con regla guardada se conserva esa regla; sin respaldo suficiente se solicita el valor histórico en pesos. Verifica el resumen antes de guardar.
+- El presupuesto distingue Caja al día de la proyección con movimientos futuros, y la meta máxima no se muestra por debajo de la mínima. Los pagos de meses anteriores conservan fecha y periodo.
+- La restauración comprueba valores numéricos, rangos y duplicados antes de confirmar un reemplazo. Las copias antiguas compatibles se normalizan al importar sin tocar el archivo original.
+- Mi moto está en la barra principal. La ficha valida valores y ofrece seguir editando, descartar o guardar antes de cambiar a otra moto. Se mantiene el alcance de obligaciones, repuestos e historial por vehículo.
+- Pruebas sintéticas: `node tests/browser.cjs`, `node tests/vehicle-v85.cjs`, `node tests/backup-v85.cjs` y `MOTO_PREVIOUS_DIR=/ruta/a/v84 node tests/offline.cjs`. No requieren credenciales ni tráfico al backend.

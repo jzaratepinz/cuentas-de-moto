@@ -310,3 +310,114 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
  .moto-audit-ui :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { font-size:16px; }
  .moto-audit-ui :is(.journey-date input, .journey-metrics input, .shift-row input){min-height:44px}
 }
+
+/* v85 · shared visual language: graphite canvas, blue actions and white figures. */
+:root[data-caja-negro="azul"] {
+  --acc:#84b1ff;--card:#191c24;--ink:#f4f6fa;--mute:#b4bdcd;--line:#3b4557;
+  --caja-soft:#202530;--caja-blue-lite:#243754;--caja-hero-frame:#456295;--warn:#ffd28b;
+}
+.moto-audit-ui #app-content { min-width:0; }
+.moto-audit-ui #app-content:focus { outline:none; }
+.skip-to-content { position:fixed;z-index:90;left:12px;top:10px;transform:translateY(-180%);padding:12px 15px;border-radius:10px;background:var(--acc);color:var(--accink);font-weight:800; }
+.skip-to-content:focus { transform:none; }
+.moto-audit-ui #ttl { font-family:system-ui,sans-serif; font-weight:800;letter-spacing:-.04em; }
+.moto-audit-ui #ttl:focus:not(:focus-visible) { outline:0; }
+.moto-audit-ui > nav button { text-transform:none;min-height:48px; }
+.moto-audit-ui > nav .nav-label { text-transform:none;white-space:nowrap; }
+.moto-audit-ui > nav button[aria-current="page"] { box-shadow:inset 0 0 0 1px #4a638b; }
+@media(max-width:779px){
+  .moto-audit-ui > nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .moto-audit-ui > nav .nav-label { font-size:clamp(9px,2.4vw,11px); }
+}
+@media(min-width:780px){
+  .moto-audit-ui > nav { padding-top:36px; }
+}
+@media(min-width:1350px){
+  .moto-audit-ui>#app-content { max-width:1175px;margin-inline:auto; }
+}
+.moto-audit-ui .mast .mast-brand { min-width:0; }
+.moto-audit-ui .mast .mast-title { overflow-wrap:anywhere; }
+@media(max-width:480px){
+  .moto-audit-ui .mast-actions #today { display:none; }
+  .moto-audit-ui .mast .mast-brand { gap:7px; }
+  .moto-audit-ui .mast .mark { width:35px;height:35px; }
+}
+.moto-audit-ui #t-ini .caja-current {
+  min-width:0;border:1px solid var(--caja-hero-frame);border-radius:17px;padding:clamp(13px,3.4vw,23px);
+  background:linear-gradient(125deg,#263a5d,#192639 78%);color:var(--ink);
+}
+.moto-audit-ui #t-ini .caja-current-label { display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:3px 12px; }
+.moto-audit-ui #t-ini .caja-current-label h3 { margin:0;font-size:15px;line-height:1.35;color:#e3edff;font-weight:750; }
+.moto-audit-ui #t-ini .caja-current-label h3::before { margin-inline-end:.35em;color:#b4ceff; }
+.moto-audit-ui #t-ini .caja-current-label span { color:#d2dff4;font-size:12px; }
+.moto-audit-ui #t-ini .caja-current>strong { display:block;margin:4px 0;color:#f5f8ff;font:850 clamp(32px,8vw,54px)/1.06 system-ui,sans-serif;letter-spacing:-.06em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.moto-audit-ui #t-ini .caja-current>strong.neg { color:var(--neg); }
+.moto-audit-ui #t-ini .caja-current p { color:#d2dff4;font-size:12px;margin:2px 0 0; }
+.moto-audit-ui #caja-kpis .caja-kpi { min-width:0; }
+.moto-audit-ui #caja-kpis .caja-kpi h3 { font-size:clamp(12px,3.5vw,14px);letter-spacing:0; }
+.moto-audit-ui #caja-kpis .caja-kpi small { font-size:clamp(11px,3.2vw,12px);line-height:1.3; }
+.moto-audit-ui #caja-kpis .caja-kpi:last-child strong:not(.neg) { color:var(--ink); }
+.moto-audit-ui #caja-kpis .caja-kpi:first-child strong:not(.neg) { color:var(--pos); }
+.moto-audit-ui #t-ini .caja-ledger-body :is(#imini,.summary-tile,.home-expense-overview,.home-expense-details,.home-expense-group) { min-width:0;max-width:100%; }
+.moto-audit-ui #t-ini .caja-ledger-body #imini { grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); }
+.moto-audit-ui #t-ini .caja-ledger-body .home-expense-overview[open] .home-expense-details { min-width:0; }
+.moto-audit-ui #t-ini .caja-ledger-body .home-expense-group>summary { min-height:44px;flex-wrap:wrap;gap:2px 6px; }
+.moto-audit-ui #t-ini .caja-ledger-body .home-expense-line>strong { max-width:60%;overflow-wrap:anywhere; }
+@media(max-width:520px){
+  .moto-audit-ui #t-ini .caja-ledger-body #imini { grid-template-columns:minmax(0,1fr); }
+}
+.moto-audit-ui #t-mot { max-width:none; }
+.moto-audit-ui #t-mot.on { display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start; }
+.moto-audit-ui #t-mot > details.card.accordion { margin:0;min-width:0;border-radius:13px; }
+.moto-audit-ui #t-mot > details.card.accordion > summary { min-height:48px; }
+.moto-audit-ui #t-mot > details.card.accordion > summary h2 { min-width:0;font:750 15px/1.25 system-ui,sans-serif !important;text-transform:none;letter-spacing:0; }
+.moto-audit-ui #t-mot > details.card.accordion > .accordion-body { font-size:14px; }
+.moto-audit-ui #t-mot .accordion-body label { font-size:14px; }
+.moto-audit-ui #t-mot .accordion-body :is(small,.mute) { font-size:12px; }
+.moto-audit-ui #t-mot .accordion-body button { min-height:44px;font-size:13px; }
+.moto-audit-ui #t-mot .part-editor > summary { min-height:44px;font-size:13px; }
+.moto-audit-ui .garage-intro {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+  padding:clamp(13px,3vw,22px);border:1px solid var(--caja-hero-frame);border-radius:16px;
+  background:linear-gradient(120deg,#263a5d,#192639 85%);color:var(--ink);
+}
+.moto-audit-ui .garage-copy { min-width:0; }
+.moto-audit-ui .garage-copy .audit-kicker { color:#c5d7f9;font-size:11px; }
+.moto-audit-ui .garage-copy h2 { margin:2px 0;font:800 clamp(21px,5.4vw,33px)/1.12 system-ui,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere; }
+.moto-audit-ui .garage-copy p { margin:4px 0 0;color:#d0ddf2;font-size:13px;overflow-wrap:anywhere; }
+.moto-audit-ui .garage-bike { display:grid;place-items:center;flex:none;color:#f5f7ff; }
+.moto-audit-ui .garage-bike::before { width:clamp(43px,13vw,72px);height:clamp(43px,13vw,72px); }
+.moto-audit-ui .garage-priority { min-width:0;margin:0; }
+.moto-audit-ui .garage-priority h2 { margin:0 0 6px;font:750 16px/1.25 system-ui,sans-serif; }
+.moto-audit-ui #garage-deadlines { display:grid;gap:6px; }
+.moto-audit-ui .garage-deadline { display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;min-width:0; }
+.moto-audit-ui .garage-deadline-icon { flex:none;color:var(--acc); }
+.moto-audit-ui .garage-deadline div { flex:1;min-width:0;overflow-wrap:anywhere; }
+.moto-audit-ui .garage-deadline b { font-size:14px; }
+.moto-audit-ui .garage-deadline small { display:block;color:var(--mute);font-size:12px; }
+.moto-audit-ui .garage-deadline strong { color:var(--ink);font-size:12px;max-width:52%;overflow-wrap:anywhere;text-align:right; }
+.moto-audit-ui .garage-deadline .is-due { color:var(--warn); }
+.moto-audit-ui #garage-deadlines p { margin:1px 0;font-size:13px; }
+.moto-audit-ui #garage-add-maintenance { margin-top:10px;min-height:44px;font-size:14px;text-transform:none; }
+.moto-audit-ui #garage-maintenance { scroll-margin-top:15px; }
+@media(min-width:940px){
+  .moto-audit-ui #t-mot.on { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .moto-audit-ui .garage-intro,.moto-audit-ui .garage-priority { grid-column:1/-1; }
+  .moto-audit-ui #garage-deadlines:has(> .garage-deadline + .garage-deadline) { grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); }
+  .moto-audit-ui #garage-add-maintenance { width:auto; }
+}
+.moto-audit-ui .settings-panel-head { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px; }
+.moto-audit-ui .settings-panel-head h2 { margin:0;font:800 19px/1.2 system-ui,sans-serif; }
+.moto-audit-ui .profile-subview-close { display:inline-flex;align-items:center;justify-content:center;min-height:44px;width:auto;height:auto;max-width:100%;margin:0 0 6px;padding:7px 10px;border-radius:9px;font-size:13px;line-height:1.3; }
+.moto-audit-ui .settings-panel-head .profile-subview-close { margin:0; }
+.moto-audit-ui #t-set.settings-overlay > details.card > summary h2 { font-size:14px !important;letter-spacing:0;text-transform:none; }
+.moto-audit-ui :is(.expense-history-content details>summary,.receipt-link,.shift-remove,.chips button,.payment-week-tabs>button) { min-height:44px; }
+.moto-audit-ui .shift-remove { min-width:44px; }
+.moto-audit-ui #journey-entry-panel .journey-commission-field { margin-top:8px;border-color:var(--line); }
+.moto-audit-ui #vehicle-draft-dialog { width:min(460px,calc(100% - 32px));max-width:none;margin:auto;padding:20px;color:var(--ink);background:var(--card);border:1px solid var(--line); }
+.moto-audit-ui #vehicle-draft-dialog::backdrop { background:rgb(5 10 20 / 70%); }
+.moto-audit-ui #vehicle-draft-dialog .row { display:flex;flex-wrap:wrap;gap:8px; }
+.moto-audit-ui #vehicle-draft-dialog button { flex:1 1 118px;min-height:44px;width:auto;margin:0;font-size:14px; }
+@media(max-width:425px){
+  .moto-audit-ui #vehicle-draft-dialog .row { display:grid;grid-template-columns:minmax(0,1fr); }
+}

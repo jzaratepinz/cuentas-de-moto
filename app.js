@@ -74,6 +74,29 @@ function addCivilMonths(value,months){
 function currentCommission(settings, app, income) {
   return Math.max(0,(settings.cm?.[app]==="fix" ? Number(settings.cf?.[app])||0 : income*(Number(settings.com?.[app])||0)/100));
 }
+// Store the commission rule alongside the paid amount so edits cannot apply today's settings to a past journey.
+function journeyCommissionRule(settings, app) {
+  const commissionMode=settings.cm?.[app]==="fix"?"fix":"pct";
+  const commissionValue=commissionMode==="fix"?currentCommission(settings,app,0):currentCommission(settings,app,100);
+  return {commissionMode,commissionValue};
+}
+function savedJourneyCommissionRule(rows) {
+  // A legacy aggregate can contain several separate fees; the original rule is only certain for one row.
+  if(rows.length!==1)return null;
+  const {commissionMode,commissionValue}=rows[0];
+  if((commissionMode==="fix"&&Number.isSafeInteger(commissionValue)&&commissionValue>=0)||
+     (commissionMode==="pct"&&Number.isFinite(commissionValue)&&commissionValue>=0&&commissionValue<=100)){
+    return {commissionMode,commissionValue};
+  }
+  return null;
+}
+function journeyCommissionChoice(rows, income) {
+  if(!rows.length)return "new";
+  if(rows.reduce((sum,x)=>sum+(Number(x.ing)||0),0)===income)return "unchanged";
+  if(savedJourneyCommissionRule(rows))return "saved";
+  if(rows.every(x=>x.com!=null&&Number(x.com)===0))return "zero";
+  return "manual";
+}
 function num(v){return parseFloat(String(v).replace(",","."))||0}
 var msgTimer;function msg(t){var m=$("msg");m.textContent=t;m.className="show";clearTimeout(msgTimer);msgTimer=setTimeout(function(){m.className=""},2600)}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
@@ -145,12 +168,14 @@ $("saveS").onclick=function(){
   if(!commitEdit(before))return;all();msg("Ajustes guardados");
 };
 $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b.dataset.p;$("fcus").hidden=P!="cus";
-  [].forEach.call($("chips").children,function(c){c.className=c==b?"":"sec"});renderRes()};
+  [].forEach.call($("chips").children,function(c){c.classList.toggle("sec",c!==b);c.setAttribute("aria-pressed",String(c===b))});renderRes()};
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}if(!S.v7){S.v7=1;S.s.fijos=0;S.s.dias=20;settingsMigrated=true}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.payStarts)S.b.payStarts={};for(const name of Object.keys(S.b.payDays))if(!Object.hasOwn(S.b.payStarts,name))Object.defineProperty(S.b.payStarts,name,{value:iso(new Date()).slice(0,7),enumerable:true,writable:true,configurable:true});if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
 function dailyGoalProjection(month,monthStats){
-  var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
+  var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMinHour=Number(goal.minHour??14000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
+  // Explicit invalid ranges are rejected when saved; also normalize older/default ranges when displayed.
+  const goalMaxKm=Math.max(goalMinKm,Number(goal.maxKm??1600)),goalMaxHour=Math.max(goalMinHour,Number(goal.maxHour??30000));
   var budgetTotal=Object.values(S.b.cat||{}).reduce(function(sum,value){return sum+Number(value||0)},0),workDays=Math.max(1,Number(S.s.dias)||20),fixedDaily=budgetTotal/workDays;
   var fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0,stats=monthStats||calc([month+"-01",month+"-31",30]);
   // Una meta por plataforma aplica su comisión exacta sin cambiar comisiones históricas.
@@ -168,8 +193,12 @@ function dailyGoalProjection(month,monthStats){
   return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,commissionLabel,app,isFixed,commissionKnown,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:commissionKnown?netMin:null,netMax:commissionKnown?netMax:null};
 }
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
-var es=b.e.filter(function(x){return x.f.slice(0,7)==m});es.forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
-var mo=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+mo.cashMovement,projection=dailyGoalProjection(m,mo);
+const today=iso(new Date()), current=today.slice(0,7), futureMonth=m>current;
+const es=b.e.filter(x=>x.f.slice(0,7)===m), futurePersonal=es.filter(x=>x.f>today).reduce((sum,x)=>sum+x.v,0);
+es.filter(x=>x.f<=today).forEach(function(x){tot[x.c]=(tot[x.c]||0)+x.v;T+=x.v});Object.keys(tot).forEach(function(k){if(!Object.hasOwn(b.cat,k))ks.push(k)});
+const actual=calc([m+"-01",m===current?today:m+"-31",30],futureMonth?new Set():null);
+const fullMonth=calc([m+"-01",m+"-31",30]),opening=openingBalance(m),rest=opening+actual.cashMovement,projectedBalance=opening+fullMonth.cashMovement;
+const projection=dailyGoalProjection(m,actual);
 const goalMinKm=projection.goalMinKm,goalMaxKm=projection.goalMaxKm,goalMinHour=projection.goalMinHour,goalMaxHour=projection.goalMaxHour,kmShift=projection.kmShift,hoursShift=projection.hoursShift;
 const budgetTotal=projection.budgetTotal,workDays=projection.workDays,fixedMonth=projection.fixedMonth,fixedDaily=projection.fixedDaily;
 const fuelPerKm=projection.fuelPerKm,maintenancePerKm=projection.maintenancePerKm,commissionPct=projection.commissionPct;
@@ -177,6 +206,7 @@ const requiredKm=projection.requiredKm,minimumKmShift=projection.minimumKmShift,
 const targetMin=projection.targetMin,targetMax=projection.targetMax,commissionMin=projection.commissionMin,commissionMax=projection.commissionMax,dailyCosts=projection.dailyCosts,netMin=projection.netMin,netMax=projection.netMax;
 const remaining=budgetTotal-T,overBudget=remaining<0,moneyInput=value=>moneyField(value);
 $("bbal").innerHTML='<div class="budget-kpis"><div class="budget-kpi metric-card"><span>Presupuesto</span><b>'+cop(budgetTotal)+'</b></div><div class="budget-kpi metric-card"><span>Gastado</span><b>'+cop(T)+'</b></div><div class="budget-kpi metric-card budget-state '+(overBudget?'is-over':'is-available')+'"><span>'+(overBudget?'Excedido':'Por gastar')+'</span><b class="'+(overBudget?"neg":"pos")+'">'+cop(Math.abs(remaining))+'</b></div></div>'+
+(futurePersonal?'<p class="mute">Gastos personales con fecha futura: '+cop(futurePersonal)+'. No descontados de Gastado.</p>':"")+
 '<div class="budget-projection"><h3>Proyección automática de ingresos</h3>'+
 row("Tarifa mínima por km",cop(goalMinKm))+row("Tarifa máxima por km",cop(goalMaxKm))+
 row("Valor mínimo por hora",cop(goalMinHour))+row("Valor máximo por hora",cop(goalMaxHour))+
@@ -187,7 +217,7 @@ row("Gastos fijos del mes (suma de presupuestos)",cop(fixedMonth))+row("Gastos f
 row("Gasolina por jornada",cop(fuelDaily))+row("Mantenimiento por jornada",cop(maintenanceDaily))+
 row(esc(projection.commissionLabel)+(!projection.commissionKnown?"":projection.isFixed?" por jornada":" · "+commissionPct.toLocaleString("es-CO",{maximumFractionDigits:1})+" %"),!projection.commissionKnown?"Por calcular":commissionMin===commissionMax?cop(commissionMin):cop(commissionMin)+" – "+cop(commissionMax))+
 (!projection.app?'<p class="mute">Si trabajas con una tarifa fija, elige esa plataforma en Configurar meta diaria para que se descuente en pesos.</p>':"")+
-row("Disponible neto estimado por jornada",projection.commissionKnown?cop(netMin)+" – "+cop(netMax):"Por calcular")+'</div>'+
+row("Disponible neto estimado por jornada",projection.commissionKnown?cop(Math.min(netMin,netMax))+" – "+cop(Math.max(netMin,netMax)):"Por calcular")+'</div>'+
 '<details class="accordion budget-goals"><summary data-icon="settings"><h3>Configurar meta diaria</h3></summary><div class="budget-goal-fields">'+
 '<label>Tarifa mínima por km<input data-pesos id="goal-min-km" inputmode="numeric" value="'+moneyInput(goalMinKm)+'"></label>'+
 '<label>Tarifa máxima por km<input data-pesos id="goal-max-km" inputmode="numeric" value="'+moneyInput(goalMaxKm)+'"></label>'+
@@ -198,7 +228,10 @@ row("Disponible neto estimado por jornada",projection.commissionKnown?cop(netMin
 '<label>Días trabajados al mes<input id="goal-work-days" inputmode="numeric" min="1" max="31" value="'+workDays+'"></label>'+
  '<label>Plataforma para calcular la comisión<select id="goal-app"><option value="">Automática (estimación)</option>'+APPS.map(name=>'<option value="'+esc(name)+'"'+(name===projection.app?' selected':'')+'>'+esc(name)+'</option>').join("")+'</select></label>'+
 '<button type="button" id="saveDailyGoal" data-icon="check">Guardar metas</button></div></details>'+
-'<div class="budget-bank-balance"><h3>Saldo del mes</h3>'+row("Saldo inicial",cop(opening))+row("Ingresos de moto menos comisiones y gastos pagados",cop(mo.cashMovement+T))+row("Gastos personales","− "+cop(T))+row("Disponible",cop(rest),rest>=0?"pos":"neg")+'</div>';
+'<div class="budget-bank-balance"><h3>'+ (futureMonth?"Saldo proyectado del mes":"Caja del mes") +'</h3>'+
+row(futureMonth?"Saldo inicial proyectado":"Saldo inicial",cop(opening))+
+(!futureMonth ? row("Ingresos de moto menos comisiones y gastos de moto",cop(actual.cashMovement+T))+row("Gastos personales registrados al corte","− "+cop(T))+row(m===current?"Caja al día":"Caja al cierre del mes",cop(rest),rest>=0?"pos":"neg") : "")+
+((futureMonth||projectedBalance!==rest)?row("Caja proyectada con movimientos ya fechados",cop(projectedBalance),projectedBalance>=0?"pos":"neg")+'<p class="mute">Incluye movimientos registrados con fecha futura; no son pagos realizados ni se incluyen automáticamente las obligaciones aún sin registro.</p>':"")+'</div>';
 $("saveDailyGoal").onclick=function(){const values={minKm:money($("goal-min-km").value),maxKm:money($("goal-max-km").value),minHour:money($("goal-min-hour").value),maxHour:money($("goal-max-hour").value),kmShift:num($("goal-km-shift").value),hoursShift:num($("goal-hours-shift").value),workDays:money($("goal-work-days").value)};
 if(Object.values(values).some(value=>!Number.isFinite(value)||value<=0)||values.workDays>31){msg("Completa las siete metas con valores válidos mayores que cero");return}
 if(values.maxKm<values.minKm||values.maxHour<values.minHour){msg("Los valores máximos deben ser iguales o mayores que los mínimos");return}
@@ -210,7 +243,7 @@ $("bdon").innerHTML=T?'<div style="text-align:center">'+sv+'</svg></div>'+lg:'<p
 var h="";ks.forEach(function(k,i){var bud=Object.hasOwn(b.cat,k)?Number(b.cat[k])||0:0,sp=tot[k]||0;if(!bud&&!sp)return;var ratio=bud?sp/bud:0,p=bud?Math.min(100,Math.round(ratio*100)):0,over=bud>0&&sp>bud,warning=bud>0&&!over&&ratio>=.8,state=over?'is-over':warning?'is-warning':bud?'is-healthy':'is-unbudgeted',status=!bud?'Sin presupuesto':over?'Excedido por '+cop(sp-bud):'Disponible '+cop(Math.max(0,bud-sp));h+='<article class="budget-category-progress metric-card '+state+'"><div class="budget-category-heading"><b>'+esc(k)+'</b><span>'+cop(sp)+(bud?' de '+cop(bud):'')+'</span></div><div class="budget-progress" role="progressbar" aria-label="Avance de '+esc(k)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><div class="budget-progress-fill" style="width:'+p+'%"></div></div><small class="budget-category-status">'+status+'</small></article>'});
 $("bbars").innerHTML=h||'<p class="mute">Define un presupuesto por categoría para ver el avance.</p>';
 var bl=es.slice().sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
-$("bhist").innerHTML=bl.length?bl.map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal" data-icon="edit">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
+$("bhist").innerHTML=bl.length?bl.map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.f>today?' · Fecha futura':'')+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal" data-icon="edit">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
 $("f").onchange=loadDay;fix();buildDay();loadDay();
 $("bm").value=iso(new Date()).slice(0,7);$("bm").onchange=renderBud;
 var BK=[];
@@ -260,12 +293,84 @@ $("bcat").onclick=event=>{
 var IP="hoy",DOCS=["SOAT","Tecnomecánica","Seguro"];
 function rng(p,q){var t=new Date(),e=iso(t),a=new Date(t);if(p=="cus")return[$(q+"c1").value||e,$(q+"c2").value||e,1];if(p=="ant")return[iso(new Date(t.getFullYear(),t.getMonth()-1,1)),iso(new Date(t.getFullYear(),t.getMonth(),0)),1];if(p=="hoy")return[e,e,1];if(p=="semana"){const w=currentWeek(t);return[w.start,e,t.getDay()||7]}if(p=="mes"){a.setDate(t.getDate()-29);return[iso(a),e,30]}return[iso(new Date(t.getFullYear(),t.getMonth(),1)),e,t.getDate()]}
 function bump(k){if(k>(S.mo.km||0))S.mo.km=k}
-function renderMoto(){renderVehicles();var m=S.mo||{};$("mp").value=m.placa||"";$("ma").value=m.anio||"";$("mbrand").value=m.marca||"";$("mline").value=m.linea||"";$("mcc").value=m.cc||"";$("mreg").value=m.matricula||"";$("mdept").value=m.departamento||"";$("mval").value=moneyField(m.avaluo||"");$("mrate").value=String(m.tarifa||1.5).replace(".",",");$("mc").value=m.color||"";$("mk").value=m.km||"";$("vehicle-data-note").textContent="Datos de placa no se consultan automáticamente: RUNT solicita placa y documento del propietario. Ingresa los datos de tu tarjeta y confirma avalúo y vencimientos en fuentes oficiales.";
+// The form is a draft until its own save succeeds. A vehicle change must never
+// implicitly discard it, nor write it into the destination vehicle.
+const vehicleFichaFields=["mp","ma","mbrand","mline","mcc","mreg","mdept","mval","mrate","mc","mk"];
+let vehicleFichaBaseline="",vehicleTransition=null;
+function vehicleFichaSignature(){return JSON.stringify(vehicleFichaFields.map(id=>[$(id).value.trim(),$(id).validity.badInput]));}
+function vehicleFichaError(id,message){
+  const field=$(id);
+  field.closest("details")?.setAttribute("open","");
+  field.focus();field.setCustomValidity(message);field.reportValidity();msg(message);return false;
+}
+for(const id of vehicleFichaFields){
+  for(const event of ["input","change"])$(id).addEventListener(event,()=>$(id).setCustomValidity(""));
+}
+function saveVehicleFicha(){
+  for(const id of vehicleFichaFields)$(id).setCustomValidity("");
+  const value=id=>$(id).value.trim(),placa=value("mp").toUpperCase(),anio=value("ma"),matricula=value("mreg");
+  const numberOf=id=>$(id).validity.badInput?null:parseMeasure(value(id));
+  const cc=numberOf("mcc"),km=parseCOP(value("mk")),avaluo=parseCOP(value("mval")),tarifa=numberOf("mrate");
+  if(placa&&(!/^[A-Z0-9][A-Z0-9 -]{0,18}[A-Z0-9]$/.test(placa)||!/[A-Z0-9]{2}/.test(placa.replace(/[^A-Z0-9]/g,""))))return vehicleFichaError("mp","Escribe una placa válida, con letras o números.");
+  if(anio&&!/^(19|20)\d{2}$/.test(anio))return vehicleFichaError("ma","Escribe un año modelo de cuatro cifras.");
+  if(cc===null||!Number.isSafeInteger(cc)||(value("mcc")&&cc<=0))return vehicleFichaError("mcc","Escribe un cilindraje entero mayor que cero.");
+  if(km===null)return vehicleFichaError("mk","Escribe un kilometraje entero, sin valores negativos.");
+  if(avaluo===null)return vehicleFichaError("mval","Escribe un avalúo válido en pesos enteros.");
+  if(tarifa===null||tarifa>100)return vehicleFichaError("mrate","Escribe una tarifa entre 0 y 100 %.");
+  if(matricula&&!Number.isFinite(civilSerial(matricula)))return vehicleFichaError("mreg","Escribe una fecha de matrícula válida.");
+  const before=structuredClone(S);
+  S.mo={...S.mo,placa,anio,marca:value("mbrand"),linea:value("mline"),cc,matricula,departamento:value("mdept"),avaluo,
+    tarifa:value("mrate")?tarifa:1.5,color:value("mc"),km};
+  if(!commitEdit(before))return false;
+  all();msg("Ficha guardada y obligaciones recalculadas");return true;
+}
+function continueVehicleTransition(chosen){
+  storeActiveVehicle();const before=structuredClone(S);
+  if(chosen){
+    if(!S.vehicles.some(v=>v.id===chosen))return;
+    S.activeVehicleId=chosen;restoreActiveVehicle();
+  }else{
+    const id="moto-"+uid();S.mo={};S.doc={};S.p27={};S.ov={};S.ohist=[];S.m=[];S.t=[];S.dp={};S.iv={};S.pc={};S.cx=[];
+    S.activeVehicleId=id;S.vehicles.push(vehicleSnapshot(id));
+  }
+  if(!commitEdit(before)){$("vehicle-select").value=S.activeVehicleId;return;}
+  all();resetVehicleEditors();msg(chosen?"Vehículo cambiado":"Nueva moto agregada. Completa su ficha");
+}
+function openVehicleDraftDialog(chosen){
+  let dialog=$("vehicle-draft-dialog");
+  if(!dialog){
+    dialog=document.createElement("dialog");dialog.id="vehicle-draft-dialog";dialog.className="card";
+    dialog.setAttribute("aria-labelledby","vehicle-draft-title");
+    dialog.innerHTML='<h2 id="vehicle-draft-title">Cambios sin guardar</h2><p>Decide qué hacer con los cambios de la ficha de la moto actual.</p><div class="row"><button type="button" data-action="stay" class="sec" autofocus>Seguir editando</button><button type="button" data-action="discard" class="sec">Descartar cambios</button><button type="button" data-action="save" data-icon="check">Guardar ficha y continuar</button></div>';
+    $("t-mot").append(dialog);
+    dialog.addEventListener("close",()=>{if(!dialog.open)vehicleTransition=null;});
+    dialog.addEventListener("click",event=>{
+      const action=event.target.closest("button[data-action]")?.dataset.action;
+      if(!action||!vehicleTransition)return;
+      const next=vehicleTransition;vehicleTransition=null;dialog.close();
+      if(action==="stay")return;
+      if(action==="save"&&!saveVehicleFicha())return;
+      continueVehicleTransition(next.chosen);
+    });
+  }
+  vehicleTransition={chosen};dialog.showModal();
+}
+function requestVehicleTransition(chosen){
+  if(vehicleFichaBaseline!==vehicleFichaSignature()){openVehicleDraftDialog(chosen);return;}
+  if(!chosen&&!confirm("¿Agregar otra moto? La ficha y el historial de la actual se conservan."))return;
+  continueVehicleTransition(chosen);
+}
+function renderMoto(){renderVehicles();var m=S.mo||{};$("mp").value=m.placa||"";$("ma").value=m.anio||"";$("mbrand").value=m.marca||"";$("mline").value=m.linea||"";$("mcc").value=m.cc||"";$("mreg").value=m.matricula||"";$("mdept").value=m.departamento||"";$("mval").value=moneyField(m.avaluo||"");$("mrate").value=String(m.tarifa??1.5).replace(".",",");$("mc").value=m.color||"";$("mk").value=m.km||"";$("vehicle-data-note").textContent="Datos de placa no se consultan automáticamente: RUNT solicita placa y documento del propietario. Ingresa los datos de tu tarjeta y confirma avalúo y vencimientos en fuentes oficiales.";vehicleFichaBaseline=vehicleFichaSignature();
 var l=[];S.m.forEach(function(x){l.push({k:"m",id:x.id,f:x.f,a:esc(x.c)+" · "+cop(x.v),b:x.km+" km"+(x.n?" · "+esc(x.n):"")})});l.sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
 $("mhist").innerHTML=l.length?l.slice(0,15).map(function(x){return'<div class="item"><div><div>'+x.a+'</div><div class="mute">'+dmy(x.f)+" · "+x.b+'</div></div><button type="button" class="x" data-k="'+x.k+'" data-id="'+x.id+'" aria-label="Borrar registro" data-icon="trash">Borrar</button></div>'}).join(""):'<p class="mute">Sin registros de la moto todavía.</p>'}
 $("mf").value=iso(new Date());
-$("ichips").onclick=function(e){var b=e.target.closest("button");if(!b)return;IP=b.dataset.p;$("icus").hidden=IP!="cus";[].forEach.call($("ichips").children,function(c){c.className=c==b?"":"sec"});renderIni();renderIni2()};
-$("vehicle-select").onchange=function(){storeActiveVehicle();const chosen=$("vehicle-select").value;const before=structuredClone(S);S.activeVehicleId=chosen;restoreActiveVehicle();if(!commitEdit(before)){$("vehicle-select").value=S.activeVehicleId;return;}all();resetVehicleEditors();msg("Vehículo cambiado")};$("add-vehicle").onclick=function(){if(!confirm("Vas a crear otra moto y cambiar a ella. La actual se conservará; guarda antes cualquier cambio pendiente en la ficha. ¿Continuar?"))return;const before=structuredClone(S);storeActiveVehicle();var id="moto-"+uid();S.mo={};S.doc={};S.p27={};S.ov={};S.ohist=[];S.m=[];S.t=[];S.dp={};S.iv={};S.pc={};S.cx=[];S.activeVehicleId=id;S.vehicles.push(vehicleSnapshot(id));if(!commitEdit(before))return;all();resetVehicleEditors();msg("Nueva moto agregada. Completa su ficha")};$("mfs").onclick=function(){const before=structuredClone(S);S.mo={...S.mo,placa:$("mp").value.trim(),anio:$("ma").value.trim(),marca:$("mbrand").value.trim(),linea:$("mline").value.trim(),cc:num($("mcc").value),matricula:$("mreg").value,departamento:$("mdept").value,avaluo:money($("mval").value),tarifa:num($("mrate").value),color:$("mc").value.trim(),km:num($("mk").value)};if(!commitEdit(before))return;all();msg("Ficha guardada y obligaciones recalculadas")};
+$("ichips").onclick=function(e){var b=e.target.closest("button");if(!b)return;IP=b.dataset.p;$("icus").hidden=IP!="cus";[].forEach.call($("ichips").children,function(c){c.classList.toggle("sec",c!==b);c.setAttribute("aria-pressed",String(c===b))});renderIni();renderIni2()};
+$("vehicle-select").onchange=function(){
+  const chosen=this.value;this.value=S.activeVehicleId;
+  if(chosen&&chosen!==S.activeVehicleId)requestVehicleTransition(chosen);
+};
+$("add-vehicle").onclick=()=>requestVehicleTransition(null);
+$("mfs").onclick=saveVehicleFicha;
 function reserveLine(label, amount, detail) {
   return '<div class="kv reserve-line"><span>' + label + '</span><b class="reserve-amount">' +
     cop(amount) + '</b>' + (detail ? '<small class="mute">' + detail + '</small>' : "") + '</div>';
@@ -363,6 +468,7 @@ document.addEventListener("click",function(e){
     mastShortcutReturnTab="ini";
     showTab(returnTab||"ini");
     $("profile-menu").open=returnToMenu;
+    (returnToMenu?$("profile-trigger"):(document.querySelector(".mast [data-go=bud]")||$("ttl"))).focus({preventScroll:true});
     return;
   }
   var scrollTarget=e.target.closest("[data-scroll-to]");if(scrollTarget){var target=$(scrollTarget.dataset.scrollTo);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});return}
@@ -389,11 +495,27 @@ document.addEventListener("click",function(e){
     }
     $("profile-menu").open=false;
     showTab(b.dataset.go);
+    $("ttl").focus({preventScroll:true});
     return;
   }
   if(settingsOverlayOpen&&!e.target.closest("#t-set"))closeSettingsOverlay();
+  if(!e.target.closest("#profile-menu")&&$("profile-menu").open)$("profile-menu").open=false;
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSettingsOverlay()});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape"||e.defaultPrevented||e.target.closest?.("dialog[open]"))return;
+  if(settingsOverlayOpen){closeSettingsOverlay();return;}
+  const profile=$("profile-menu"), photo=$("profile-photo-actions");
+  if(profile.open&&(!photo||photo.hidden)){profile.open=false;$("profile-trigger").focus({preventScroll:true});}
+});
+document.querySelector(".skip-to-content").addEventListener("click",function(e){
+  e.preventDefault();$("app-content").focus();
+});
+$("garage-add-maintenance").onclick=function(){
+  const editor=$("garage-maintenance");
+  editor.open=true;
+  editor.scrollIntoView({block:"start"});
+  editor.querySelector("summary").focus({preventScroll:true});
+};
 function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.f>L[x.c].f||(x.f===L[x.c].f&&x.km>=L[x.c].km))L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
 function alerts(){var a=[],km=S.mo.km||0,t0=civilSerial(iso(new Date())),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((civilSerial(f)-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
 var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&km&&x.left<=300)m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
@@ -516,9 +638,9 @@ $("csv").onclick=function(){
 };
 $("bk").onclick=function(){var t="";try{t=localStorage.getItem(currentBackupKey())||""}catch(e){}if(!t){msg("No hay respaldo inicial");return}copyT(t)};
 var TT={ini:"Inicio",reg:"Ingresos",gas:"Gastos",res:"Finanzas",mot:"Mi moto",mas:"Más",bud:"Presupuesto",set:"Ajustes"};
-function setTtl(t){$("ttl").textContent=(TT[t]||"Cuentas de moto").toLocaleUpperCase("es-CO")}
+function setTtl(t){const title=TT[t]||"Cuentas de moto";$("ttl").textContent=title[0]+title.slice(1).toLocaleLowerCase("es-CO")}
 function showTab(t){if(settingsOverlayOpen)closeSettingsOverlay();[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"mas":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":"";if(c.dataset.t===h)c.setAttribute("aria-current","page");else c.removeAttribute("aria-current")});setTtl(t);refreshDateWeekdays();window.scrollTo(0,0)}
-document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(!b)return;showTab(b.dataset.t)});
+document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(!b)return;showTab(b.dataset.t);$("ttl").focus({preventScroll:true})});
 function syncApps(){APPS=["Didi","Picap","Uber","Yango","inDrive"].concat(S.ax||[])}
 function cn(n){return new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n||0))}
 function buildDay() {
@@ -526,6 +648,31 @@ function buildDay() {
   $("approws").innerHTML = fields.map(({id, name}) =>
     '<label class="income-field"><span>' + esc(name) + '</span><input id="' + esc(id) +
     '" data-pesos inputmode="numeric" placeholder="$0"></label>').join("");
+  let manual=$("journey-commission-fields");
+  if(!manual){
+    manual=document.createElement("div");manual.id="journey-commission-fields";manual.hidden=true;
+    $("approws").after(manual);
+  }
+  manual.innerHTML=APPS.map((name,index)=>'<div class="card journey-commission-field" id="journey-commission-row-'+index+'" hidden><label for="journey-commission-'+index+'">Comisión de esta jornada · '+esc(name)+'</label><input id="journey-commission-'+index+'" type="text" data-pesos inputmode="numeric" placeholder="Ej. $18.000" aria-describedby="journey-commission-note-'+index+'"><small id="journey-commission-note-'+index+'" class="mute"></small></div>').join("");
+}
+function updateJourneyCommissionFields(clear){
+  const day=$("f").value||iso(new Date());
+  const manual=$("journey-commission-fields");
+  let visible=false;
+  APPS.forEach((app,index)=>{
+    const input=$("journey-commission-"+index),wrapper=$("journey-commission-row-"+index);
+    if(clear)input.value="";
+    const income=parseCOP($("i_"+app).value);
+    const rows=S.d.filter(row=>row.f===day&&row.app===app);
+    const show=!!income&&journeyCommissionChoice(rows,income)==="manual";
+    wrapper.hidden=!show;
+    if(!show)return;
+    visible=true;
+    const known=rows.every(row=>row.com!=null);
+    const saved=known?" Comisión registrada antes de corregir el ingreso: "+cop(rows.reduce((sum,row)=>sum+(Number(row.com)||0),0))+".":" Esta jornada no tenía una comisión guardada.";
+    $("journey-commission-note-"+index).textContent="No conocemos la tarifa original."+saved+" Escribe el importe real en pesos (0 si no hubo comisión). No se usará la tarifa actual.";
+  });
+  manual.hidden=!visible;
 }
 // Cambia entre el registro diario y el historial sin desmontar los datos de cada vista.
 $("journey-tabs").addEventListener("click", function(event) {
@@ -588,9 +735,9 @@ function updateDayValue() {
   const total = Array.from($("approws").querySelectorAll("input")).reduce((sum, input) => sum + money(input.value), 0);
   $("day-value").textContent = cop(total);
 }
-$("approws").oninput = updateDayValue;
-function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved}
-function loadDay(){const shiftRows=$("shift-rows");while(shiftRows.children.length>1)shiftRows.lastElementChild.remove();for(const input of shiftRows.querySelectorAll("input"))input.value="";$("shift-total").textContent="";var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
+$("approws").oninput = ()=>{updateDayValue();updateJourneyCommissionFields(false)};
+function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved; $("journey-save-note").textContent="Las plataformas ya registradas conservan su comisión original o te piden confirmarla. Una plataforma nueva en la jornada usa su tarifa actual."}
+function loadDay(){const shiftRows=$("shift-rows");while(shiftRows.children.length>1)shiftRows.lastElementChild.remove();for(const input of shiftRows.querySelectorAll("input"))input.value="";$("shift-total").textContent="";var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState();updateJourneyCommissionFields(true)}
 $("addD").onclick=function(){
   const f=$("f").value||iso(new Date()),updating=S.d.some(x=>x.f===f);
   const shifts=shiftHours();
@@ -599,21 +746,31 @@ $("addD").onclick=function(){
   const km=parseMeasure($("km").value),h=parseMeasure($("h").value),extra=parseCOP($("xp").value);
   if(km===null||h===null||h>24||extra===null)return msg("Revisa los kilómetros, horas (máximo 24) e ingresos adicionales.");
   const rows=[];
-  for(const a of APPS){
+  for(const [index,a] of APPS.entries()){
     const v=parseCOP($("i_"+a).value);
     if(v===null)return msg("Escribe el ingreso de "+a+" en pesos completos; ejemplo: 25.000.");
     if(!v)continue;
-    const old=S.d.filter(x=>x.f===f&&x.app===a);
-    const sameIncome=old.length>0&&old.reduce((sum,x)=>sum+x.ing,0)===v;
-    const com=sameIncome?(old.every(x=>x.com!=null)?old.reduce((sum,x)=>sum+x.com,0):null):Math.round(currentCommission(S.s,a,v));
-    rows.push({id:uid(),f,app:a,ing:v,com,km:0,h:0,day:1});
+    const old=S.d.filter(x=>x.f===f&&x.app===a), choice=journeyCommissionChoice(old,v);
+    if(choice==="unchanged"){
+      rows.push(...old.map(row=>({...row,km:0,h:0,day:1})));
+      continue;
+    }
+    const rule=choice==="new"?journeyCommissionRule(S.s,a):choice==="saved"?savedJourneyCommissionRule(old):null;
+    let com=rule?(rule.commissionMode==="fix"?rule.commissionValue:Math.round(v*rule.commissionValue/100)):0;
+    if(choice==="manual"){
+      const input=$("journey-commission-"+index), raw=input.value.trim();
+      updateJourneyCommissionFields(false);
+      com=parseCOP(raw);
+      if(!raw||com===null){input.focus();return msg("Confirma la comisión histórica de "+a+" (0 si no hubo).");}
+    }
+    rows.push({id:old.length===1?(old[0].id??uid()):uid(),f,app:a,ing:v,com,km:0,h:0,day:1,...(rule||{})});
   }
   if(!rows.length)return msg("Escribe lo que ganaste en al menos una app");
   const before=structuredClone(S),x=S.x[f];
   S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h};
   if(!x||((x.bon||0)+(x.prop||0)+(x.otr||0))!==extra)S.x[f]={bon:0,prop:extra,otr:0};
   if(!commitEdit(before))return;
-  all();updateJourneySaveState();msg(updating?"Jornada actualizada":"Jornada guardada");
+  all();updateJourneySaveState();updateJourneyCommissionFields(true);msg(updating?"Jornada actualizada":"Jornada guardada");
 };
 $("histI").onclick=function(e){var b=e.target.closest("button");if(!b)return;var f=b.dataset.f;if(b.dataset.a=="e"){$("journey-register-tab").click();$("f").value=f;loadDay();window.scrollTo(0,0);msg("Jornada cargada: edítala y guárdala");return}cdel(b,function(){const before=structuredClone(S);S.d=S.d.filter(function(y){return y.f!=f});delete S.k[f];delete S.x[f];if(!commitEdit(before))return;all();msg("Jornada borrada")})};
 function renderAx(){$("apl").innerHTML=(S.ax||[]).map(function(a){var u=S.d.some(function(x){return x.app==a});return'<div class="item"><span>'+esc(a)+'</span>'+(u?'<span class="mute">con registros</span>':'<button type="button" class="x" data-icon="trash" data-a="'+esc(a)+'">Borrar</button>')+'</div>'}).join("")}
@@ -660,12 +817,15 @@ function dmy(f){return fd(f)}
 // Caja only presents totals already used by Inicio and Finanzas; no entries are written here.
 function renderCaja(o, monthlyCash){
   const items=[
+    ["Neto operativo",o.neta,"No resta gastos personales"],
+    ["Reserva sugerida",o.eg+o.em+o.ob,"Estimación; no se descuenta"],
     ["Ingresos",o.ing,"Brutos del período"],
-    ["Costos de operación",o.com+o.comb+o.mant+o.gas+o.fijos,"Incluye comisiones"],
-    ["Caja calculada",monthlyCash,"Saldo del mes al día de hoy"],
-    ["Reserva sugerida",o.eg+o.em+o.ob,"Estimación, no un gasto adicional"]
+    ["Costos de operación",o.com+o.comb+o.mant+o.gas+o.fijos,"Incluye comisiones"]
   ];
-  $("caja-hero").replaceChildren($("imini").querySelector(".summary-net"));
+  const today=iso(new Date());
+  const monthLabel=new Intl.DateTimeFormat("es-CO",{month:"long",timeZone:"UTC"}).format(new Date(today+"T12:00:00Z"));
+  $("imini").querySelector(".summary-net")?.remove();
+  $("caja-hero").innerHTML='<article class="caja-current"><div class="caja-current-label"><h3 data-icon="wallet">Caja calculada</h3><span>'+esc(monthLabel)+' · hasta el día '+Number(today.slice(-2))+'</span></div><strong class="'+(monthlyCash<0?"neg":"")+'">'+cop(monthlyCash)+'</strong><p>Saldo inicial + ingresos − gastos y comisiones registrados.</p></article>';
   $("caja-kpis").innerHTML=items.map(([label,value,note])=>
     '<article class="card caja-kpi"><h3>'+esc(label)+'</h3><strong class="'+(value<0?'neg':'')+'">'+cop(value)+'</strong><small>'+esc(note)+'</small></article>'
   ).join("");
@@ -956,7 +1116,7 @@ function dd(d){return Math.round((new Date(d).getTime()-new Date(iso(new Date())
 function addYearsISO(day, years){const [y,m,d]=day.split("-").map(Number),target=y+years,last=new Date(target,m,0).getDate();return target+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0")}
 function obligationDate(name){if(S.doc[name])return S.doc[name];if(name!=="Tecnomecánica"||!S.mo?.matricula)return"";let due=addYearsISO(S.mo.matricula,2),today=iso(new Date()),guard=0;while(due<today&&guard++<80)due=addYearsISO(due,1);return due}
 function soatReference(){if(new Date().getFullYear()!==2026)return null;const cc=Number(S.mo?.cc)||0;if(!cc)return null;return cc<100?256200:cc<=200?343300:761400}
-function taxReference(){if(new Date().getFullYear()!==2026)return null;const m=S.mo||{},cc=Number(m.cc)||0,base=Number(m.avaluo)||0,rate=num(m.tarifa||1.5);if(!cc)return null;if(cc<=125)return 0;if(!base||!rate)return null;return Math.round(base*rate/100)}
+function taxReference(){if(new Date().getFullYear()!==2026)return null;const m=S.mo||{},cc=Number(m.cc)||0,base=Number(m.avaluo)||0,rate=Number(m.tarifa??1.5);if(cc<=0)return null;if(cc<=125)return 0;if(base<=0||!Number.isFinite(rate)||rate<0||rate>100)return null;return Math.round(base*rate/100)}
 function oblList(){var r=[];OBL.forEach(function(n){var d=obligationDate(n);if(!d)return;var k=OK[n],v=projectedValue(k);r.push({n:n,d:d,days:dd(d),v:v})});return r.sort(function(x,y){return x.days-y.days})}
 function oblAlerts(){var l=oblList().filter(x=>x.days<=(Number(S.remindDays)||30)).slice(0,3),services=nextM().filter(function(x){return x.urg}).slice(0,3),T=0,h=l.map(function(x){T+=x.v;return'<div class="al"><div class="alh"><b>'+esc(obligationLabel(x.n))+'</b><span class="'+(x.days<=(Number(S.remindDays)||30)?"neg":"")+'">'+(x.days<0?"Vencida hace "+(-x.days)+(x.days==-1?" día":" días"):x.days==0?"Vence hoy":x.days==1?"Falta 1 día":"Faltan "+x.days+" días")+'</span></div><div class="mute">Vence: '+fd(x.d)+'</div><div>A pagar: <b>'+(x.v>0?cop(x.v):"sin valor")+'</b></div></div>'}).join("");h+=services.map(function(x){var status=[];if(x.left!=null&&S.mo.km)status.push(x.left<0?"Pasado por "+(-x.left)+" km":"Toca en "+x.left+" km");if(x.dleft!=null)status.push(x.dleft<0?"Vencido hace "+(-x.dleft)+" días":x.dleft===0?"Toca hoy":"Toca en "+x.dleft+" días");return'<div class="al"><div class="alh"><b data-icon="wrench">'+esc(x.c)+'</b><span class="neg">'+status.join(" · ")+'</span></div><div class="mute">Último servicio: '+fd(x.last)+' · '+x.lastKm+' km</div></div>'}).join("");if(!h)return'<p class="mute">Sin vencimientos próximos. Registra mantenimientos en Mi moto para activar recordatorios.</p>';return h+(T?'<div class="kv"><span>Reserva para obligaciones</span><b>'+cop(T)+'</b></div>':'')+'<button type="button" class="go sec" data-icon="moto" data-go="mot">Revisar Mi moto</button>'}
 function obligationLabel(name){return name==="Tecnomecánica"?"Tecno":name}
@@ -966,6 +1126,26 @@ function loadOb() {
   $("obv").value=obligationDate(name) || "";
   $("obb").value=cop(projectedValue(OK[name]));
   updateDateWeekday($("obv"));
+}
+// Solo presentation: the existing obligations and maintenance calculators remain authoritative.
+function renderGarage(){
+  const m=S.mo||{};
+  $("garage-model").textContent=[m.marca,m.linea].filter(Boolean).join(" ")||"Mi garaje";
+  $("garage-facts").textContent=[m.placa&&"Placa "+m.placa,m.color,Number(m.km)>0&&Number(m.km).toLocaleString("es-CO")+" km"].filter(Boolean).join(" · ")||"Guarda la ficha para identificar tu moto.";
+  const rows=oblList().slice(0,2).map(x=>({
+    title:x.n, tag:"Documento", icon:"shield",
+    text:x.days<0?"Vencido hace "+(-x.days)+(x.days===-1?" día":" días"):x.days===0?"Vence hoy":"En "+x.days+(x.days===1?" día":" días"),
+    alert:x.days<=(Number(S.remindDays)||30)
+  }));
+  const upcoming=nextM().filter(x=>x.nd||(x.left!=null&&Number(m.km)>0));
+  const service=upcoming.find(x=>x.urg)||upcoming[0];
+  if(service){
+    const statuses=[];
+    if(service.left!=null&&Number(m.km)>0)statuses.push(service.left<0?"Pasado "+(-service.left)+" km":service.left===0?"Toca ahora":"En "+service.left+" km");
+    if(service.nd)statuses.push(service.dleft<0?"Pasado "+(-service.dleft)+(service.dleft===-1?" día":" días"):service.dleft===0?"Toca hoy":"En "+service.dleft+(service.dleft===1?" día":" días"));
+    rows.push({title:service.c,tag:"Mantenimiento",icon:"wrench",text:statuses.join(" · "),alert:service.urg});
+  }
+  $("garage-deadlines").innerHTML=rows.length?rows.map(row=>'<div class="garage-deadline"><span aria-hidden="true" class="garage-deadline-icon" data-icon="'+row.icon+'"></span><div><b>'+esc(row.title)+'</b><small>'+row.tag+'</small></div><strong class="'+(row.alert?"is-due":"")+'">'+esc(row.text)+'</strong></div>').join(""):'<p class="mute">Sin fechas por mostrar. Registra tus documentos y mantenimientos para verlos aquí.</p>';
 }
 function renderOb() {
   $("ob-remind").value=String(S.remindDays||30);
@@ -979,6 +1159,7 @@ function renderOb() {
   $("ob-help").innerHTML='<b>Referencias para 2026</b><p class="mute">'+(soat!=null?'SOAT para '+cc+' cc: '+cop(projectedValue("soat"))+' según tarifa oficial por cilindraje. ':'Ingresa el cilindraje en la ficha para calcular el SOAT 2026. ')+(cc>0&&cc<=125?'Hasta 125 cc no causa impuesto vehicular nacional; pueden aplicar derechos locales. ':cc>125?(tax!=null?'Impuesto 2026 estimado: '+cop(tax)+' con el avalúo y tarifa digitados. ':'Ingresa avalúo oficial y tarifa de Hacienda para estimar el impuesto. '):'')+'La tecnomecánica no tiene un precio único por modelo: cambia según el CDA y la antigüedad. En 2026 toma como referencia aproximada $207.836–$247.290; registra el valor exacto que cotice tu CDA. La RTM inicial se estima a los 2 años de matrícula y luego anual; confirma el vencimiento en RUNT. SOAT: tarifa oficial publicada por la Superintendencia Financiera; vigencia de referencia 2026.</p>';
   $("obt").innerHTML=row("Total proyectado",cop(OBL.reduce((sum,name)=>sum+projectedValue(OK[name]),0)))+'<p class="mute">La suma combina tarifa SOAT 2026 y valores manuales o estimados. Confirma impuesto, fecha RTM y seguros en sus fuentes oficiales.</p>';
   const history=S.ohist||[];$("ob-history").innerHTML=history.length?history.slice().reverse().map(x=>'<div class="item"><div><b>'+esc(x.name)+'</b><div class="mute">'+fd(x.at)+' · vence '+(x.due?fd(x.due):'sin fecha')+' · '+cop(x.value)+'</div></div></div>').join(''):'<p class="mute">Al guardar nuevas fechas o valores, aquí quedará el historial de renovación por moto.</p>';
+  renderGarage();
 }
 function toggleObEditor(open) {
   $("ob-editor").hidden=!open;
@@ -1045,6 +1226,16 @@ function validateMotoBackup(raw) {
   const state=backupSafeTree(json?.format===MOTO_BACKUP_FORMAT ? json.data : json);
   if (!motoObject(state) || !motoObject(state.s) || !Array.isArray(state.d) || !Array.isArray(state.g)) throw Error("Faltan el bloque de ajustes, los ingresos o los gastos.");
   if (Object.keys(state).some(key=>!MOTO_FIELDS.has(key))) throw Error("El respaldo contiene secciones no reconocidas.");
+  // Normalize only unambiguous legacy omissions; reject an explicit out-of-range
+  // value rather than replacing it and silently changing the financial record.
+  const fieldNumber=(record,key,label,min=0,max=Number.MAX_SAFE_INTEGER,whole=false)=>{
+    if(!Object.hasOwn(record,key))return;
+    const raw=record[key],value=Number(raw);
+    if(!motoAmount(raw)||value<min||value>max||(whole&&!Number.isSafeInteger(value)))
+      throw Error(label+": campo "+key+" fuera del rango permitido.");
+    record[key]=value;
+  };
+  const monthKey=value=>typeof value==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(value);
   const checkFields=(record,keys,rule,label)=>{
     if (!motoObject(record)) throw Error(label+": formato no válido.");
     for (const key of keys) if (record[key]!=null) {
@@ -1052,18 +1243,39 @@ function validateMotoBackup(raw) {
       if(rule===motoAmount)record[key]=Number(record[key]);
     }
   };
-  checkFields(state.s,["galon","kmgal","mant","fijos","dias","meta"],motoAmount,"Ajustes");
+  const settingDefaults={galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000};
+  for(const [key,fallback] of Object.entries(settingDefaults)){
+    if(!Object.hasOwn(state.s,key))state.s[key]=fallback;
+    if(key==="kmgal"){
+      fieldNumber(state.s,key,"Ajustes");
+      if(state.s[key]<=0)throw Error("Ajustes: el rendimiento por galón debe ser mayor que cero.");
+    }else if(key==="dias")fieldNumber(state.s,key,"Ajustes",1,31,true);
+    else fieldNumber(state.s,key,"Ajustes",key==="meta"?1:0,Number.MAX_SAFE_INTEGER,true);
+  }
+  checkFields(state.s,["gmode","mmode","fmode"],x=>x==="real"||x==="calc","Ajustes");
   checkFields(state.s,["com","cf","cm"],motoObject,"Comisiones");
-  for (const name of ["com","cf"]) if (state.s[name]) checkFields(state.s[name],Object.keys(state.s[name]),motoAmount,"Comisiones");
+  for(const name of ["com","cf"]) if(state.s[name])
+    for(const key of Object.keys(state.s[name]))fieldNumber(state.s[name],key,"Comisiones",0,name==="com"?100:Number.MAX_SAFE_INTEGER,name==="cf");
   if (state.s.cm) checkFields(state.s.cm,Object.keys(state.s.cm),x=>["fix","pct"].includes(x),"Comisiones");
   const requireList=(value,label)=>{if (value!==undefined && !Array.isArray(value)) throw Error(label+": se esperaba una lista.");return value||[];};
   const requireObject=(value,label)=>{if (value!==undefined && !motoObject(value)) throw Error(label+": se esperaba un objeto.");};
   const rows=(items,label,name,amount)=>requireList(items,label).forEach((entry,i)=>{
     const tag=label+" #"+(i+1);
     if (!motoObject(entry) || !motoDate(entry.f) || !motoName(entry[name]) || !motoAmount(entry[amount])) throw Error(tag+": revisa la fecha, la categoría o el importe.");
-    checkFields(entry,["id","com","km","h","int","mes"],motoAmount,tag);
-    const numbers=[amount,"id","com","km","h","int","mes"];
-    for(const key of numbers) if(entry[key]!=null)entry[key]=Number(entry[key]);
+    fieldNumber(entry,amount,tag,0);
+    for(const key of ["id","com","km","h","int","mes"])if(entry[key]!=null)
+      fieldNumber(entry,key,tag,0,key==="h"?24:Number.MAX_SAFE_INTEGER,key==="id");
+    if(label==="Ingreso"){
+      // Some old exports have no commission amount; downstream already
+      // distinguishes that from zero. Legacy missing km/h means no row detail.
+      for(const key of ["km","h"])if(entry[key]==null)entry[key]=0;
+      const mode=entry.commissionMode;
+      if(mode!=null||entry.commissionValue!=null){
+        if(!["pct","fix"].includes(mode)||!Object.hasOwn(entry,"commissionValue"))
+          throw Error(tag+": falta el modo o valor de la comisión histórica.");
+        fieldNumber(entry,"commissionValue",tag,0,mode==="pct"?100:Number.MAX_SAFE_INTEGER,mode==="fix");
+      }
+    }
     if(entry.receipt&&!validReceipt(entry.receipt))throw Error(tag+": la imagen del recibo no es válida.");
     if(entry.paymentMonth!=null&&!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(entry.paymentMonth))throw Error(tag+": mes de obligación no válido.");
   });
@@ -1088,12 +1300,20 @@ function validateMotoBackup(raw) {
   if ((state.ax||[]).some(x=>/["'<>&]/.test(x))) throw Error("El nombre de una aplicación añadida no es válido.");
   for (const key of ["k","x"]) for (const [day,record] of Object.entries(state[key]||{})) {
     if (!motoDate(day)) throw Error("Hay una fecha de jornada no válida.");
-    checkFields(record,key==="k"?["km","h"]:["bon","prop","otr"],motoAmount,"Jornada");
+    if(!motoObject(record))throw Error("Jornada "+day+": formato no válido.");
+    for(const field of key==="k"?["km","h"]:["bon","prop","otr"]){
+      if(record[field]==null)record[field]=0;
+      fieldNumber(record,field,"Jornada "+day,0,field==="h"?24:Number.MAX_SAFE_INTEGER);
+    }
   }
   if (state.b) {
     requireObject(state.b.cat,"Categorías del presupuesto");
     requireObject(state.b.payDays,"Días de pago");
+    requireObject(state.b.payStarts,"Inicio de pagos");
     requireObject(state.b.goal,"Metas");
+    for(const key of Object.keys(state.b.payDays||{}))fieldNumber(state.b.payDays,key,"Días de pago",0,31,true);
+    for(const start of Object.values(state.b.payStarts||{}))
+      if(!monthKey(start))throw Error("Inicio de pagos: mes no válido.");
     rows(state.b.e,"Gasto personal","c","v");
     expenseIds(state.b.e||[],"Gastos personales");
     for(const rule of requireList(state.b.payRuleHistory,"Historial de pagos programados")){
@@ -1104,17 +1324,24 @@ function validateMotoBackup(raw) {
       if (!motoObject(entry) || !motoName(entry.name) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month)) throw Error("Hay un pago programado no válido.");
     }
     if (!state.b.cat) state.b.cat={};
-    checkFields(state.b.cat,Object.keys(state.b.cat),motoAmount,"Presupuesto");
-    if(state.b.goal)checkFields(state.b.goal,["minKm","maxKm","minHour","maxHour","kmShift","hoursShift"],motoAmount,"Metas");
+    for(const key of Object.keys(state.b.cat))fieldNumber(state.b.cat,key,"Presupuesto");
+    if(state.b.goal)for(const key of ["minKm","maxKm","minHour","maxHour","kmShift","hoursShift"]){
+      fieldNumber(state.b.goal,key,"Metas");
+      if(Object.hasOwn(state.b.goal,key)&&state.b.goal[key]<=0)throw Error("Metas: los valores deben ser mayores que cero.");
+    }
     if (!state.b.e) state.b.e=[];
   }
   for (const [month,amount] of Object.entries(state.openingBalances||{})) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!motoAmount(amount)) throw Error("Hay un saldo de apertura no válido.");
     state.openingBalances[month]=Number(amount);
   }
+  const walletNames=new Set();
   for (const account of requireList(state.wallets,"Saldos")) {
-    if (!motoObject(account) || !motoName(account.name) || !motoAmount(account.balance)) throw Error("Hay una cuenta de saldos no válida.");
-    account.balance=Number(account.balance);
+    if (!motoObject(account) || !motoName(account.name) || !Object.hasOwn(account,"balance")) throw Error("Hay una cuenta de saldos no válida.");
+    fieldNumber(account,"balance","Saldos",0,Number.MAX_SAFE_INTEGER,true);
+    const normalized=account.name.trim().toLocaleLowerCase("es-CO");
+    if(walletNames.has(normalized))throw Error("Saldos: hay cuentas duplicadas.");
+    walletNames.add(normalized);
   }
   const vehicles=requireList(state.vehicles,"Motos");
   const ids=new Set();
@@ -1124,12 +1351,30 @@ function validateMotoBackup(raw) {
   }
   for (const vehicle of [state,...vehicles]) {
     for (const key of ["mo","doc","p27","ov","dp","iv","pc"]) requireObject(vehicle[key],key);
+    // Older vehicle snapshots used an empty object for absent fields,
+    // including these lists. It cannot contain actual records to lose.
+    for(const key of ["m","t","ohist","cx"]){
+      if(motoObject(vehicle[key])&&!Object.keys(vehicle[key]).length)vehicle[key]=[];
+      if(vehicle!==state&&vehicle[key]===undefined)vehicle[key]=[];
+    }
     rows(vehicle.m,"Mantenimiento","c","v");
     for (const row of requireList(vehicle.t,"Tanqueos")) if (!motoObject(row) || !motoDate(row.f)) throw Error("Hay un tanqueo no válido.");
     if (motoObject(vehicle.ohist) && !Object.keys(vehicle.ohist).length) vehicle.ohist=[];
     for (const entry of requireList(vehicle.ohist,"Renovaciones")) if (!motoObject(entry)||!motoName(entry.name)) throw Error("Hay una renovación no válida.");
     if (requireList(vehicle.cx,"Componentes").some(x=>!motoName(x))) throw Error("Hay un componente no válido.");
     checkFields(vehicle.mo||{},["placa","marca","linea","color"],x=>typeof x==="string","Ficha de moto");
+    for(const key of ["cc","km","avaluo","tarifa"])
+      if(vehicle.mo?.[key]!=null)fieldNumber(vehicle.mo,key,"Ficha de moto",0,key==="tarifa"?100:Number.MAX_SAFE_INTEGER,["km","avaluo"].includes(key));
+    for(const key of ["p27","ov","ob"])for(const field of ["soat","tec","imp","seg"])
+      if(vehicle[key]?.[field]!=null)fieldNumber(vehicle[key],field,"Obligaciones");
+    for(const [name,record] of Object.entries(vehicle.iv||{})){
+      if(!motoObject(record))throw Error("Intervalo de mantenimiento no válido: "+name+".");
+      for(const key of ["km","mes"])if(record[key]!=null)fieldNumber(record,key,"Intervalos");
+    }
+    for(const [name,record] of Object.entries(vehicle.pc||{})){
+      if(!motoObject(record))throw Error("Cotización no válida: "+name+".");
+      for(const key of ["rmin","rmax","lmin","lmax"])if(record[key]!=null)fieldNumber(record,key,"Repuestos");
+    }
   }
   // Validate the avatar before any restore can render it outside the offline policy.
   if (state.profile?.avatar && (typeof state.profile.avatar!=="string" ||

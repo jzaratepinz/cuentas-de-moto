@@ -46,7 +46,7 @@ try{
  if(width===390){
    // The production handlers are exercised with a disposable profile and network blocked.
    const byIcon=p.locator('#t-mot summary[data-icon=wrench]').first();
-   await p.locator('.mast-action[data-go=mot]').click();
+   await p.locator('nav [data-t=mot]').click();
    assert(await byIcon.isVisible());
    assert.match(await byIcon.evaluate(node=>getComputedStyle(node,'::before').webkitMaskImage),/data:image/);
    if(process.env.MOTO_PREVIEW_DIR)await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'01-Mi-moto.png'),style:'#msg {visibility:hidden}'});
