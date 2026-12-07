@@ -56,22 +56,22 @@ walletName.oninput = () => { walletDraft = true; walletName.setCustomValidity(""
 walletForm.onsubmit = event => {
   event.preventDefault();
   const name = walletSource.value || walletName.value.trim();
-  const raw = walletAmount.value.trim().replace(/^\$/, "");
-  const balance = Number(raw.replaceAll(".", ""));
+  const raw=walletAmount.value.trim();
+  const balance=parseCOP(raw);
   if (!name) {
     walletName.setCustomValidity("Escribe el nombre de la cuenta.");
     return walletName.reportValidity();
   }
-  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw) || !Number.isSafeInteger(balance)) {
+  if (!raw || balance===null) {
     walletAmount.setCustomValidity("Escribe pesos enteros, por ejemplo 12000000 o 12.000.000.");
     return walletAmount.reportValidity();
   }
-  const accounts = walletAccounts();
+  const before=structuredClone(S), accounts = walletAccounts();
   const existing = accounts.find(a => walletKey(a.name) === walletKey(name));
   if (existing) existing.balance = balance;
   else accounts.push({name, balance});
   S.wallets = accounts;
-  save(); renderIni();
+  if(!commitEdit(before))return; renderIni();
   walletSource.value = existing?.name || name;
   selectWallet();
   $("wallet-editor").open = false;
@@ -111,10 +111,11 @@ $("opening-form").onsubmit = event => {
   event.preventDefault();
   const month = $("opening-month").value;
   const raw = $("opening-amount").value.trim();
-  const amount = Number(raw.replace(/[$.]/g,""));
-  if (!/^-?\$?(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw) || !Number.isSafeInteger(amount)) return msg("Escribe un saldo en pesos enteros");
+  const amount=parseCOP(raw,true);
+  if(!raw||amount===null||!/^\d{4}-\d{2}$/.test(month))return msg("Escribe un mes y un saldo en pesos enteros");
+  const before=structuredClone(S);
   S.openingBalances = {...S.openingBalances, [month]:amount};
-  save(); all(); refreshOpening(); msg("Saldo inicial confirmado");
+  if(!commitEdit(before))return; all(); refreshOpening(); msg("Saldo inicial confirmado");
 };
 $("opening-auto").onclick = () => {
   delete S.openingBalances[$("opening-month").value];

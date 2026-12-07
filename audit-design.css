@@ -1,0 +1,95 @@
+/* Inicio visual: this sheet intentionally follows styles.css; financial logic stays in app.js. */
+:root[data-theme="light"]{
+  --audit-bg:#eef3f1;--audit-card:#fff;--audit-ink:#132a28;--audit-muted:#4e6860;
+  --audit-border:#d3e2d9;--audit-accent:#1a664f;--audit-on-accent:#fff;
+  --audit-positive:#21694f;--audit-negative:#944728;--audit-hero:#163b35;
+  --audit-hero-ink:#f3f9f6;--audit-hero-sub:#d5eae1;--audit-hero-number:#e2fba9;--audit-hero-negative:#ffd0c2;
+}
+:root:not([data-theme="light"]){
+  --audit-bg:#11201d;--audit-card:#172b26;--audit-ink:#e9f4ee;--audit-muted:#b4cec0;
+  --audit-border:#37544a;--audit-accent:#9cdbb3;--audit-on-accent:#0d2e22;
+  --audit-positive:#a5dfb9;--audit-negative:#ffb7a0;--audit-hero:#214b3d;
+  --audit-hero-ink:#f3f9f6;--audit-hero-sub:#d5eae1;--audit-hero-number:#e2fba9;--audit-hero-negative:#ffd0c2;
+}
+.moto-audit-ui:has(#t-ini.on){background:var(--audit-bg);color:var(--audit-ink)}
+.moto-audit-ui .mast-brand .brand{font:800 clamp(16px,3vw,21px)/1.12 system-ui,sans-serif;letter-spacing:-.02em;text-transform:none}
+.moto-audit-ui .mast-brand{min-width:0}
+.moto-audit-ui .mast-actions :is(.mast-action,.profile-menu>summary){min-width:44px;min-height:44px;width:44px;height:44px}
+.moto-audit-ui #ttl{margin:13px 0;text-align:left}
+.moto-audit-ui:has(#t-ini.on) #ttl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.moto-audit-ui #t-ini.on{--bg:var(--audit-bg);--card:var(--audit-card);--line:var(--audit-border);--ink:var(--audit-ink);--mute:var(--audit-muted);--acc:var(--audit-accent);--accink:var(--audit-on-accent);--pos:var(--audit-positive);--neg:var(--audit-negative);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.87fr);align-items:start;gap:12px;padding-top:12px;min-width:0}
+.moto-audit-ui #t-ini.on>.audit-home-intro,.moto-audit-ui #t-ini.on>#icus{grid-column:1/-1}
+.moto-audit-ui #t-ini.on>.audit-home-main{grid-column:1;min-width:0}
+.moto-audit-ui #t-ini.on>.audit-home-side{grid-column:2;min-width:0}
+.audit-home-main,.audit-home-side{display:grid;gap:10px}
+.audit-home-main>.card,.audit-home-side>.card{margin:0;min-width:0}
+.audit-home-side .audit-card-sub,.audit-balance-note{margin:0 0 8px;font-size:12px;color:var(--audit-muted)}
+.audit-home-intro{display:flex;align-items:end;justify-content:space-between;gap:7px 14px;flex-wrap:wrap}
+.audit-home-intro h2{font:850 clamp(25px,4.5vw,40px)/1.05 system-ui,sans-serif;letter-spacing:-.05em;margin:2px 0}
+.audit-home-intro p{margin:4px 0 0;color:var(--audit-muted);font-size:13px}
+.audit-kicker{font-size:10px;color:var(--audit-accent);font-weight:800;letter-spacing:.12em}
+.audit-home-intro #ichips{margin:0;min-width:min(100%,285px)}
+.audit-home-intro #ichips button{min-height:44px;padding:3px 7px;border-radius:8px;font-size:13px}
+.moto-audit-ui #t-ini .home-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+.moto-audit-ui #t-ini .home-summary #imini{display:contents}
+.moto-audit-ui #t-ini .home-summary .summary-net{grid-column:1/-1;grid-row:2;display:block;text-align:left;color:var(--audit-hero-ink);background:var(--audit-hero);border:1px solid var(--audit-hero);padding:14px 16px!important;border-radius:15px;min-height:0!important}
+.moto-audit-ui #t-ini .home-summary .summary-net h3{color:var(--audit-hero-ink);font:750 14px/1.25 system-ui,sans-serif!important;text-align:left}
+.moto-audit-ui #t-ini .home-summary .summary-net .num{color:var(--audit-hero-number);font:850 clamp(28px,5vw,44px)/1.03 system-ui,sans-serif!important;letter-spacing:-.05em;margin:3px 0;overflow-wrap:anywhere;text-align:left}
+.moto-audit-ui #t-ini .home-summary .summary-net .num.neg{color:var(--audit-hero-negative)}
+.moto-audit-ui #t-ini .home-summary .summary-net .summary-note{color:var(--audit-hero-sub);font-size:11px;line-height:1.35}
+.moto-audit-ui #t-ini .home-summary .home-activity-heading{grid-row:1;grid-column:1/-1;margin:0}
+.moto-audit-ui #t-ini .home-summary .summary-income{grid-column:1;grid-row:3}
+.moto-audit-ui #t-ini .home-summary .summary-expenses{grid-column:2;grid-row:3}
+.moto-audit-ui #t-ini .home-summary #home-journey{grid-column:3;grid-row:3}
+.moto-audit-ui #t-ini .home-summary .summary-tile:not(.summary-net){border-color:var(--audit-border);background:var(--audit-card);padding:9px 7px!important;min-height:0!important}
+.moto-audit-ui #t-ini .home-summary .summary-tile:not(.summary-net) h3{font-size:clamp(11px,3.05vw,14px)!important;line-height:1.25}
+.moto-audit-ui #t-ini .home-summary .summary-tile:not(.summary-net) .num{font:800 clamp(13px,3.7vw,23px)/1.12 system-ui,sans-serif!important;letter-spacing:-.04em}
+.moto-audit-ui #t-ini .home-summary :is(.summary-note,.home-cost-label,.home-cost-reserve,.summary-detail){font-size:11px}
+.moto-audit-ui #t-ini .home-summary .home-expense-overview>summary,.moto-audit-ui #t-ini .home-summary .summary-expenses .summary-link{min-height:44px;font-size:11px;white-space:normal}
+.moto-audit-ui #t-ini .home-summary .home-expense-overview[open] .home-expense-details{min-width:min(235px,72vw)}
+.moto-audit-ui #t-ini .home-summary .hero.balance-hero{grid-row:5;grid-column:1/-1!important;color:var(--audit-ink);background:var(--audit-card);border:1px solid var(--audit-border);box-shadow:none;min-height:0!important;border-radius:13px}
+.moto-audit-ui #t-ini .home-summary .hero.balance-hero .map,.moto-audit-ui #t-ini .home-summary .hero.balance-hero::before{display:none}
+.moto-audit-ui #t-ini .home-summary .hero.balance-hero :is(.balance-label,.balance-operator,.home-balance-heading){color:var(--audit-muted)}
+.moto-audit-ui #t-ini .home-summary .hero.balance-hero .balance-value{color:var(--audit-ink)}
+.moto-audit-ui #t-ini .home-summary .hero.balance-hero .balance-value.neg{color:var(--audit-negative)}
+.audit-balance-note{grid-column:1/-1;margin:0;text-align:center}
+.moto-audit-ui #t-ini .home-summary #home-goal-progress{grid-row:6;grid-column:1/-1}
+.moto-audit-ui #t-ini .home-summary .home-operating-grid{display:grid;grid-row:4;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.moto-audit-ui #t-ini .home-dashboard-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;order:-1}
+.moto-audit-ui #t-ini .home-dashboard-actions>button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;min-height:44px;background:var(--audit-card);color:var(--audit-ink);border-color:var(--audit-border);padding:5px;gap:4px;text-transform:none;font-size:13px;line-height:1.15}
+.moto-audit-ui #t-ini .home-dashboard-actions>button:first-child{background:var(--audit-accent);border-color:var(--audit-accent);color:var(--audit-on-accent)}
+.moto-audit-ui #t-ini .home-dashboard-actions .home-action-icon{font-size:15px}
+.moto-audit-ui #t-ini .home-dashboard-actions>button:is(:hover,:focus-visible){filter:brightness(.92)}
+.moto-audit-ui #t-ini .card h2{font-family:system-ui,sans-serif}
+@media(min-width:920px){
+ .moto-audit-ui{max-width:1340px}
+}
+@media(max-width:880px){
+ .moto-audit-ui #t-ini.on{grid-template-columns:minmax(0,1fr)}
+ .moto-audit-ui #t-ini.on>.audit-home-side{grid-column:1}
+}
+@media(max-width:480px){
+ .audit-home-intro #ichips{width:100%}
+ .moto-audit-ui #t-ini.on{padding-top:7px;gap:9px}
+ .moto-audit-ui #t-ini .home-dashboard-actions>button{font-size:12px}
+ .moto-audit-ui #t-ini .home-summary .summary-tile:not(.summary-net){padding-inline:5px!important}
+ .moto-audit-ui #t-ini .home-summary .hero.balance-hero .balance-value{font-size:clamp(12px,3.5vw,16px)!important}
+}
+/* Reconcile old fixed sidebar widths with the widened desktop content. */
+@media(min-width:780px){
+ .moto-audit-ui{--audit-rail-width:clamp(154px,17vw,218px);width:100%;max-width:none;padding-left:calc(var(--audit-rail-width) + 22px);padding-right:22px}
+ .moto-audit-ui>nav{width:var(--audit-rail-width);padding:30px 12px;inset:0 auto 0 0}
+ .moto-audit-ui>nav .nav-label{font-size:13px}
+}
+@media(min-width:1350px){
+ .moto-audit-ui>.mast,.moto-audit-ui>.sec-tab,.moto-audit-ui>.app-credit,.moto-audit-ui>#ttl{max-width:1175px;margin-inline:auto}
+}
+.moto-audit-ui>nav{background:#112e2b;border-color:#37564e}
+.moto-audit-ui>nav button{background:transparent;color:#d0e2d9}
+.moto-audit-ui>nav button.on,.moto-audit-ui>nav button:hover{background:#264941;color:#e4faa9}
+.moto-audit-ui:has(#t-ini.on) .mast{border-color:var(--audit-border)}
+.moto-audit-ui:has(#t-ini.on) .mast :is(#cst,#today){color:var(--audit-muted)}
+.moto-audit-ui:has(#t-ini.on) .mast-actions .mast-action,.moto-audit-ui:has(#t-ini.on) .mast-actions .profile-menu>summary{background:var(--audit-card);border-color:var(--audit-border);color:var(--audit-accent)}
+.moto-audit-ui #t-ini .audit-home-intro h2{font:850 clamp(25px,4.5vw,40px)/1.05 system-ui,sans-serif!important;letter-spacing:-.05em;text-transform:none}
+.moto-audit-ui #t-ini #ichips button:not(.sec){background:var(--audit-accent);color:var(--audit-on-accent);border-color:var(--audit-accent)}
+.moto-audit-ui #t-ini .home-summary .summary-net h3{text-align:left;text-transform:none;letter-spacing:0}

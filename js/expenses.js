@@ -185,45 +185,59 @@ function renderHist() {
 }
 
 function compressReceipt(file){return new Promise(function(resolve,reject){if(!file)return resolve("");var reader=new FileReader();reader.onerror=reject;reader.onload=function(){var image=new Image();image.onerror=reject;image.onload=function(){var scale=Math.min(1,1100/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",.68))};image.src=reader.result};reader.readAsDataURL(file)})}
+// Linked rows belong to a specific vehicle, not whatever ficha is open today.
+function linkedVehicle(record){
+  const kind=record.m?"m":record.t?"t":"";
+  if(!kind)return null;
+  const active={id:S.activeVehicleId,data:S};
+  const rest=(S.vehicles||[]).filter(v=>v.id!==active.id).map(v=>({id:v.id,data:v}));
+  const matches=[active,...rest].filter(v=>(!record.vehicleId||v.id===record.vehicleId)
+    &&Array.isArray(v.data[kind])&&v.data[kind].some(e=>e.id===record.id));
+  return matches.length===1?{...matches[0],kind}:null;
+}
+let savingExpense=false;
 $("addG").onclick = async function() {
-  const type = $("gt").value;
-  const category = $("gc").value;
-  const value = money($("gv").value);
-  if (!category) return msg("Agrega o selecciona una categoría");
-  if (!value) return msg("Escribe el valor");
-  const day = $("gf").value || iso(new Date());
-  const id = editingExpense?.id ?? uid();
-  const previous = editingExpense && expenseRecords(editingExpense.type).find(record => record.id === id);
-  if (editingExpense && !previous) return msg("El gasto ya no está disponible. Cancela la edición.");
-  let receipt=previous?.receipt||"";const photo=$("expense-receipt").files?.[0];if(photo){try{receipt=await compressReceipt(photo)}catch{return msg("No se pudo leer la foto. Intenta con otra imagen.")}}
-  const record = {id, f:day, c:category, v:value};
-  if(receipt)record.receipt=receipt;
-  const note = $("expense-note").value.trim();
-  if (type === "personal") {
-    record.n = note;
-    $("bm").value = day.slice(0,7);
-  } else {
-    record.d = note;
-    if (previous?.km != null) record.km = previous.km;
-    if (previous?.m || previous?.t) {
-      const flag = previous.m ? "m" : "t";
-      record[flag] = 1;
-      S[flag] = S[flag].map(entry => entry.id === id ? {...entry, f:day, v:value} : entry);
+  if(savingExpense)return;
+  const type=$("gt").value,category=$("gc").value,value=parseCOP($("gv").value);
+  if(!category)return msg("Selecciona una categoría");
+  if(value===null||value<=0)return msg("Escribe un valor en pesos completos; ejemplo: 25.000.");
+  const day=$("gf").value||iso(new Date()),note=$("expense-note").value.trim();
+  const draft=editingExpense, id=draft?.id??uid(), owner=S;
+  const previous=draft&&expenseRecords(draft.type).find(record=>record.id===id);
+  if(draft&&!previous)return msg("El gasto ya no está disponible. Cancela la edición.");
+  if((previous?.m||previous?.t)&&type!=="moto")return msg("Este gasto vinculado debe permanecer como gasto de moto.");
+  const photo=$("expense-receipt").files?.[0];
+  const button=$("addG"),oldText=button.textContent;
+  savingExpense=true;button.disabled=true;button.textContent=photo?"Preparando recibo…":"Guardando…";
+  try{
+    let receipt=previous?.receipt||"";
+    if(photo){
+      if(photo.size>12*1024*1024||!photo.type.startsWith("image/"))return msg("Selecciona una imagen de máximo 12 MB.");
+      try{receipt=await compressReceipt(photo)}catch{return msg("No se pudo leer la foto. Intenta con otra imagen.")}
     }
+    if(owner!==S||editingExpense!==draft||(previous&&!expenseRecords(draft.type).includes(previous)))return msg("Cambió la cuenta o la edición. Vuelve a abrir el gasto.");
+    const link=previous&&(previous.m||previous.t)?linkedVehicle(previous):null;
+    if(previous&&(previous.m||previous.t)&&!link)return msg("No fue posible identificar la moto vinculada. No se cambió el gasto.");
+    const before=structuredClone(S),record={id,f:day,c:category,v:value};
+    if(receipt)record.receipt=receipt;
+    if(type==="personal"){record.n=note}
+    else{
+      record.d=note;
+      if(previous?.km!=null)record.km=previous.km;
+      if(link){
+        record[link.kind]=1;record.vehicleId=link.id;
+        link.data[link.kind]=link.data[link.kind].map(entry=>entry.id===id?{...entry,f:day,v:value}:entry);
+      }
+    }
+    if(previous){const collection=expenseRecords(draft.type);collection.splice(collection.indexOf(previous),1)}
+    expenseRecords(type).push(record);
+    if(!commitEdit(before))return;
+    if(type==="personal")$("bm").value=day.slice(0,7);
+    $("gft").value=type;$("gfm").value=day.slice(0,7);$("gfc").value="";$("expense-search").value="";
+    clearExpenseForm();all();msg(previous?"Gasto actualizado":"Gasto guardado");
+  }finally{
+    savingExpense=false;button.disabled=false;button.textContent=editingExpense?oldText:"Guardar gasto";
   }
-  if (previous) {
-    const collection = expenseRecords(editingExpense.type);
-    collection.splice(collection.indexOf(previous), 1);
-  }
-  expenseRecords(type).push(record);
-  $("gft").value = type;
-  $("gfm").value = day.slice(0,7);
-  $("gfc").value = "";
-  $("expense-search").value = "";
-  clearExpenseForm();
-  save();
-  all();
-  msg(previous ? "Gasto actualizado" : "Gasto guardado");
 };
 
 $("hist").onclick = function(event) {
@@ -235,13 +249,16 @@ $("hist").onclick = function(event) {
   if (!record) return;
   if (button.dataset.a === "e") return openExpense(type, record);
   cdel(button, () => {
-    const index = collection.indexOf(record);
-    if (index < 0) return;
+    if(savingExpense)return msg("Espera a que termine el guardado.");
+    const index=collection.indexOf(record);
+    if(index<0||expenseRecords(type)!==collection)return;
+    const link=record.m||record.t?linkedVehicle(record):null;
+    if((record.m||record.t)&&!link)return msg("No se pudo identificar la moto vinculada. No se borró el gasto.");
+    const before=structuredClone(S);
     collection.splice(index,1);
-    if (record.t) S.t = S.t.filter(entry => entry.id !== record.id);
-    if (record.m) S.m = S.m.filter(entry => entry.id !== record.id);
-    if (editingExpense?.id === record.id && editingExpense.type === type) clearExpenseForm();
-    save();
+    if(link)link.data[link.kind]=link.data[link.kind].filter(entry=>entry.id!==record.id);
+    if(!commitEdit(before))return;
+    if(editingExpense?.id===record.id&&editingExpense.type===type)clearExpenseForm();
     all();
     msg("Gasto borrado");
   });

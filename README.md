@@ -31,3 +31,18 @@ En el repositorio, abre **Settings → Pages**, selecciona **Deploy from a branc
 ## Sincronización entre dispositivos
 
 La pantalla **Ajustes (⚙️, arriba a la derecha) → Sincronizar mis datos** permite crear una cuenta y sincronizar registros. Antes de usarla, crea un proyecto de Supabase, ejecuta `supabase-schema.sql`, y coloca el Project URL y la clave pública `anon` en `supabase-config.js`. La app conserva los datos locales y pide resolver cualquier diferencia entre copias.
+
+## Revisión v80: respaldos, guardado y dashboard
+
+- **Ajustes → Descargar respaldo JSON** crea un archivo privado restaurable. La restauración valida la copia antes de reemplazar datos y guarda una copia local previa por cuenta. CSV es un informe de consulta. No compartas copias HTML sin datos exportadas con una versión anterior.
+- **HTML sin datos** se construye con una plantilla estática, no con la página que muestra tus movimientos. **HTML con mis datos** incluye registros privados. En las copias portables se desactiva la cuenta en la nube.
+- Los datos de invitado y de cada cuenta se muestran por separado. La app conserva copias locales; esto no equivale a cifrar datos en un dispositivo compartido. Las diferencias con la nube requieren elegir una copia. El guardado local y la confirmación en la nube son estados distintos.
+- Las jornadas nuevas guardan la comisión que resulta de la tarifa configurada al guardarlas. Las comisiones anteriores no conocidas siguen siendo estimaciones. El resumen diario y los reportes usan la misma fórmula; caja y reserva estimada permanecen separadas.
+- Los pagos marcados ahora conservan vencimiento, fecha efectiva, importe registrado y vínculo al movimiento. Los ajustes manuales anteriores no se rellenan con una fecha inventada. Para planes anteriores sin fecha inicial se toma como inicio el mes de la migración, conservando los pagos manuales de meses anteriores.
+- El mantenimiento usa fechas de calendario con ajuste a fin de mes. Añadir una foto al gasto solo dispara un guardado. El selector permite elegir foto o cámara según el dispositivo.
+- El service worker almacena el conjunto estático, no información de cuentas, y no fuerza abrir de nuevo la página cuando se actualiza.
+
+### Validación local
+
+Los tests usan registros ficticios y bloquean el tráfico ajeno al servidor de prueba. Ejecutar con Node y Playwright:
+\`CHROMIUM_PATH=/ruta/a/chromium node tests/browser.cjs\`. El esquema de Supabase y los registros reales no se modifican.

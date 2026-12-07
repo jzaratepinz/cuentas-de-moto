@@ -1,8 +1,62 @@
 /* Account profile, authentication, cloud synchronization, avatar, and responsive amount helpers. Loaded in document order after app.js. */
-const cacheKey = K + "_cloud", authKey = K + "_auth", ownerKey = K + "_owner", recoveryKey = K + "_recovery";
+const legacyCacheKey = K + "_cloud", authKey = K + "_auth", ownerKey = K + "_owner", recoveryKey = K + "_recovery";
 const cloudConfig = window.CUENTASMOTO_CLOUD || {};
 const cloudReady = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloudConfig.url || "") && Boolean(cloudConfig.anonKey);
+const scopedKey = id => K + "_v2:" + (id ? "account:" + encodeURIComponent(id) : "guest");
+let cacheKey = portable ? legacyCacheKey : scopedKey(null);
+let activeGeneration=0, stalledLocal=false, unreadableCache=false, pendingReset=null, migrationWarning=false;
 let revision = 0, dirty = false, busy = false, conflict = false, cloudSession = null, cloudUser = null, cloudRecovery = null;
+let refreshJob = null;
+function currentBackupKey() { return portable ? K + "_bak" : cacheKey + ":initial"; }
+function freshData() { return {s:{galon:15500,kmgal:110,mant:120,fijos:0,dias:26},d:[],g:[]}; }
+function usableData(data) { return data && data.s && typeof data.s === "object" && !Array.isArray(data.s) && Array.isArray(data.d) && Array.isArray(data.g); }
+function parseCache(key) {
+  const raw=localStorage.getItem(key);
+  if(!raw) return null;
+  const cached=JSON.parse(raw);
+  if(!usableData(cached?.data)) throw Error("La copia local no se pudo leer; no se reemplazó.");
+  return cached;
+}
+function migrateLegacyCache() {
+  if (portable) return;
+  const legacyPhone="cuentasmoto-portatil-iphone";
+  for (const source of [K,legacyPhone]) {
+    const oldOwner=localStorage.getItem(source+"_owner");
+    let cachedSession=null;
+    try { cachedSession=JSON.parse(localStorage.getItem(source+"_auth")||"null"); } catch {}
+    const destination=scopedKey(oldOwner || cachedSession?.user?.id || null);
+    const oldBackup=localStorage.getItem(source+"_bak"), oldRaw=localStorage.getItem(source);
+    const previous=localStorage.getItem(source+"_cloud");
+    const name=source===K ? "web" : "iphone";
+    if (previous || oldRaw || oldBackup) {
+      if (previous) {
+        if (!localStorage.getItem(destination)) {
+          const cache=parseCache(source+"_cloud");
+          localStorage.setItem(destination, JSON.stringify({...cache,dirty:Boolean(cache.dirty || !cache.revision)}));
+        } else if (localStorage.getItem(destination)!==previous) {
+          localStorage.setItem(destination+":legacy:"+name, previous);
+        }
+      } else if (oldRaw && !localStorage.getItem(destination)) {
+        const data=JSON.parse(oldRaw);
+        if (!usableData(data)) throw Error("La copia anterior se conservó sin migrar.");
+        localStorage.setItem(destination,JSON.stringify({revision:0,dirty:true,data}));
+      }
+      const initial=oldBackup || oldRaw;
+      if(initial) {
+        const initialKey=destination+":initial";
+        if(!localStorage.getItem(initialKey)) localStorage.setItem(initialKey,initial);
+        else if(localStorage.getItem(initialKey)!==initial) localStorage.setItem(destination+":legacy-initial:"+name,initial);
+      }
+      if(oldRaw && oldBackup && oldRaw!==oldBackup) localStorage.setItem(destination+":legacy-raw:"+name,oldRaw);
+    }
+    if (source!==K && !localStorage.getItem(authKey) && cachedSession?.access_token && cachedSession.user?.id && (!oldOwner || oldOwner===cachedSession.user.id)) {
+      localStorage.setItem(authKey,JSON.stringify(cachedSession));
+    }
+    // Remove legacy unscoped keys only after every piece has a scoped copy.
+    [source+"_cloud",source,source+"_bak",source+"_owner"].forEach(key => localStorage.removeItem(key));
+    if(source!==K) localStorage.removeItem(source+"_auth");
+  }
+}
 const statusText = text => { $("cst").textContent = text; };
 const authStatus = text => { $("cloud-auth-msg").textContent = text; };
 function renderProfileMenu() {
@@ -35,25 +89,40 @@ function saveSession(session) {
 async function authCall(path, body) {
   const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/" + path, {method:"POST",headers:{"Content-Type":"application/json",apikey:cloudConfig.anonKey},body:JSON.stringify(body)});
   const payload = await response.json().catch(()=>({}));
-  if (!response.ok) throw Error(payload.msg || payload.message || payload.error_description || payload.error || "No se pudo completar el acceso.");
+  if (!response.ok) { const error=Error(payload.msg || payload.message || payload.error_description || payload.error || "No se pudo completar el acceso."); error.httpStatus=response.status; throw error; }
   return payload;
 }
 async function refreshSession() {
-  if (!cloudSession?.refresh_token) return false;
-  try { saveSession(await authCall("token?grant_type=refresh_token", {refresh_token:cloudSession.refresh_token})); return Boolean(cloudSession?.access_token); }
-  catch { saveSession(null); cloudUser=null; setCloudUI(); return false; }
+  const session=cloudSession, generation=activeGeneration;
+  if (!session?.refresh_token) return false;
+  if (refreshJob?.session===session) return refreshJob.promise;
+  const promise=(async()=>{
+    try {
+      const refreshed=await authCall("token?grant_type=refresh_token", {refresh_token:session.refresh_token});
+      if (cloudSession !== session || generation !== activeGeneration || !refreshed?.access_token) return false;
+      if (cloudUser && refreshed.user?.id && refreshed.user.id !== cloudUser.id) { leaveAccount(); return false; }
+      saveSession(refreshed); return true;
+    } catch(e) {
+      // A failed or offline refresh must not discard an identified user's local drafts.
+      if (cloudSession===session && generation===activeGeneration && e.httpStatus && e.httpStatus < 500) leaveAccount();
+      return false;
+    }
+  })();
+  refreshJob={session,promise};
+  try { return await promise; } finally { if(refreshJob?.promise===promise) refreshJob=null; }
 }
 async function ensureSession() {
-  if (!cloudSession) { try { cloudSession=JSON.parse(localStorage.getItem(authKey)||"null"); } catch {} }
   if (!cloudSession?.access_token) return false;
   if (Number(cloudSession.expires_at||0) < Math.floor(Date.now()/1000)+60) return refreshSession();
   return true;
 }
 async function cloudFetch(path, options={}) {
-  if (!await ensureSession()) throw Error("Inicia sesión para sincronizar.");
+  const generation=activeGeneration;
+  if (!await ensureSession() || generation!==activeGeneration) throw Error("Inicia sesión para sincronizar.");
   const send = () => fetch(cloudConfig.url.replace(/\/$/, "") + path, { ...options, headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer " + cloudSession.access_token,"Content-Type":"application/json",...(options.headers||{})} });
   let response=await send();
-  if (response.status===401 && await refreshSession()) response=await send();
+  if (response.status===401 && generation===activeGeneration && await refreshSession() && generation===activeGeneration) response=await send();
+  if (generation!==activeGeneration) throw Error("Cambió la sesión. Vuelve a intentarlo dentro de tu cuenta.");
   return response;
 }
 function stableJson(value, omitTimestamp=false) {
@@ -65,20 +134,12 @@ function stableJson(value, omitTimestamp=false) {
   return JSON.stringify(value);
 }
 async function connectAccount(session) {
-  const savedOwner=localStorage.getItem(ownerKey);
-  if (savedOwner && savedOwner!==session.user.id) { saveSession(null); throw Error("Esta copia está vinculada a otro correo. Descarga primero una copia de seguridad antes de cambiar de cuenta."); }
-  saveSession(session); cloudUser=session.user; localStorage.setItem(ownerKey,cloudUser.id); setCloudUI();
-  const local=JSON.parse(localStorage.getItem(cacheKey)||"null");
-  let localData=local?.data ?? null;
-  if (!localData && _raw) { try { localData=JSON.parse(_raw); } catch {} }
-  const hasLocal=Boolean(localData);
-  const remote=await readAccount();
-  if (remote.data) {
-    const sameCopy=hasLocal && stableJson(localData,true)===stableJson(remote.data,true);
-    if (hasLocal && !sameCopy) { revision=remote.version; markConflict(); }
-    else { displayData(remote.data); revision=remote.version; dirty=false; persist(); }
-  } else if (hasLocal) { revision=0; dirty=true; persist(); await synchronize(); }
-  else { revision=0; dirty=false; persist(); statusText("Cuenta conectada · sin registros todavía"); }
+  if(!session?.access_token || !session?.user?.id) throw Error("No se pudo verificar la cuenta.");
+  saveSession(session);
+  if (cloudUser?.id !== session.user.id) switchScope(session.user);
+  else { cloudUser=session.user; setCloudUI(); }
+  $("cloud-password").value="";
+  await synchronize();
 }
 $("cloud-auth-form").onsubmit=async event=>{
   event.preventDefault();
@@ -171,19 +232,19 @@ $("cloud-recovery-form").onsubmit = async event => {
     $("cloud-recovery-dialog").close();
     $("cloud-new-password").value = ""; $("cloud-confirm-password").value = "";
     try { await connectAccount(session); authStatus("Contraseña actualizada. Sesión iniciada."); }
-    catch { saveSession(null); cloudUser = null; setCloudUI(); authStatus("Contraseña actualizada. Inicia sesión con tu nueva contraseña."); }
+    catch { leaveAccount(); authStatus("Contraseña actualizada. Inicia sesión con tu nueva contraseña."); }
   } catch(e) { $("cloud-recovery-msg").textContent = e.message; }
   finally { save.disabled = false; }
 };
 $("profile-save-name").onclick = async () => {
-  const displayName = $("profile-display-name").value.trim();
+  const generation=activeGeneration, displayName = $("profile-display-name").value.trim();
   if (!displayName) { authStatus("Escribe un nombre para tu perfil."); $("profile-display-name").focus(); return; }
   authStatus("Guardando perfil…");
   try {
     const response = await cloudFetch("/auth/v1/user", {method:"PUT",body:JSON.stringify({data:{...(cloudUser.user_metadata||{}),display_name:displayName}})});
     const result = await response.json().catch(()=>({}));
     if (!response.ok) throw Error(result.msg || result.message || result.error_description || "No se pudo guardar el nombre.");
-    cloudUser = result; renderProfileMenu(); authStatus("Nombre actualizado.");
+    if(generation===activeGeneration && result.id===cloudUser?.id) { cloudUser = result; if(cloudSession) saveSession({...cloudSession,user:result}); renderProfileMenu(); authStatus("Nombre actualizado."); }
   } catch(e) { authStatus(e.message); }
 };
 async function resizeProfileAvatar(file) {
@@ -202,15 +263,16 @@ async function resizeProfileAvatar(file) {
   return result;
 }
 $("profile-avatar-input").onchange = async event => {
-  const file=event.target.files?.[0]; if(!file) return;
+  const file=event.target.files?.[0], generation=activeGeneration; if(!file || !cloudUser) return;
   authStatus("Guardando foto…");
-  try { const avatar=await resizeProfileAvatar(file); if(!S.profile)S.profile={}; S.profile.avatar=avatar; save(); renderProfileMenu(); authStatus("Foto de perfil guardada y sincronizando."); }
+  try { const avatar=await resizeProfileAvatar(file); if(generation!==activeGeneration || !cloudUser) return; if(!S.profile)S.profile={}; const previous=S.profile.avatar; S.profile.avatar=avatar; if(!save()){S.profile.avatar=previous; throw Error("No se pudo guardar la foto en este navegador.");} renderProfileMenu(); authStatus("Foto de perfil guardada en este dispositivo."); }
   catch(e) { authStatus(e.message); }
   finally { event.target.value=""; }
 };
 $("profile-remove-avatar").onclick = () => {
-  if(S.profile) delete S.profile.avatar;
-  save(); renderProfileMenu(); authStatus("Foto de perfil eliminada.");
+  if(!cloudUser || !S.profile) return;
+  const previous=S.profile.avatar; delete S.profile.avatar;
+  if(!save()){S.profile.avatar=previous; authStatus("No se pudo guardar el cambio en este navegador."); return;} renderProfileMenu(); authStatus("Foto de perfil eliminada.");
 };
 $("profile-password-form").onsubmit = async event => {
   event.preventDefault();
@@ -226,113 +288,226 @@ $("profile-password-form").onsubmit = async event => {
   } catch(e) { authStatus(e.message); }
   finally { button.disabled=false; }
 };
-$("cloud-logout").onclick=async()=>{
-  try { if(await ensureSession()) await fetch(cloudConfig.url.replace(/\/$/,"")+"/auth/v1/logout",{method:"POST",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudSession.access_token}}); } catch {}
-  saveSession(null); cloudUser=null; conflict=false; resolveButton.hidden=true; setCloudUI(); statusText("Sesión cerrada · copia local conservada");
+$("cloud-logout").onclick=()=>{
+  const session=cloudSession;
+  leaveAccount();
+  $("profile-menu").open=false;
+  statusText("Sesión cerrada · datos de la cuenta ocultos");
+  // Use only the captured account token. Local logout never waits for connectivity.
+  if(session?.access_token) fetch(cloudConfig.url.replace(/\/$/,"")+"/auth/v1/logout",{method:"POST",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.access_token}}).catch(()=>{});
 };
 setCloudUI();
 if (portable) $("profile-menu").hidden = true;
 document.addEventListener("click", event => { if (!$("profile-menu").contains(event.target)) $("profile-menu").open = false; });
 function persist() {
   try {
-    localStorage.setItem(cacheKey, JSON.stringify({ revision, dirty, data:S }));
+    localStorage.setItem(cacheKey, JSON.stringify({revision,dirty,conflict,pendingReset,data:S}));
     return true;
   } catch { return false; }
 }
 function displayData(data) {
-  if (data.clearedAt) clearLegacyCopies();
+  if (!usableData(data)) throw Error("No se pudo comprobar el formato de los datos.");
   S = data; fix(); syncApps(); buildBud(); buildDay(); loadDay(); all(); loadPartQuote();
   renderProfileMenu();
 }
-try {
-  const cached = JSON.parse(localStorage.getItem(cacheKey));
-  if (cached) {
-    $("export-full").disabled = false;
-    revision = cached.revision; dirty = cached.dirty; displayData(cached.data);
-  } else dirty = Boolean(_raw);
-} catch {}
-if (settingsMigrated) { dirty=true; persist(); }
+function switchScope(user, initialPortable=false) {
+  activeGeneration++;
+  busy=false; stalledLocal=false; unreadableCache=false; dirty=false; revision=0; conflict=false; pendingReset=null; settingsMigrated=false;
+  cloudUser=user || null;
+  cacheKey=portable ? legacyCacheKey : scopedKey(cloudUser?.id);
+  let cached;
+  try { cached = parseCache(cacheKey); }
+  catch { stalledLocal=true; unreadableCache=true; }
+  if(cached) {
+    revision=Number(cached.revision)||0; dirty=Boolean(cached.dirty);
+    conflict=Boolean(cached.conflict); pendingReset=cached.pendingReset||null;
+  }
+  // Cancel open editors so no draft from the previous scope can affect the new one.
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  window._rc=0;
+  const importText=$("imp"); if(importText) importText.value="";
+  for(const id of ["profile-new-password","profile-confirm-password"]) if($(id)) $(id).value="";
+  window.dispatchEvent(new Event("cuentasmoto:scopechange"));
+  displayData(cached?.data || (initialPortable ? S : freshData()));
+  if(typeof clearExpenseForm==="function")clearExpenseForm();
+  resolveButton.hidden=!cloudUser || !conflict;
+  $("export-full").disabled=!(cached || initialPortable);
+  setCloudUI();
+  if(settingsMigrated && cached && !stalledLocal) { dirty=true; persist(); }
+  if(stalledLocal) statusText("La copia local no se pudo leer. No se ha reemplazado.");
+  else if (cloudUser && conflict) markConflict();
+  else if (cloudUser && pendingReset) statusText("El borrado está pendiente de confirmar.");
+}
+function leaveAccount() {
+  saveSession(null);
+  if(cloudUser) switchScope(null);
+  else { activeGeneration++; setCloudUI(); }
+}
 function updateHeaderDate() { const now = new Date(); const full = fd(iso(now)); const compact = new Intl.DateTimeFormat("es-CO", {weekday:"short", day:"2-digit", month:"short"}).format(now).replace(/\\./g, ""); $("today").textContent = window.matchMedia("(max-width: 480px)").matches ? compact : full; $("today").setAttribute("aria-label", full); } updateHeaderDate(); window.addEventListener("resize", updateHeaderDate, {passive:true});
 const resolveButton = document.createElement("button");
 resolveButton.type = "button"; resolveButton.className = "sec"; resolveButton.hidden = true;
 resolveButton.textContent = "Revisar versiones";
 $("cst").after(resolveButton);
 function markConflict() {
-  conflict = true; resolveButton.hidden = false;
-  resolveButton.textContent = "Revisar copias";
+  conflict=true; resolveButton.hidden=false; persist();
   statusText("Hay copias por revisar. No se reemplazó ningún dato.");
 }
-resolveButton.onclick = async () => {
+resolveButton.onclick=async()=>{
+  if (busy || !cloudUser || stalledLocal) return;
+  const generation=activeGeneration;
+  busy=true;
+  let shouldSync=false;
   try {
-    const remote = await readAccount();
-    const choice = prompt("Escribe NUBE para reemplazar esta copia con la de tu cuenta, o LOCAL para reemplazar la copia de la nube con la de este dispositivo. Puedes descargar un respaldo desde Ajustes antes de continuar.");
-    if (!choice || !["NUBE","LOCAL"].includes(choice.trim().toUpperCase())) return;
-    if (choice.trim().toUpperCase() === "NUBE" && remote.data) { displayData(remote.data); dirty=false; }
-    revision=remote.version; conflict=false; resolveButton.hidden=true; persist(); synchronize();
-  } catch { statusText("Sin conexión. Vuelve a intentar."); }
+    const remote=await readAccount();
+    if(generation!==activeGeneration) return;
+    const choice=prompt("Escribe NUBE para usar la versión de tu cuenta, o LOCAL para enviar la que ves en este dispositivo. Descarga un respaldo antes si necesitas conservar ambas. Un borrado pendiente se cancela y debe confirmarse de nuevo.");
+    if(!choice || !["NUBE","LOCAL"].includes(choice.trim().toUpperCase())) return;
+    const keepLocal=choice.trim().toUpperCase()==="LOCAL";
+    const previous={data:S,revision,dirty,conflict,pendingReset};
+    const next=keepLocal ? S : remote.data || freshData();
+    S=next; revision=remote.version; dirty=keepLocal; conflict=false; pendingReset=null;
+    if(!persist()){
+      ({data:S,revision,dirty,conflict,pendingReset}=previous);
+      statusText("No se pudo guardar la elección en este navegador."); return;
+    }
+    if(!keepLocal) { displayData(next); if(next.clearedAt) clearLegacyCopies(); $("export-full").disabled=false; }
+    resolveButton.hidden=true;
+    shouldSync=true;
+  } catch { if(generation===activeGeneration) statusText("No se pudo revisar la nube. Tus datos locales siguen aquí."); }
+  finally { if(generation===activeGeneration) { busy=false; if(shouldSync) synchronize(); } }
 };
 async function readAccount() {
-  const response = await cloudFetch("/rest/v1/cuentas?id=eq."+encodeURIComponent(cloudUser.id)+"&select=version,data&limit=1",{cache:"no-store"});
-  if (!response.ok) throw Error("read");
+  const id=cloudUser?.id;
+  if(!id) throw Error("Falta iniciar sesión.");
+  const response=await cloudFetch("/rest/v1/cuentas?id=eq."+encodeURIComponent(id)+"&select=version,data&limit=1",{cache:"no-store"});
+  if(!response.ok) throw Error("No se pudo leer la nube.");
   const rows=await response.json();
-  return rows[0] || {version:0,data:null};
+  if(!Array.isArray(rows)) throw Error("Respuesta inválida.");
+  if(!rows.length) return {version:0,data:null};
+  const version=Number(rows[0].version);
+  const data=rows[0].data;
+  if(!Number.isSafeInteger(version) || version<0 || !usableData(data)) throw Error("La copia en nube no tiene un formato válido.");
+  return {version,data};
 }
 function queueSave() {
-  dirty = true; const cached = persist();
-  if (portable) { statusText(cached ? "Guardado en este dispositivo" : "No se pudo guardar en este dispositivo"); return; }
-  if(!cloudReady || !cloudUser){statusText(cached ? (cloudReady ? "Guardado en este dispositivo · inicia sesión para sincronizar" : "Guardado en este dispositivo · nube por configurar") : "No se pudo guardar en este dispositivo");return;}
-  statusText(cached ? "Cambios pendientes de sincronizar…" : "Guardando en la nube…");
-  if(conflict) markConflict(); else synchronize();
+  if (unreadableCache) { statusText("La copia local no se pudo leer. No se reemplazó el original."); return false; }
+  if (pendingReset) { statusText("Espera a que se confirme el borrado pendiente."); return false; }
+  const wasDirty=dirty;
+  dirty=true;
+  const cached=persist();
+  if(!cached) {
+    dirty=wasDirty;
+    stalledLocal=true;
+    statusText("No se pudo guardar en este dispositivo. No se envió a la nube."); return false;
+  }
+  stalledLocal=false;
+  $("export-full").disabled=false;
+  if(portable) { statusText("Guardado en este dispositivo"); return true; }
+  if(!cloudReady || !cloudUser) { statusText("Guardado en este dispositivo · datos de invitado"); return true; }
+  if(conflict) markConflict();
+  else { statusText("Cambios pendientes de sincronizar…"); synchronize(); }
+  return true;
+}
+async function writeRevision(expected,data) {
+  const response=await cloudFetch("/rest/v1/rpc/sync_cuenta",{method:"POST",body:JSON.stringify({p_version:expected,p_data:data})});
+  const result=await response.json().catch(()=>({}));
+  if(response.status===409 || result.code==="40001") return null;
+  const version=Number(result.version);
+  if(!response.ok || !Number.isSafeInteger(version) || version<=expected) throw Error("No se pudo confirmar la sincronización.");
+  return version;
+}
+const equalCopy=(a,b)=>Boolean(a&&b&&stableJson(a,true)===stableJson(b,true));
+async function settleReset(preset,generation) {
+  let remote=await readAccount();
+  if(generation!==activeGeneration) return false;
+  if(!equalCopy(remote.data,preset.data)) {
+    if(remote.version!==preset.version) { markConflict(); return false; }
+    const next=await writeRevision(preset.version,preset.data);
+    if(generation!==activeGeneration) return false;
+    if(next===null) { markConflict(); return false; }
+    remote={version:next,data:preset.data};
+  }
+  revision=remote.version; dirty=false; pendingReset=null;
+  displayData(remote.data);
+  if(!persist()) { stalledLocal=true; statusText("La nube confirmó el borrado. No se pudo actualizar la copia local."); return false; }
+  clearLegacyCopies();
+  const result=$("reset-result");
+  if(result) result.textContent="Datos borrados.";
+  return true;
 }
 async function synchronize() {
-  if (portable) { statusText("Archivo local · sin sincronización"); return; }
-  if(!cloudReady || !cloudUser) return;
-  if (busy || conflict) return;
-  busy = true;
+  if(portable || !cloudReady || !cloudUser || busy || conflict || stalledLocal) return;
+  const generation=activeGeneration;
+  busy=true;
   try {
-    if (!dirty) {
-      const remote = await readAccount();
-      if (dirty && revision !== remote.version) return markConflict();
-      if (!dirty && remote.version !== revision && remote.data) displayData(remote.data);
-      revision = remote.version; persist();
+    if(pendingReset && !await settleReset(pendingReset,generation)) return;
+    if(generation!==activeGeneration) return;
+    if(!dirty) {
+      const remote=await readAccount();
+      if(generation!==activeGeneration || stalledLocal) return;
+      if(dirty && revision!==remote.version) { markConflict(); return; }
+      if(!dirty && remote.version!==revision) {
+        const next=remote.data || freshData();
+        displayData(next); revision=remote.version;
+        if(!persist()) { stalledLocal=true; statusText("No se pudo conservar la copia en este navegador."); return; }
+        if(next.clearedAt) clearLegacyCopies();
+      }
     }
-    while (dirty) {
-      const snapshot = JSON.stringify(S);
-      const result = await cloudFetch("/rest/v1/rpc/sync_cuenta",{method:"POST",body:JSON.stringify({p_version:revision,p_data:JSON.parse(snapshot)})});
-      if(result.status === 409) return markConflict();
-      if(!result.ok) { const error=await result.json().catch(()=>({})); if(error.code==="40001") return markConflict(); throw Error(error.message||"write"); }
-      revision=(await result.json()).version;
-      dirty = JSON.stringify(S) !== snapshot;
-      persist();
+    while(dirty && !stalledLocal && generation===activeGeneration) {
+      const snapshot=JSON.stringify(S), expected=revision;
+      let version=await writeRevision(expected,JSON.parse(snapshot));
+      if(generation!==activeGeneration || stalledLocal) return;
+      if(version===null) {
+        // A network failure may have hidden a successful previous write. Only
+        // resolve it automatically when the remote snapshot is identical.
+        const remote=await readAccount();
+        if(generation!==activeGeneration || stalledLocal) return;
+        if(!equalCopy(remote.data,JSON.parse(snapshot))) { markConflict(); return; }
+        version=remote.version;
+      }
+      revision=version; dirty=JSON.stringify(S)!==snapshot;
+      if(!persist()) { dirty=true; stalledLocal=true; statusText("No se pudo confirmar la copia local. Vuelve a guardar cuando haya espacio."); return; }
     }
-    $("export-full").disabled = false;
-    statusText("✓ Sincronizado · "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short"}).format(new Date(S.ts||Date.now())));
+    if(generation!==activeGeneration) return;
+    if(!stalledLocal) {
+      $("export-full").disabled=false;
+      statusText("✓ Sincronizado");
+    }
   } catch {
-    statusText(dirty ? (persist() ? "Guardado en este dispositivo · nube pendiente" : "Pendiente de guardar · mantén esta página abierta") : "Sin conexión con la nube");
-  } finally { busy=false; }
+    if(generation===activeGeneration) statusText(pendingReset ? "Borrado pendiente · conserva la página o inicia sesión de nuevo para comprobarlo." : dirty ? "Guardado en este dispositivo · nube pendiente" : "Sin conexión con la nube");
+  } finally { if(generation===activeGeneration) busy=false; }
 }
 async function restoreCloudSession() {
   if(!cloudReady || portable || cloudRecovery) return;
-  if(await ensureSession()) {
-    try {
-      const response=await cloudFetch("/auth/v1/user",{method:"GET"});
-      if(response.ok){
-        cloudUser=await response.json();
-        const savedOwner=localStorage.getItem(ownerKey);
-        if(savedOwner && savedOwner!==cloudUser.id){saveSession(null);cloudUser=null;setCloudUI();statusText("La copia local pertenece a otra cuenta. No se sincronizó.");return;}
-        localStorage.setItem(ownerKey,cloudUser.id);setCloudUI();await synchronize();
-      }
-    }
-    catch { statusText("Sin conexión con la nube · copia local conservada"); }
+  const generation=activeGeneration;
+  try {
+    const stored=JSON.parse(localStorage.getItem(authKey)||"null");
+    if(!stored?.access_token) return;
+    cloudSession=stored;
+    const response=await cloudFetch("/auth/v1/user",{method:"GET"});
+    if(generation!==activeGeneration) return;
+    if(!response.ok) { if(response.status===401) leaveAccount(); return; }
+    const user=await response.json();
+    if(generation!==activeGeneration || !user?.id) return;
+    await connectAccount({...cloudSession,user});
+  } catch {
+    if(generation===activeGeneration && !cloudUser) statusText("No se pudo comprobar la sesión. Los datos de tu cuenta siguen ocultos.");
   }
 }
+try { migrateLegacyCache(); } catch { migrationWarning=true; }
+switchScope(null,portable);
+if(migrationWarning) statusText("No se pudo trasladar una copia anterior. Los datos originales no se borraron.");
 initPasswordRecovery();
 restoreCloudSession();
 window.addEventListener("online",synchronize);
 window.addEventListener("focus",synchronize);
-setInterval(()=>{if(dirty && !document.hidden) synchronize()},15000);
-synchronize();
-// Measure the rendered glyphs so the fit also respects the active system font.
+window.addEventListener("storage",event=>{
+  if(event.key!==authKey || portable) return;
+  if(!event.newValue) { if(cloudUser || cloudSession) leaveAccount(); return; }
+  try { if(JSON.parse(event.newValue)?.user?.id!==cloudUser?.id && cloudUser) { cloudSession=null;switchScope(null);statusText("La cuenta cambió en otra pestaña. Inicia sesión para continuar."); } }
+  catch {}
+});
+setInterval(()=>{if((dirty || pendingReset) && !document.hidden) synchronize()},15000);
 function fitAmounts() {
   document.querySelectorAll(".sec-tab.on .tile .num, .sec-tab.on .big").forEach(el => {
     if (!el.clientWidth) return;
@@ -360,92 +535,144 @@ document.fonts.ready.then(scheduleFit);
 scheduleFit();
 
 function clearLegacyCopies() {
-  localStorage.removeItem(K);
-  localStorage.removeItem(K + "_bak");
+  try {
+    if(portable) { localStorage.removeItem(K); localStorage.removeItem(K+"_bak"); }
+    else {
+      const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i));
+      for(const key of keys) if(key?.startsWith(cacheKey+":")) localStorage.removeItem(key);
+    }
+  } catch { /* The active cache is already cleared; no other scope is touched. */ }
 }
 $("reset-data").onclick = async () => {
-  const result = $("reset-result");
-  if (busy || conflict) {
-    result.textContent = conflict ? "Revisa las versiones antes de limpiar los datos." : "Espera a que termine la sincronización.";
+  const result=$("reset-result");
+  if(busy || conflict || pendingReset || stalledLocal) {
+    result.textContent=conflict ? "Revisa las versiones antes de limpiar los datos." : pendingReset ? "Ya hay un borrado pendiente de confirmar." : stalledLocal ? "Resuelve el guardado local antes de limpiar." : "Espera a que termine la sincronización.";
     return;
   }
   const scope = portable || !cloudUser ? "este dispositivo" : "tu cuenta y sus dispositivos sincronizados";
-  if (prompt("Se borrarán los movimientos, saldos, datos de la moto y ajustes de " + scope + ". Para confirmar, escribe BORRAR.") !== "BORRAR") return;
-  const empty = {s:{}, d:[], g:[], p27:{soat:0,tec:0,imp:0,seg:0}, clearedAt:Date.now()};
-  busy = true;
-  document.body.inert = true;
-  try {
-    if (!portable && cloudUser) {
-      const response = await cloudFetch("/rest/v1/rpc/sync_cuenta", {method:"POST", body:JSON.stringify({p_version:revision,p_data:empty})});
-      if (response.status === 409) { markConflict(); result.textContent = "Revisa las versiones antes de limpiar los datos."; return; }
-      if (!response.ok) throw Error("reset");
-      revision = (await response.json()).version;
-    }
-    S = empty;
-    dirty = false;
-    localStorage.removeItem(cacheKey);
-    clearLegacyCopies();
-    if (!persist()) throw Error("storage");
-    location.reload();
-  } catch {
-    result.textContent = "No se pudo confirmar la limpieza. Revisa la conexión y el almacenamiento del navegador.";
-  } finally {
-    busy = false;
-    document.body.inert = false;
+  if(prompt("Se borrarán los movimientos, saldos, datos de la moto y ajustes de " + scope + ". Para confirmar, escribe BORRAR.")!=="BORRAR") return;
+  const empty={s:{},d:[],g:[],p27:{soat:0,tec:0,imp:0,seg:0},clearedAt:Date.now()};
+  if(!portable && cloudUser) {
+    pendingReset={version:revision,data:empty};
+    if(!persist()) { pendingReset=null; result.textContent="No se pudo registrar el borrado en tu dispositivo."; return; }
+    result.textContent="Comprobando el borrado con la nube…";
+    await synchronize();
+    if(conflict) result.textContent="La nube cambió. Revisa las versiones y confirma el borrado nuevamente si procede.";
+    else if(pendingReset) result.textContent="El borrado quedó pendiente. Conservamos los datos hasta confirmarlo.";
+    return;
   }
+  const previous=S, previousDirty=dirty, previousRevision=revision;
+  S=empty; dirty=false; revision=0;
+  if(!persist()) { S=previous; dirty=previousDirty; revision=previousRevision; result.textContent="No se pudo guardar el borrado en este navegador."; return; }
+  displayData(empty); clearLegacyCopies(); result.textContent="Datos borrados en este dispositivo.";
 };
 
-/** Builds a single-file offline copy, embedding local CSS/scripts/icons and including personal state only on explicit data export. */
-async function downloadPortable(includeData) {
-  const json = includeData ? JSON.stringify(S).replace(/</g, "\\u003c") : "null";
-  try {
-    let html = document.documentElement.outerHTML;
-    const resources = await Promise.all([
-      ...Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(async element => {
-        const response = await fetch(element.href);
-        if (!response.ok) throw Error("style");
-        return {element, markup:element.outerHTML, content:await response.text(), type:"style"};
-      }),
-      ...Array.from(document.querySelectorAll("script[src]")).map(async element => {
-        const response = await fetch(element.src);
-        if (!response.ok) throw Error("script");
-        return {element, markup:element.outerHTML, content:await response.text(), type:"script"};
-      }),
-      ...Array.from(document.querySelectorAll('img[src], link[rel="icon"], link[rel="apple-touch-icon"]')).map(async element => {
-        const attribute = element.hasAttribute("src") ? "src" : "href";
-        const url = new URL(element.getAttribute(attribute), location.href);
-        if (url.origin !== location.origin || url.protocol === "data:") return null;
-        const response = await fetch(url);
-        if (!response.ok) throw Error("image");
-        const blob = await response.blob();
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        let binary = "";
-        for (let offset=0; offset<bytes.length; offset+=0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset+0x8000));
-        return {element, markup:element.outerHTML, content:"data:"+(blob.type||"application/octet-stream")+";base64,"+btoa(binary), type:"image", attribute};
-      })
-    ]);
-    resources.filter(Boolean).forEach(resource => {
-      let replacement;
-      if (resource.type === "style") replacement="<style>\n"+resource.content.replace(/<\/style/gi, match => "\\x3C"+match.slice(1))+"\n</style>";
-      else if (resource.type === "script") replacement="<script>\n"+resource.content.replace(/<\/script/gi, match => "\\x3C"+match.slice(1))+"\n</script>";
-      else replacement=resource.markup.replace(resource.element.getAttribute(resource.attribute),resource.content);
-      html=html.replace(resource.markup,()=>replacement);
-    });
-    const manifest = document.querySelector('link[rel="manifest"]');
-    if (manifest) html=html.replace(manifest.outerHTML,"");
-    html=html
-      .replace(/<html lang="es"(?: data-portable="[^"]*")?/, '<html lang="es" data-portable="' + crypto.randomUUID() + '"')
-      .replace(/(<script id="portable-data" type="application\/json">)[\s\S]*?(<\/script>)/,
-        (_, open, close) => open + json + close);
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
-    link.href = url;
-    link.download = "Cuentas-de-moto-" + (includeData ? "con-datos-" + iso(new Date()) : "sin-datos") + ".html";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch { msg("No se pudo descargar el archivo."); }
+/** Builds a single-file copy from the static application, never from the visible account. */
+const PORTABLE_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+const PORTABLE_TEMPLATE_MAX = 6 * 1024 * 1024;
+const portableJSON = value => JSON.stringify(value).replace(/</g, "\\u003c");
+let portableTemplatePromise;
+function createExportScript(doc, id, value) {
+  const script = doc.createElement("script");
+  script.id = id;
+  script.type = "application/json";
+  script.textContent = portableJSON(value);
+  return script;
 }
+function inspectPortableTemplate(html, offline) {
+  if (typeof html !== "string" || html.length > PORTABLE_TEMPLATE_MAX) throw Error("plantilla");
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const payload = doc.querySelectorAll("script#portable-data[type='application/json']");
+  if (doc.documentElement.hasAttribute("data-portable") || payload.length !== 1 || payload[0].textContent.trim() !== "null" ||
+      doc.getElementById("portable-template") || !doc.getElementById("export-empty") || !doc.getElementById("impb") ||
+      doc.querySelector("base, iframe, frame, object, embed") ||
+      [...doc.querySelectorAll("#cloud-email,#cloud-password,#profile-display-name,#profile-new-password,#profile-confirm-password,#imp")]
+        .some(field => field.getAttribute("value") || field.textContent.trim())) throw Error("plantilla");
+  if (offline && (doc.querySelector("script[src], link:not([rel=icon]):not([rel=apple-touch-icon])[href], source[src], [srcset], [poster]") ||
+      [...doc.querySelectorAll("img[src],link[rel=icon][href],link[rel=apple-touch-icon][href]")].some(img => !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,/i.test(img.getAttribute(img.matches("img")?"src":"href"))) ||
+      doc.querySelector("meta[http-equiv='Content-Security-Policy']")?.content !== PORTABLE_POLICY)) throw Error("recursos");
+  return doc;
+}
+function packageAssetURL(path, templateURL) {
+  const url = new URL(path,templateURL);
+  const root = new URL(".",templateURL);
+  if (url.origin !== root.origin || url.username || url.password || !url.pathname.startsWith(root.pathname)) throw Error("recurso externo");
+  return url;
+}
+async function fetchPortableResource(url) {
+  const r = await fetch(url.href, {credentials:"same-origin", cache:"no-store", redirect:"error"});
+  if (!r.ok) throw Error("recurso");
+  return r;
+}
+async function buildPristinePortableTemplate() {
+  const embedded = document.getElementById("portable-template");
+  if (portable) {
+    if (!embedded) throw Error("plantilla ausente");
+    const clean = JSON.parse(embedded.textContent);
+    inspectPortableTemplate(clean,true);
+    return clean;
+  }
+  const templateURL = new URL("./index.html",location.href);
+  if (templateURL.origin !== location.origin || !/^https?:$/.test(templateURL.protocol)) throw Error("plantilla");
+  const doc = inspectPortableTemplate(await (await fetchPortableResource(templateURL)).text(),false);
+  if (!doc.querySelector("script[src]") || !doc.querySelector("link[rel=stylesheet]")) throw Error("plantilla incompleta");
+  const csp = doc.createElement("meta");
+  csp.httpEquiv = "Content-Security-Policy";csp.content = PORTABLE_POLICY;
+  doc.head.prepend(csp);
+  await Promise.all([...doc.querySelectorAll("script[src],link[href],img[src]")].map(async el => {
+    if (el.matches("link[rel=manifest]")) { el.remove(); return; }
+    const src = el.matches("script,img") ? "src" : "href";
+    const url = packageAssetURL(el.getAttribute(src),templateURL);
+    if (el.matches("script") && /\/(?:supabase-config|service-worker)\.js$/i.test(url.pathname)) { el.remove(); return; }
+    if (el.matches("script") || el.matches("link[rel=stylesheet]")) {
+      const isScript=el.matches("script");
+      if (isScript && el.getAttribute("type") === "module") throw Error("módulo no portable");
+      const node=doc.createElement(isScript?"script":"style");
+      const code=await (await fetchPortableResource(url)).text();
+      if (!isScript && /@import\s|url\(\s*(['"])?(?!data:)[^)]/i.test(code)) throw Error("estilo externo");
+      node.textContent=code.replace(isScript?/<\/script/gi:/<\/style/gi, tag=>isScript?"\\x3c"+tag.slice(1):"\\3c "+tag.slice(1));
+      el.replaceWith(node);
+      return;
+    }
+    if (!el.matches("img,link[rel=icon],link[rel=apple-touch-icon]")) { el.remove(); return; }
+    const blob=await (await fetchPortableResource(url)).blob();
+    if (!/^image\/(?:png|jpeg|gif|webp|svg\+xml)$/i.test(blob.type)) throw Error("imagen");
+    const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+    for (let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    el.setAttribute(src,"data:"+blob.type+";base64,"+btoa(binary));
+    // Icons go inlined, and remain the only link elements in the canonical document.
+  }));
+  const clean="<!doctype html>\n"+doc.documentElement.outerHTML;
+  inspectPortableTemplate(clean,true);
+  return clean;
+}
+function safePortableTemplate() {
+  if (!portableTemplatePromise) portableTemplatePromise=buildPristinePortableTemplate().catch(error=>{
+    portableTemplatePromise=null;throw error;
+  });
+  return portableTemplatePromise;
+}
+let portableExporting=false;
+async function downloadPortable(includeData) {
+  if (portableExporting) return;
+  portableExporting=true;
+  const generation=activeGeneration;
+  try {
+    const data=includeData?cleanMotoBackupState(S):null;
+    const canonical=await safePortableTemplate();
+    if(generation!==activeGeneration)return;
+    const doc=inspectPortableTemplate(canonical,true);
+    const id=typeof crypto.randomUUID==="function"?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+    doc.documentElement.dataset.portable=id;
+    const payload=doc.getElementById("portable-data");
+    payload.textContent=portableJSON(data);
+    payload.after(createExportScript(doc,"portable-template",canonical));
+    downloadMotoFile("<!doctype html>\n"+doc.documentElement.outerHTML,"text/html;charset=utf-8",
+      "Cuentas-de-moto-"+(includeData?"con-datos-"+iso(new Date()):"sin-datos")+".html");
+  } catch (error) {
+    msg("No se pudo crear el HTML seguro. Usa el respaldo JSON o vuelve a intentar desde la app en línea.");
+  } finally { portableExporting=false; }
+}
+$("export-full").disabled = false;
 $("export-full").onclick = () => downloadPortable(true);
 $("export-empty").onclick = () => downloadPortable(false);

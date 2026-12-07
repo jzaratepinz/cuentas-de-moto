@@ -1,16 +1,12 @@
 /* Main application domain: financial state, calculations, renderers, vehicle records, payments and delegated navigation. See docs/REFERENCIA_CODIGO.md for the complete selector/function/component catalog. */
 const portable = document.documentElement.hasAttribute("data-portable");
 var K=portable ? "cuentasmoto-portatil-" + document.documentElement.dataset.portable : "cuentasmoto1",S=null,settingsMigrated=false;
-if(!portable){
-  try {
-    const legacyKey="cuentasmoto-portatil-iphone";
-    ["","_bak","_cloud","_auth","_owner"].forEach(suffix=>{
-      const previous=legacyKey+suffix,current=K+suffix;
-      if(!localStorage.getItem(current)){const value=localStorage.getItem(previous);if(value)localStorage.setItem(current,value);}
-    });
-  } catch(e) {}
+// The hosted app never renders legacy storage directly: cloud.js migrates
+// its owner's scope before anything is displayed. Each portable copy is isolated.
+let _raw=null;
+if(portable) {
+  try{_raw=localStorage.getItem(K);if(_raw&&!localStorage.getItem(K+"_bak"))localStorage.setItem(K+"_bak",_raw);S=JSON.parse(_raw)}catch(e){}
 }
-try{var _raw=localStorage.getItem(K);if(_raw&&!localStorage.getItem(K+"_bak"))localStorage.setItem(K+"_bak",_raw);S=JSON.parse(_raw)}catch(e){}
 if(portable && !S) S=JSON.parse(document.getElementById("portable-data").textContent);
 if(!S||!S.s){S={s:{galon:15500,kmgal:110,mant:120,fijos:0,dias:26},d:[],g:[]}}
 var P="hoy";
@@ -21,7 +17,13 @@ function storeActiveVehicle(){if(!Array.isArray(S.vehicles)||!S.activeVehicleId)
 function restoreActiveVehicle(){var v=(S.vehicles||[]).find(function(x){return x.id===S.activeVehicleId});if(v)VEHICLE_FIELDS.forEach(function(k){S[k]=vehicleCopy(v[k])})}
 function ensureVehicles(){if(!Array.isArray(S.vehicles)||!S.vehicles.length){S.activeVehicleId="moto-1";S.vehicles=[vehicleSnapshot(S.activeVehicleId)]}else{if(!S.activeVehicleId||!S.vehicles.some(function(v){return v.id===S.activeVehicleId}))S.activeVehicleId=S.vehicles[0].id;restoreActiveVehicle()}if(!Array.isArray(S.ohist))S.ohist=[];if(!S.ov)S.ov={}}
 function renderVehicles(){var s=$("vehicle-select");if(!s)return;var id=S.activeVehicleId;s.replaceChildren(...S.vehicles.map(function(v,i){var m=v.mo||{},name=[m.placa,m.marca,m.linea].filter(Boolean).join(" · ")||("Mi moto "+(i+1));return new Option(name,v.id)}));s.value=id}
-function save(){storeActiveVehicle();S.ts=Date.now();queueSave()}
+function save(){storeActiveVehicle();S.ts=Date.now();return queueSave()}
+function commitEdit(before) {
+  if(save()!==false)return true;
+  S=before;
+  msg("No se guardó. Revisa el espacio del navegador y vuelve a intentar.");
+  return false;
+}
 function $(i){return document.getElementById(i)}
 const pesos = new Intl.NumberFormat("es-CO", {useGrouping:"always", maximumFractionDigits:0});
 function cop(n) {
@@ -46,7 +48,32 @@ document.addEventListener("input", event => {
   field.setSelectionRange(cursor, cursor);
 }, true);
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function money(v){return parseInt(String(v).replace(/\D/g,""),10)||0}
+function parseCOP(value, allowNegative=false){
+  const raw=String(value??"").trim().replace(/\s/g,"");
+  if(!raw)return 0;
+  if(!/^-?\$?(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw)||(!allowNegative&&raw.startsWith("-")))return null;
+  const n=Number(raw.replace(/[$.]/g,""));
+  return Number.isSafeInteger(n)?n:null;
+}
+function money(v){return parseCOP(v)??0}
+function parseMeasure(v){
+  const t=String(v??"").trim();if(!t)return 0;
+  if(!/^\d+(?:[.,]\d+)?$/.test(t))return null;
+  const n=Number(t.replace(",","."));return Number.isFinite(n)&&n>=0?n:null;
+}
+function civilSerial(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return NaN;
+  const [y,m,d]=value.split("-").map(Number),ms=Date.UTC(y,m-1,d);
+  return new Date(ms).toISOString().slice(0,10)===value?ms:NaN;
+}
+function addCivilMonths(value,months){
+  if(!Number.isFinite(civilSerial(value))||!Number.isInteger(months))return "";
+  const [y,m,d]=value.split("-").map(Number),end=new Date(Date.UTC(y,m-1+months+1,0)).getUTCDate();
+  return new Date(Date.UTC(y,m-1+months,Math.min(d,end))).toISOString().slice(0,10);
+}
+function currentCommission(settings, app, income) {
+  return Math.max(0,(settings.cm?.[app]==="fix" ? Number(settings.cf?.[app])||0 : income*(Number(settings.com?.[app])||0)/100));
+}
 function num(v){return parseFloat(String(v).replace(",","."))||0}
 var msgTimer;function msg(t){var m=$("msg");m.textContent=t;m.className="show";clearTimeout(msgTimer);msgTimer=setTimeout(function(){m.className=""},2600)}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
@@ -104,7 +131,7 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b
   [].forEach.call($("chips").children,function(c){c.className=c==b?"":"sec"});renderRes()};
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}if(!S.v7){S.v7=1;S.s.fijos=0;S.s.dias=20;settingsMigrated=true}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
+function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}if(!S.v7){S.v7=1;S.s.fijos=0;S.s.dias=20;settingsMigrated=true}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.payStarts)S.b.payStarts={};for(const name of Object.keys(S.b.payDays))if(!Object.hasOwn(S.b.payStarts,name))Object.defineProperty(S.b.payStarts,name,{value:iso(new Date()).slice(0,7),enumerable:true,writable:true,configurable:true});if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
 function dailyGoalProjection(month,monthStats){
   var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMaxKm=Number(goal.maxKm??1600),goalMinHour=Number(goal.minHour??14000),goalMaxHour=Number(goal.maxHour??30000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
   var budgetTotal=Object.values(S.b.cat||{}).reduce(function(sum,value){return sum+Number(value||0)},0),workDays=Math.max(1,Number(S.s.dias)||20),fixedDaily=budgetTotal/workDays;
@@ -176,7 +203,10 @@ function applyBud(removed, added) {
   const renames = new Map(rows.filter(entry => entry.previous).map(entry => [entry.previous, entry.name]));
   S.b.e.forEach(record => { record.c = renames.get(record.c) ?? record.c; });
   S.b.cat = Object.fromEntries(rows.map(entry => [entry.name, entry.amount]));
-  S.b.payDays = Object.fromEntries(rows.filter(entry => entry.day > 0).map(entry => [entry.name, entry.day]));
+  const todayMonth=iso(new Date()).slice(0,7);
+  const oldDays=S.b.payDays||{},oldStarts=S.b.payStarts||{};
+  S.b.payDays=Object.fromEntries(rows.filter(entry=>entry.day>0).map(entry=>[entry.name,entry.day]));
+  S.b.payStarts=Object.fromEntries(rows.filter(entry=>entry.day>0).map(entry=>[entry.name,(Number(oldDays[entry.previous])>0?oldStarts[entry.previous]:null)||todayMonth]));
   S.b.paidOutside = (S.b.paidOutside || []).map(payment => ({...payment,name:renames.get(payment.name) ?? payment.name}));
   return true;
 }
@@ -223,54 +253,9 @@ function evo() {
     const day = iso(date);
     return {day};
   });
-  const byDay = new Map(days.map(({day}) => [day, {
-    ing:0, com:0, km:0, fuel:0, maintenance:0, fixed:0, other:0, personal:0,
-    hasJourney:false, fixedApps:new Set()
-  }]));
-  const settings = S.s;
-  S.d.forEach(record => {
-    const totals = byDay.get(record.f);
-    if (!totals) return;
-    totals.hasJourney = true;
-    totals.ing += record.ing;
-    totals.km += record.km;
-    if (record.com != null) totals.com += record.com;
-    else if (settings.cm && settings.cm[record.app] === "fix") {
-      if (!totals.fixedApps.has(record.app)) {
-        totals.com += (settings.cf && settings.cf[record.app]) || 0;
-        totals.fixedApps.add(record.app);
-      }
-    } else totals.com += record.ing * ((settings.com && settings.com[record.app]) || 0) / 100;
-  });
-  Object.keys(S.k || {}).forEach(day => {
-    const totals = byDay.get(day);
-    if (totals) totals.km += S.k[day].km;
-  });
-  Object.keys(S.x || {}).forEach(day => {
-    const totals = byDay.get(day);
-    if (totals) totals.ing += S.x[day].bon + S.x[day].prop + S.x[day].otr;
-  });
-  S.g.forEach(record => {
-    const totals = byDay.get(record.f);
-    if (!totals) return;
-    const group = motoGroup(record.c);
-    if (group === "fuel") totals.fuel += record.v;
-    else if (group === "maintenance") totals.maintenance += record.v;
-    else if (group === "fixed") totals.fixed += record.v;
-    else totals.other += record.v;
-  });
-  (S.b?.e || []).forEach(record => {
-    const totals = byDay.get(record.f);
-    if (totals) totals.personal += record.v;
-  });
-  days.forEach(({day}) => {
-    const totals = byDay.get(day);
-    const fuel = settings.gmode === "real" ? totals.fuel : settings.kmgal > 0 ? totals.km / settings.kmgal * settings.galon : 0;
-    const maintenance = settings.mmode === "real" ? totals.maintenance : totals.km * settings.mant;
-    const fixed = settings.fmode === "real" ? totals.fixed : settings.fijos / (settings.dias || 26) * Number(totals.hasJourney);
-    totals.net = totals.ing - totals.com - fuel - maintenance - totals.other - fixed - totals.personal;
-  });
-  const dayValues = days.map(({day}) => ({day, net:byDay.get(day).net}));
+  // Same domain calculation as the period reports, but preserves this chart's
+  // available-after-personal-costs meaning.
+  const dayValues=days.map(({day})=>({day, net:calc([day,day,1]).disponible}));
   const largest = Math.max(1, ...dayValues.map(({net}) => Math.abs(net)));
   const hasLosses = dayValues.some(({net}) => net < 0);
   const hasGains = dayValues.some(({net}) => net > 0);
@@ -371,8 +356,8 @@ document.addEventListener("click",function(e){
   if(settingsOverlayOpen&&!e.target.closest("#t-set"))closeSettingsOverlay();
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSettingsOverlay()});
-function nextM(){var L={},r=[],km=S.mo.km||0,t0=new Date(iso(new Date())).getTime();S.m.forEach(function(x){if(!L[x.c]||x.km>=L[x.c].km)L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km}if(im){var d=new Date(x.f);d.setMonth(d.getMonth()+im);o.nd=iso(d);o.dleft=Math.round((d.getTime()-t0)/864e5)}o.urg=!!((ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
-function alerts(){var a=[],km=S.mo.km||0,t0=new Date(iso(new Date())).getTime(),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((new Date(f).getTime()-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
+function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.km>=L[x.c].km)L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
+function alerts(){var a=[],km=S.mo.km||0,t0=civilSerial(iso(new Date())),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((civilSerial(f)-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
 var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&km&&x.left<=300)m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
 var ym=iso(new Date()).slice(0,7),sp={};S.b.e.forEach(function(x){if(x.f.slice(0,7)==ym)sp[x.c]=(sp[x.c]||0)+x.v});Object.keys(S.b.cat).forEach(function(k){var b=S.b.cat[k];if(b>0&&(sp[k]||0)>=b*.9)a.push({t:"💰 "+k+": "+Math.round((sp[k]||0)/b*100)+"% del presupuesto",u:1})});
 if(a.length)return a;up.sort(function(p,q){return p.n-q.n});if(up[0])a.push({t:up[0].t});if(nx[0])a.push({t:"🔧 Próximo: "+nx[0].c+(nx[0].next!=null?" a los "+nx[0].next+" km"+(km?" (faltan "+nx[0].left+")":""):" el "+dmy(nx[0].nd))});return a}
@@ -380,7 +365,7 @@ function renderMoto2(){var cs=comps(),o="";cs.forEach(function(c){o+="<option>"+
 renderParts();
 var nx=nextM(),km=S.mo.km||0,mn=0,mx=0,ok=0;
 $("mnext").innerHTML=nx.length?nx.map(function(x){var p=S.pc[x.c],pr="Sin información de precios";if(p&&(p.rmin||p.rmax||p.lmin||p.lmax)){var a=(p.rmin||0)+(p.lmin||0),b=(p.rmax||0)+(p.lmax||0);pr=cop(a)+" – "+cop(b);mn+=a;mx+=b;ok=1}var w=[];if(x.next!=null)w.push("a los "+x.next+" km"+(km?(x.left>=0?" (faltan "+x.left+")":" (pasado "+(-x.left)+")"):""));if(x.nd)w.push(dmy(x.nd)+" ("+(x.dleft>=0?"en "+x.dleft+" días":"vencido")+")");return'<div class="kv"><span>'+esc(x.c)+'<div class="mute">Último: '+dmy(x.last)+' · '+x.lastKm+' km<br>Estimado: '+pr+'</div></span><b class="'+(x.urg?"neg":"")+'">'+w.join("<br>")+'</b></div>'}).join("")+(ok?'<p class="mute">Estimado de los listados: '+cop(mn)+' – '+cop(mx)+'. No afecta la ganancia hasta que lo registre como pagado.</p>':""):'<p class="mute">Registra un mantenimiento para ver cuándo toca el siguiente.</p>'}
-$("addM").onclick=function(){var v=money($("mv").value),k=num($("mkm").value);if(!v||!k){msg("Escribe los kilómetros y el valor");return}var id=uid(),f=$("mf").value||iso(new Date()),c=$("mcmp").value,ik=num($("mint").value),im=num($("mmes").value),pg=$("mpag").checked;S.m.push({id:id,c:c,f:f,km:k,v:v,int:ik,mes:im,n:$("mn").value,g:pg?1:0});if(pg)S.g.push({id:id,f:f,c:maintenanceExpenseCategory(),v:v,km:k,d:c,m:1});S.iv[c]={km:ik||ivOf(c).km,mes:im||ivOf(c).mes};bump(k);save();["mv","mkm","mint","mmes","mn"].forEach(function(i){$(i).value=""});all();msg("Mantenimiento guardado")};
+$("addM").onclick=function(){var v=money($("mv").value),k=num($("mkm").value);if(!v||!k){msg("Escribe los kilómetros y el valor");return}var id=uid(),f=$("mf").value||iso(new Date()),c=$("mcmp").value,ik=num($("mint").value),im=num($("mmes").value),pg=$("mpag").checked;S.m.push({id:id,c:c,f:f,km:k,v:v,int:ik,mes:im,n:$("mn").value,g:pg?1:0});if(pg)S.g.push({id:id,f:f,c:maintenanceExpenseCategory(),v:v,km:k,d:c,m:1,vehicleId:S.activeVehicleId});S.iv[c]={km:ik||ivOf(c).km,mes:im||ivOf(c).mes};bump(k);save();["mv","mkm","mint","mmes","mn"].forEach(function(i){$(i).value=""});all();msg("Mantenimiento guardado")};
 $("mcmp").onchange=function(){var v=ivOf($("mcmp").value);$("mint").value=v.km||"";$("mmes").value=v.mes||""};
 $("mhist").onclick=function(e){var x=e.target.closest("button");if(!x)return;var id=+x.dataset.id,k=x.dataset.k;cdel(x,function(){if(k=="m"){S.m=S.m.filter(function(y){return y.id!=id});S.g=S.g.filter(function(y){return!(y.id==id&&y.m)})}else{S.t=S.t.filter(function(y){return y.id!=id});S.g=S.g.filter(function(y){return!(y.id==id&&y.t)})}save();all();msg("Registro y gasto relacionado borrados")})};
 function partDescription(name, quote) {
@@ -450,8 +435,21 @@ $("addP").onclick = function() {
   msg("Cotización guardada");
 };
 $("mca").onclick=function(){var n=$("mcn").value.trim();if(!n||comps().indexOf(n)>-1){msg("Escribe un nombre nuevo");return}S.cx.push(n);$("mcn").value="";save();all();$("pcc").value=n;loadPartQuote();msg("Componente agregado")};
-$("csv").onclick=function(){var r=["tipo,fecha,categoria_o_app,valor,comision_o_km,descripcion"];S.d.forEach(function(x){r.push(["ingreso",x.f,x.app,x.ing,x.com==null?"":x.com,""].join(","))});S.g.forEach(function(x){r.push(["gasto",x.f,x.c,x.v,x.km||"",String(x.d||"").replace(/,/g," ")].join(","))});S.b.e.forEach(function(x){r.push(["gasto_personal",x.f,x.c,x.v,"",String(x.n||"").replace(/,/g," ")].join(","))});Object.keys(S.k).sort().forEach(function(f){r.push(["jornada",f,"km_horas",S.k[f].km,S.k[f].h,""].join(","))});Object.keys(S.x).sort().forEach(function(f){r.push(["extras",f,"bonos_propinas_otros",S.x[f].bon+S.x[f].prop+S.x[f].otr,"",""].join(","))});copyT(r.join("\n"))};
-$("bk").onclick=function(){var t="";try{t=localStorage.getItem(K+"_bak")||""}catch(e){}if(!t){msg("No hay respaldo inicial");return}copyT(t)};
+const csvCell=value=>{
+  let text=String(value??"");
+  if(typeof value==="string"&&/^[\s]*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
+  return '"'+text.replaceAll('"','""')+'"';
+};
+$("csv").onclick=function(){
+  const rows=[["tipo","fecha","categoria_o_app","valor","comision_o_km","descripcion"]];
+  for(const x of S.d)rows.push(["ingreso",x.f,x.app,x.ing,x.com??"",""]);
+  for(const x of S.g)rows.push(["gasto",x.f,x.c,x.v,x.km??"",x.d||""]);
+  for(const x of S.b.e)rows.push(["gasto_personal",x.f,x.c,x.v,"",x.n||""]);
+  for(const [f,v] of Object.entries(S.k).sort())rows.push(["jornada",f,"km_horas",v.km,v.h,""]);
+  for(const [f,v] of Object.entries(S.x).sort())rows.push(["extras",f,"bonos_propinas_otros",v.bon+v.prop+v.otr,"",""]);
+  copyT(rows.map(row=>row.map(csvCell).join(",")).join("\r\n"));
+};
+$("bk").onclick=function(){var t="";try{t=localStorage.getItem(currentBackupKey())||""}catch(e){}if(!t){msg("No hay respaldo inicial");return}copyT(t)};
 var TT={ini:"Inicio",reg:"Ingresos",gas:"Gastos",res:"Finanzas",mot:"Mi moto",mas:"Más",bud:"Presupuesto",set:"Ajustes"};
 function setTtl(t){$("ttl").textContent=(TT[t]||"Cuentas de moto").toLocaleUpperCase("es-CO")}
 function showTab(t){if(settingsOverlayOpen)closeSettingsOverlay();[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"mas":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":""});setTtl(t);refreshDateWeekdays();window.scrollTo(0,0)}
@@ -491,21 +489,23 @@ $("shift-rows").onclick = function(event) {
   if (button) button.closest(".shift-row").remove();
 };
 $("calculate-shifts").onclick = function() {
-  let minutes = 0, valid = 0;
-  $("shift-rows").querySelectorAll(".shift-row").forEach(row => {
-    const start = row.querySelector(".shift-start").value;
-    const end = row.querySelector(".shift-end").value;
-    if (!start || !end) return;
-    const [sh, sm] = start.split(":").map(Number);
-    const [eh, em] = end.split(":").map(Number);
-    let duration = eh * 60 + em - (sh * 60 + sm);
-    if (duration < 0) duration += 24 * 60;
-    if (duration > 0) { minutes += duration; valid++; }
-  });
-  if (!valid) { $("shift-total").textContent = "Completa la hora de inicio y fin de al menos un turno."; return; }
-  const hours = minutes / 60;
-  $("h").value = String(Number(hours.toFixed(2))).replace(".", ",");
-  $("shift-total").textContent = "Total: " + String(Number(hours.toFixed(2))).replace(".", ",") + " h. Se actualizaron las horas trabajadas.";
+  const spans=[];
+  const convert=value=>{const [h,m]=value.split(":").map(Number);return h*60+m};
+  const fail=message=>{$("shift-total").textContent=message};
+  for(const row of $("shift-rows").querySelectorAll(".shift-row")){
+    const start=row.querySelector(".shift-start").value,end=row.querySelector(".shift-end").value;
+    if(!start&&!end)continue;
+    if(!start||!end)return fail("Completa inicio y fin de cada turno antes de sumar.");
+    const a=convert(start),raw=convert(end);
+    if(a===raw)return fail("Inicio y fin no pueden ser iguales.");
+    spans.push({a,b:raw<a?raw+1440:raw});
+  }
+  if(!spans.length)return fail("Completa al menos un turno.");
+  const overlap=(a,b)=>Math.max(a.a,b.a)<Math.min(a.b,b.b);
+  if(spans.some((a,i)=>spans.slice(i+1).some(b=>[-1440,0,1440].some(o=>overlap(a,{a:b.a+o,b:b.b+o})))))return fail("Hay turnos que se cruzan. Corrige los horarios antes de sumar.");
+  const hours=spans.reduce((sum,t)=>sum+t.b-t.a,0)/60;
+  $("h").value=String(Number(hours.toFixed(2))).replace(".",",");
+  $("shift-total").textContent="Total: "+$("h").value+" h. Se actualizaron las horas trabajadas.";
 };
 function updateDayValue() {
   const total = Array.from($("approws").querySelectorAll("input")).reduce((sum, input) => sum + money(input.value), 0);
@@ -514,7 +514,27 @@ function updateDayValue() {
 $("approws").oninput = updateDayValue;
 function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved}
 function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState()}
-$("addD").onclick=function(){var f=$("f").value||iso(new Date()),updating=S.d.some(function(x){return x.f==f}),rows=[];APPS.forEach(function(a){var v=money($("i_"+a).value);if(!v)return;var old=S.d.filter(function(x){return x.f==f&&x.app==a}),si=0,sc=0,ac=old.length>0;old.forEach(function(x){si+=x.ing;if(x.com==null)ac=false;else sc+=x.com});rows.push({id:uid(),f:f,app:a,ing:v,com:(ac&&si==v)?sc:null,km:0,h:0,day:1})});if(!rows.length){msg("Escribe lo que ganaste en al menos una app");return}S.d=S.d.filter(function(x){return x.f!=f}).concat(rows);S.k[f]={km:num($("km").value),h:num($("h").value)};S.x[f]={bon:0,prop:money($("xp").value),otr:0};save();all();updateJourneySaveState();msg(updating?"Jornada actualizada":"Jornada guardada")};
+$("addD").onclick=function(){
+  const f=$("f").value||iso(new Date()),updating=S.d.some(x=>x.f===f);
+  const km=parseMeasure($("km").value),h=parseMeasure($("h").value),extra=parseCOP($("xp").value);
+  if(km===null||h===null||h>24||extra===null)return msg("Revisa los kilómetros, horas (máximo 24) e ingresos adicionales.");
+  const rows=[];
+  for(const a of APPS){
+    const v=parseCOP($("i_"+a).value);
+    if(v===null)return msg("Escribe el ingreso de "+a+" en pesos completos; ejemplo: 25.000.");
+    if(!v)continue;
+    const old=S.d.filter(x=>x.f===f&&x.app===a);
+    const sameIncome=old.length>0&&old.reduce((sum,x)=>sum+x.ing,0)===v;
+    const com=sameIncome?(old.every(x=>x.com!=null)?old.reduce((sum,x)=>sum+x.com,0):null):Math.round(currentCommission(S.s,a,v));
+    rows.push({id:uid(),f,app:a,ing:v,com,km:0,h:0,day:1});
+  }
+  if(!rows.length)return msg("Escribe lo que ganaste en al menos una app");
+  const before=structuredClone(S),x=S.x[f];
+  S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h};
+  if(!x||((x.bon||0)+(x.prop||0)+(x.otr||0))!==extra)S.x[f]={bon:0,prop:extra,otr:0};
+  if(!commitEdit(before))return;
+  all();updateJourneySaveState();msg(updating?"Jornada actualizada":"Jornada guardada");
+};
 $("histI").onclick=function(e){var b=e.target.closest("button");if(!b)return;var f=b.dataset.f;if(b.dataset.a=="e"){$("journey-register-tab").click();$("f").value=f;loadDay();window.scrollTo(0,0);msg("Jornada cargada: edítala y guárdala");return}cdel(b,function(){S.d=S.d.filter(function(y){return y.f!=f});delete S.k[f];delete S.x[f];save();all();msg("Jornada borrada")})};
 function renderAx(){$("apl").innerHTML=(S.ax||[]).map(function(a){var u=S.d.some(function(x){return x.app==a});return'<div class="item"><span>'+esc(a)+'</span>'+(u?'<span class="mute">con registros</span>':'<button type="button" class="x" data-a="'+esc(a)+'">Borrar</button>')+'</div>'}).join("")}
 $("apa").onclick=function(){var n=$("apn").value.replace(/["'<>&]/g,"").trim();if(!n||APPS.indexOf(n)>-1){msg("Escriba un nombre nuevo");return}if(!S.ax)S.ax=[];S.ax.push(n);if(S.s.com)S.s.com[n]=S.s.com[n]||0;$("apn").value="";save();syncApps();buildDay();loadDay();all();msg("Aplicación agregada")};
@@ -641,8 +661,23 @@ const trendBars=trendDays.map((day,index)=>{
 $("home-week-trend").innerHTML=hasTrend?'<svg class="weekly-trend-svg" viewBox="0 0 350 120" role="img" aria-label="Ingresos en azul, gastos en naranja y neto operativo sobre o bajo la línea según sea positivo o negativo."><line class="weekly-trend-baseline" x1="3" y1="73" x2="347" y2="73"/>'+trendBars+'</svg>':'<p class="weekly-trend-empty">Registra una jornada o un gasto para ver la tendencia de esta semana.</p>';
 }
 function paymentDate(month,day){var p=month.split("-").map(Number),last=new Date(p[0],p[1],0).getDate();return iso(new Date(p[0],p[1]-1,Math.min(day,last)))}
-function paymentState(name,month,today=iso(new Date())){var budget=Number(S.b.cat[name])||0,manualPaid=(S.b.paidOutside||[]).some(function(x){return x.name===name&&x.month===month}),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0),paidByExpenses=!manualPaid&&budget>0&&spent>=budget;return{budget:budget,spent:spent,manualPaid:manualPaid,paidByExpenses:paidByExpenses,paid:manualPaid||paidByExpenses,remaining:manualPaid?0:Math.max(0,budget-spent)}}
+function paymentState(name,month,today=iso(new Date())){var record=markedPayment(name,month),budget=Number(record?.budget??S.b.cat[name])||0,manualPaid=Boolean(record),spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&x.f.slice(0,7)===month&&x.f<=today?Number(x.v)||0:0)},0),paidByExpenses=!manualPaid&&budget>0&&spent>=budget;return{budget:budget,spent:spent,manualPaid:manualPaid,paidByExpenses:paidByExpenses,paid:manualPaid||paidByExpenses,remaining:manualPaid?0:Math.max(0,budget-spent)}}
 function remainingBudgetPayment(name,month){return paymentState(name,month).remaining}
+function markedPayment(name,month){return (S.b.paidOutside||[]).find(x=>x.name===name&&x.month===month)}
+function plannedPaymentDate(name,month){
+  const saved=markedPayment(name,month),day=Number(S.b.payDays?.[name]);
+  if(saved?.dueDate)return saved.dueDate;
+  if(saved)return day?paymentDate(month,day):month+"-01";
+  if(!day)return "";
+  const start=S.b.payStarts?.[name]||iso(new Date()).slice(0,7);
+  if(month<start)return "";
+  return paymentDate(month,day);
+}
+function paymentNames(){return [...new Set([...Object.keys(S.b.payDays||{}),...(S.b.paidOutside||[]).map(x=>x.name)])].filter(Boolean)}
+function paymentStatusLabel(record){
+  if(!record)return "Marcado manualmente";
+  return record.paidAt?"Pagado el "+fd(record.paidAt)+(Number.isFinite(record.amount)?" · "+cop(record.amount):""):"Marcado manualmente · fecha real no registrada";
+}
 var paymentPeriodOffset=1;
 function renderPaymentPlan(){
   var today=iso(new Date()),todayWeek=currentWeek(),todayMonday=new Date(todayWeek.start+"T00:00:00"),firstMonday=new Date(todayMonday);
@@ -658,9 +693,8 @@ function renderPaymentPlan(){
   var selected=periods[paymentPeriodOffset],payments=[],monthCursor=new Date(Number(selected.start.slice(0,4)),Number(selected.start.slice(5,7))-1,1),lastMonth=new Date(Number(selected.end.slice(0,4)),Number(selected.end.slice(5,7))-1,1);
   while(monthCursor<=lastMonth){
     var month=iso(monthCursor).slice(0,7);
-    Object.keys(S.b.payDays||{}).forEach(function(name){
-      var day=Number(S.b.payDays[name]);if(!day)return;
-      var date=paymentDate(month,day);if(date<selected.start||date>selected.end)return;
+    paymentNames().forEach(function(name){
+      var date=plannedPaymentDate(name,month);if(!date||date<selected.start||date>selected.end)return;
       var state=paymentState(name,month,today);
       payments.push({name:name,month:month,date:date,amount:state.remaining,plannedAmount:state.budget,paid:state.paid,paidByExpenses:state.paidByExpenses});
     });
@@ -678,20 +712,20 @@ function renderPaymentPlan(){
   renderPaymentHistory();
 }
 function renderPaymentHistory(){
-  var list=$("payment-history-list"),filter=$("payment-history-filter").value||"all",today=iso(new Date()),currentMonth=today.slice(0,7),names=Object.keys(S.b.payDays||{}).filter(function(name){return Number(S.b.payDays[name])>0}).sort(function(a,b){return a.localeCompare(b,"es")});
+  var list=$("payment-history-list"),filter=$("payment-history-filter").value||"all",today=iso(new Date()),currentMonth=today.slice(0,7),names=paymentNames().sort(function(a,b){return a.localeCompare(b,"es")});
   if(!names.length){$("payment-history-count").textContent="";$("payment-history-summary").textContent="";list.innerHTML='<p class="payment-history-empty">No hay pagos programados. Define los días de pago en el presupuesto para crear la lista.</p>';return}
   var knownMonths=(S.b.paidOutside||[]).map(function(record){return String(record.month||"")}).concat((S.b.e||[]).filter(function(record){return names.includes(record.c)}).map(function(record){return String(record.f||"").slice(0,7)})).filter(function(month){return /^\d{4}-\d{2}$/.test(month)}).sort();
   var historyStart=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))-12,1),earliestMonth=knownMonths[0],firstMonth=earliestMonth&&earliestMonth<iso(historyStart).slice(0,7)?earliestMonth:iso(historyStart).slice(0,7),lastMonthDate=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))+2,1),monthCursor=new Date(Number(firstMonth.slice(0,4)),Number(firstMonth.slice(5,7))-1,1),months=[];
   while(monthCursor<=lastMonthDate){months.push(iso(monthCursor).slice(0,7));monthCursor.setMonth(monthCursor.getMonth()+1)}
   var groups=[],paidTotal=0,pendingTotal=0,overdueTotal=0;
   months.forEach(function(month){
-    var entries=names.map(function(name){var day=Number(S.b.payDays[name]),date=paymentDate(month,day),state=paymentState(name,month,today),overdue=!state.paid&&date<today,status=state.paid?"paid":overdue?"overdue":"pending";return{name:name,month:month,date:date,state:state,status:status}}).filter(function(entry){return filter==="all"||(filter==="paid"?entry.status==="paid":entry.status!=="paid")});
+    var entries=names.flatMap(function(name){var date=plannedPaymentDate(name,month);if(!date)return [];var state=paymentState(name,month,today),overdue=!state.paid&&date<today,status=state.paid?"paid":overdue?"overdue":"pending";return [{name,month,date,state,status}]}).filter(function(entry){return filter==="all"||(filter==="paid"?entry.status==="paid":entry.status!=="paid")});
     if(!entries.length)return;
     var paidCount=entries.filter(function(entry){return entry.status==="paid"}).length,overdueCount=entries.filter(function(entry){return entry.status==="overdue"}).length,pendingCount=entries.filter(function(entry){return entry.status==="pending"}).length;
     paidTotal+=paidCount;overdueTotal+=overdueCount;pendingTotal+=pendingCount;
     var monthLabel=new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric"}).format(new Date(month+"-01T00:00:00"));
     var rows=entries.map(function(entry){
-      var state=entry.state,status=entry.status,statusLabel=status==="paid"?"Pagado":status==="overdue"?"Vencido · pendiente":"Pendiente",method=state.manualPaid?"Marcado manualmente":state.paidByExpenses?"Cubierto con gastos registrados":"Programado",amount=state.budget?cop(state.budget):"Sin monto asignado";
+      var state=entry.state,status=entry.status,statusLabel=status==="paid"?"Pagado":status==="overdue"?"Vencido · pendiente":"Pendiente",method=state.manualPaid?paymentStatusLabel(markedPayment(entry.name,entry.month)):state.paidByExpenses?"Cubierto con gastos registrados":"Programado",amount=state.budget?cop(state.budget):"Sin monto asignado";
       return'<article class="payment-history-entry is-'+status+'"><div class="payment-history-entry-main"><div class="payment-history-entry-heading"><b>'+esc(entry.name)+'</b><span class="payment-history-badge">'+statusLabel+'</span></div><small>'+esc(fd(entry.date))+' · '+amount+'</small><small class="payment-history-method">'+method+'</small></div><label class="payment-check payment-history-check"><input type="checkbox" data-payment-name="'+esc(entry.name)+'" data-payment-month="'+entry.month+'"'+(state.paid?" checked":"")+(state.paidByExpenses?' disabled title="El gasto registrado cubre el presupuesto de esta categoría"':'')+'> Pagado</label></article>';
     }).join("");
     var monthSummary=paidCount+" pagados · "+(pendingCount+overdueCount)+" pendientes"+(overdueCount?" · "+overdueCount+" vencidos":"");
@@ -703,7 +737,31 @@ function renderPaymentHistory(){
 }
 $("payment-periods").onclick=function(event){var button=event.target.closest("button[data-period]");if(!button)return;paymentPeriodOffset=Number(button.dataset.period)||0;renderPaymentPlan();var active=$("payment-periods").querySelector(".active");if(active)active.scrollIntoView({block:"nearest",inline:"center"})};
 $("payment-history-filter").onchange=renderPaymentHistory;
-function updatePaymentStatus(event){var input=event.target.closest("input[data-payment-name]");if(!input||input.disabled)return;var name=input.dataset.paymentName,month=input.dataset.paymentMonth,current=(S.b.paidOutside||[]).find(function(x){return x.name===name&&x.month===month}),paid=(S.b.paidOutside||[]).filter(function(x){return x.name!==name||x.month!==month});if(input.checked){var budget=Number(S.b.cat[name])||0,spent=(S.b.e||[]).reduce(function(total,x){return total+(x.c===name&&String(x.f||"").slice(0,7)===month?(Number(x.v)||0):0)},0),amount=Math.max(0,budget-spent),expenseId=null;if(amount>0){expenseId=uid();var dueDate=paymentDate(month,Number(S.b.payDays[name])||1);S.b.e.push({id:expenseId,f:dueDate,c:name,v:amount,n:"Pago programado marcado como pagado"})}paid.push({name:name,month:month,expenseId:expenseId})}else if(current&&current.expenseId){S.b.e=(S.b.e||[]).filter(function(x){return x.id!==current.expenseId})}S.b.paidOutside=paid;save();all();msg(input.checked?"Pago marcado; presupuesto actualizado":"Pago devuelto a pendientes")}
+function updatePaymentStatus(event){
+  const input=event.target.closest("input[data-payment-name]");
+  if(!input||input.disabled)return;
+  const name=input.dataset.paymentName,month=input.dataset.paymentMonth,today=iso(new Date());
+  const current=markedPayment(name,month),dueDate=plannedPaymentDate(name,month);
+  if(!dueDate||(input.checked&&current)){renderPaymentPlan();return}
+  if(!input.checked&&!current){renderPaymentPlan();return}
+  const state=paymentState(name,month,today),before=structuredClone(S);
+  const paid=(S.b.paidOutside||[]).filter(x=>x.name!==name||x.month!==month);
+  if(input.checked){
+    if(month>today.slice(0,7)){renderPaymentPlan();return msg("Registra el pago cuando llegue su mes; no se modificó el presupuesto.");}
+    let expenseId=null;
+    if(state.remaining>0){
+      expenseId=uid();
+      S.b.e.push({id:expenseId,f:today,c:name,v:state.remaining,n:"Pago del periodo "+month+" confirmado el "+today});
+    }
+    paid.push({name,month,expenseId,dueDate,paidAt:today,amount:state.remaining,budget:state.budget});
+  }else if(current.expenseId){
+    S.b.e=S.b.e.filter(x=>x.id!==current.expenseId);
+  }
+  S.b.paidOutside=paid;
+  if(!commitEdit(before)){renderPaymentPlan();return}
+  all();
+  msg(input.checked?"Pago registrado con la fecha de hoy":"Pago devuelto a pendientes");
+}
 $("payment-plan-list").onchange=updatePaymentStatus;
 $("payment-history-list").onchange=updatePaymentStatus;
 $("payment-plan-settings").onclick=function(){showTab("bud");var editor=$("personal-categories");editor.open=true;editor.scrollIntoView({behavior:"smooth",block:"start"})};
@@ -754,7 +812,7 @@ const totalReserve = o.eg + motoReserve;
 $("fnota").innerHTML =
 
   reserveLine("⛽ Para gasolina", o.eg, "Ya registrada: " + cop(o.gs)) +
-  reserveLine("🏍️ Para guardar de la moto", motoReserve, "Reserva de mant. " + cop(o.em) + "<br>Obligaciones " + cop(o.ob)) +
+  reserveLine("🏍️ Reserva estimada", motoReserve, "Desgaste de la operación " + cop(o.em) + "<br>Obligaciones de la moto activa " + cop(o.ob)) +
   reserveLine("Total para separar", totalReserve, km > 0 ? cop(totalReserve / km) + " por km" : "");
 var ks=Object.keys(o.apps).sort(function(a,b){return(o.apps[b].ing-o.apps[b].com)-(o.apps[a].ing-o.apps[a].com)});
 $("apps").innerHTML=ks.length?'<table><tr><th>App</th><th>Ingreso</th><th>Comisión</th><th>Neto</th></tr>'+ks.map(function(n){var a=o.apps[n];return'<tr><td>'+esc(n)+'</td><td>'+cop(a.ing)+'</td><td>'+cop(a.com)+'</td><td>'+cop(a.ing-a.com)+'</td></tr>'}).join("")+'</table>':'<p class="mute">Sin ingresos en este período.</p>'}
@@ -818,9 +876,178 @@ $("obs").onclick=()=>{
   save(); all(); toggleObEditor(false); msg("Obligación guardada");
 };
 buildBud();
-$("exp").onclick=function(){var t=JSON.stringify(S);
-  try{navigator.clipboard.writeText(t).then(function(){msg("Datos copiados")},function(){$("imp").value=t;msg("Copie el texto del cuadro")})}catch(e){$("imp").value=t;msg("Copie el texto del cuadro")}};
-$("impb").onclick=function(){try{var n=JSON.parse($("imp").value);if(n&&n.s&&n.d&&n.g){if(!window._rc){window._rc=1;msg("Toca Restaurar otra vez para reemplazar tus datos actuales");setTimeout(function(){window._rc=0},6000);return}window._rc=0;S=n;fix();syncApps();save();buildBud();buildDay();loadDay();all();loadPartQuote();msg("Datos restaurados")}else msg("La copia no es válida")}catch(e){msg("La copia no es válida")}};
+/** Local backup format versioning and validation. A backup contains records, never credentials. */
+const MOTO_BACKUP_FORMAT = "cuentas-de-moto";
+const MOTO_BACKUP_LIMIT = 7 * 1024 * 1024;
+const MOTO_FIELDS = new Set("s d g b k x gc ax mo doc p27 ov ohist m t dp iv pc cx ob vehicles activeVehicleId openingBalances wallets gKinds remindDays profile ts v3 v4 v5 v6 v7 clearedAt".split(" "));
+const motoObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const motoDate = value => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
+};
+const motoAmount = value => ((typeof value === "number" || (typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value))) && Number.isFinite(Number(value)) && Math.abs(Number(value)) <= Number.MAX_SAFE_INTEGER);
+const motoName = value => typeof value === "string" && value.trim() && value.length <= 500;
+function backupFieldAllowed(name) {
+  return !/^(?:__proto__|prototype|constructor|session|access.?token|refresh.?token|id.?token|password|contraseña|anon.?key|service.?role.?key|authorization|jwt|owner|cookie)$/i.test(name);
+}
+function backupSafeTree(value, depth=0, clean=false) {
+  if (depth>25 || value===undefined || (typeof value==="number" && !Number.isFinite(value))) throw Error("El respaldo contiene datos no válidos.");
+  if (Array.isArray(value)) return value.map(item=>backupSafeTree(item,depth+1,clean));
+  if (!motoObject(value)) return value;
+  return Object.fromEntries(Object.entries(value).flatMap(([field,val])=>{
+    if (!backupFieldAllowed(field)) {
+      if (clean) return [];
+      throw Error("El archivo contiene campos que no pertenecen a un respaldo de registros.");
+    }
+    return [[field,backupSafeTree(val,depth+1,clean)]];
+  }));
+}
+function cleanMotoBackupState(state) {
+  const allowed = Object.fromEntries(Object.entries(state).filter(([field])=>MOTO_FIELDS.has(field)));
+  if (motoObject(allowed.profile)) {
+    const avatar=allowed.profile.avatar;
+    allowed.profile = typeof avatar==="string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar) ? {avatar} : {};
+  }
+  return backupSafeTree(allowed,0,true);
+}
+function validateMotoBackup(raw) {
+  if (typeof raw!=="string" || !raw.trim() || raw.length>MOTO_BACKUP_LIMIT) throw Error("Pega un respaldo JSON de hasta 7 MB.");
+  let json;
+  try { json=JSON.parse(raw); } catch { throw Error("El texto no es un archivo JSON válido."); }
+  if (motoObject(json) && Object.hasOwn(json,"format") && (json.format!==MOTO_BACKUP_FORMAT || json.version!==1)) throw Error("El formato o versión del respaldo no es compatible.");
+  const state=backupSafeTree(json?.format===MOTO_BACKUP_FORMAT ? json.data : json);
+  if (!motoObject(state) || !motoObject(state.s) || !Array.isArray(state.d) || !Array.isArray(state.g)) throw Error("Faltan el bloque de ajustes, los ingresos o los gastos.");
+  if (Object.keys(state).some(key=>!MOTO_FIELDS.has(key))) throw Error("El respaldo contiene secciones no reconocidas.");
+  const checkFields=(record,keys,rule,label)=>{
+    if (!motoObject(record)) throw Error(label+": formato no válido.");
+    for (const key of keys) if (record[key]!=null && !rule(record[key])) throw Error(label+": campo "+key+" no válido.");
+  };
+  checkFields(state.s,["galon","kmgal","mant","fijos","dias","meta"],motoAmount,"Ajustes");
+  checkFields(state.s,["com","cf","cm"],motoObject,"Comisiones");
+  for (const name of ["com","cf"]) if (state.s[name]) checkFields(state.s[name],Object.keys(state.s[name]),motoAmount,"Comisiones");
+  if (state.s.cm) checkFields(state.s.cm,Object.keys(state.s.cm),x=>["fix","pct"].includes(x),"Comisiones");
+  const requireList=(value,label)=>{if (value!==undefined && !Array.isArray(value)) throw Error(label+": se esperaba una lista.");return value||[];};
+  const requireObject=(value,label)=>{if (value!==undefined && !motoObject(value)) throw Error(label+": se esperaba un objeto.");};
+  const rows=(items,label,name,amount)=>requireList(items,label).forEach((entry,i)=>{
+    const tag=label+" #"+(i+1);
+    if (!motoObject(entry) || !motoDate(entry.f) || !motoName(entry[name]) || !motoAmount(entry[amount])) throw Error(tag+": revisa la fecha, la categoría o el importe.");
+    checkFields(entry,["id","com","km","h","int","mes"],motoAmount,tag);
+  });
+  rows(state.d,"Ingreso","app","ing");
+  rows(state.g,"Gasto de moto","c","v");
+  for (const key of ["b","k","x","openingBalances","gKinds","ob","profile"]) requireObject(state[key],key);
+  for (const key of ["gc","ax"]) if (requireList(state[key],key).some(x=>!motoName(x))) throw Error("Hay categorías o aplicaciones no válidas.");
+  if ((state.ax||[]).some(x=>/["'<>&]/.test(x))) throw Error("El nombre de una aplicación añadida no es válido.");
+  for (const key of ["k","x"]) for (const [day,record] of Object.entries(state[key]||{})) {
+    if (!motoDate(day)) throw Error("Hay una fecha de jornada no válida.");
+    checkFields(record,key==="k"?["km","h"]:["bon","prop","otr"],motoAmount,"Jornada");
+  }
+  if (state.b) {
+    requireObject(state.b.cat,"Categorías del presupuesto");
+    requireObject(state.b.payDays,"Días de pago");
+    requireObject(state.b.goal,"Metas");
+    rows(state.b.e,"Gasto personal","c","v");
+    for (const entry of requireList(state.b.paidOutside,"Pagos programados")) {
+      if (!motoObject(entry) || !motoName(entry.name) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month)) throw Error("Hay un pago programado no válido.");
+    }
+    if (!state.b.cat) state.b.cat={};
+    if (!state.b.e) state.b.e=[];
+  }
+  for (const [month,amount] of Object.entries(state.openingBalances||{})) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!motoAmount(amount)) throw Error("Hay un saldo de apertura no válido.");
+  }
+  for (const account of requireList(state.wallets,"Saldos")) {
+    if (!motoObject(account) || !motoName(account.name) || !motoAmount(account.balance)) throw Error("Hay una cuenta de saldos no válida.");
+    account.balance=Number(account.balance);
+  }
+  const vehicles=requireList(state.vehicles,"Motos");
+  const ids=new Set();
+  for (const vehicle of vehicles) {
+    if (!motoObject(vehicle)||!motoName(vehicle.id)||ids.has(vehicle.id)) throw Error("Hay motos sin identificación o duplicadas.");
+    ids.add(vehicle.id);
+  }
+  for (const vehicle of [state,...vehicles]) {
+    for (const key of ["mo","doc","p27","ov","dp","iv","pc"]) requireObject(vehicle[key],key);
+    rows(vehicle.m,"Mantenimiento","c","v");
+    for (const row of requireList(vehicle.t,"Tanqueos")) if (!motoObject(row) || !motoDate(row.f)) throw Error("Hay un tanqueo no válido.");
+    if (motoObject(vehicle.ohist) && !Object.keys(vehicle.ohist).length) vehicle.ohist=[];
+    for (const entry of requireList(vehicle.ohist,"Renovaciones")) if (!motoObject(entry)||!motoName(entry.name)) throw Error("Hay una renovación no válida.");
+    if (requireList(vehicle.cx,"Componentes").some(x=>!motoName(x))) throw Error("Hay un componente no válido.");
+    checkFields(vehicle.mo||{},["placa","marca","linea","color"],x=>typeof x==="string","Ficha de moto");
+  }
+  // Validate the avatar before any restore can render it outside the offline policy.
+  if (state.profile?.avatar && (typeof state.profile.avatar!=="string" ||
+      !/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(state.profile.avatar))) throw Error("La foto del respaldo no es válida.");
+  return state;
+}
+function motoBackupJSON(state) {
+  return JSON.stringify({format:MOTO_BACKUP_FORMAT,version:1,exportedAt:new Date().toISOString(),data:cleanMotoBackupState(state)});
+}
+function downloadMotoFile(contents,type,name) {
+  const url=URL.createObjectURL(new Blob([contents],{type}));
+  const link=document.createElement("a");link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function renderRestoredMoto() {
+  fix();syncApps();buildBud();buildDay();loadDay();all();loadPartQuote();
+  if (typeof renderProfileMenu==="function") renderProfileMenu();
+}
+let motoRestoreFileGeneration=0;
+const motoRestoreKey=()=>currentBackupKey()+":restore";
+function restoreMotoFromText(text) {
+  let candidate;
+  try { candidate=validateMotoBackup(text); }
+  catch(error) { msg(error.message); return false; }
+  if (busy || conflict || pendingReset) { msg("Espera la sincronización o resuelve el conflicto o borrado pendiente antes de restaurar.");return false; }
+  const count=arr=>arr?.length||0;
+  const scope=portable||!cloudUser?"en este dispositivo":"en este dispositivo y en tu cuenta al sincronizar";
+  const summary=count(candidate.d)+" ingresos, "+count(candidate.g)+" gastos de moto, "+count(candidate.b?.e)+" gastos personales y "+(count(candidate.vehicles)||1)+" moto(s).";
+  if (!confirm("Restaurar respaldo: "+summary+"\n\nSe reemplazarán los registros y ajustes "+scope+". Se conservará un respaldo local previo. ¿Continuar?")) return false;
+  const previous=JSON.stringify(S), oldDirty=dirty, oldMigrated=settingsMigrated;
+  try {
+    localStorage.setItem(motoRestoreKey(),previous);
+  } catch {
+    msg("No pude guardar la copia previa. No se restauró nada.");
+    return false;
+  }
+  // Stage, render and persist locally before starting any remote update.
+  try {
+    S=candidate;renderRestoredMoto();storeActiveVehicle();S.ts=Date.now();
+    if (queueSave()!==true) throw Error("almacenamiento");
+  } catch {
+    S=JSON.parse(previous);dirty=oldDirty;settingsMigrated=oldMigrated;
+    try { renderRestoredMoto(); } catch {}
+    msg("No se pudo restaurar. Se conservaron tus datos anteriores.");
+    return false;
+  }
+  $("imp").value="";
+  msg("Respaldo restaurado. Puedes copiar la copia previa desde Ajustes.");
+  return true;
+}
+$("exp").onclick=()=>copyT(motoBackupJSON(S));
+$("impb").onclick=()=>restoreMotoFromText($("imp").value);
+$("bk").onclick=()=>{
+  try {const raw=localStorage.getItem(motoRestoreKey())||localStorage.getItem(currentBackupKey());
+    if (raw) { copyT(motoBackupJSON(validateMotoBackup(raw))); return; }
+  } catch {}
+  msg("No hay un respaldo local anterior válido.");
+};
+const backupFileDownload=$("backup-json-download");
+if (backupFileDownload) backupFileDownload.onclick=()=>downloadMotoFile(motoBackupJSON(S),"application/json;charset=utf-8","Cuentas-de-moto-respaldo-"+iso(new Date())+".json");
+const backupFileInput=$("backup-json-file");
+if (backupFileInput) backupFileInput.onchange=async()=>{
+  const file=backupFileInput.files?.[0], generation=++motoRestoreFileGeneration, account=cloudUser?.id||null;
+  backupFileInput.value="";
+  if (!file) return;
+  if (file.size>MOTO_BACKUP_LIMIT) { msg("El archivo supera 7 MB."); return; }
+  try {
+    const text=await file.text();
+    if (generation!==motoRestoreFileGeneration||account!==(cloudUser?.id||null)) { msg("La cuenta cambió. Vuelve a elegir el archivo."); return; }
+    restoreMotoFromText(text);
+  } catch { msg("No se pudo leer el archivo JSON."); }
+};
 
 
 
