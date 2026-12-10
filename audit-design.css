@@ -499,3 +499,64 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
  #journey-entry-panel .shift-now { grid-column:2; grid-row:2; }
 }
 #journey-entry-panel .shift-row input::-webkit-datetime-edit { font-size:13px; padding-inline:0; }
+
+/* V94: a shared compact rhythm for data entry, filters, and nested editors.
+   The native input and picker keep a full-size tap target on touch screens. */
+.moto-audit-ui {
+  --form-line-size:44px;
+  --form-field-width:24rem;
+  --form-row-width:36rem;
+  --form-corner:9px;
+}
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea,output,.date-box,.date-weekday,label,legend) {
+  text-align:center !important;
+}
+.moto-audit-ui :is(label,.date-weekday) { overflow-wrap:anywhere; }
+.moto-audit-ui label { justify-content:center; }
+.moto-audit-ui :is(.shift-check,.payment-checkbox-label,.payment-check,.payment-history-check) { justify-content:center; }
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=date],[type=time]),select,textarea,.date-box) {
+  box-sizing:border-box;
+  max-inline-size:min(100%,var(--form-field-width));
+  margin-inline:auto;
+  border-radius:var(--form-corner);
+}
+/* Shared, visually smaller frames; keep the actual hit area constant. */
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=date],[type=time]),select) {
+  height:var(--form-line-size) !important;
+  min-height:var(--form-line-size) !important;
+  padding-block:3px !important;
+  padding-inline:9px !important;
+  font-size:16px !important;
+  border-block-width:1px;
+}
+.moto-audit-ui :is(input[type=time],input[type=month],input[type=date])::-webkit-date-and-time-value { width:100%; text-align:center !important; margin:0; }
+.moto-audit-ui :is(input[type=time],input[type=month],input[type=date])::-webkit-datetime-edit { padding-inline:0; text-align:center !important; }
+.moto-audit-ui select { text-align-last:center; padding-inline:18px !important; }
+.moto-audit-ui select option { text-align:center; }
+/* Render our own centered caption; the original native file input still receives the tap. */
+.moto-audit-ui .centered-file { display:grid; place-items:center; position:relative; width:min(100%,var(--form-field-width)); box-sizing:border-box; height:var(--form-line-size); margin-inline:auto; text-align:center; }
+.moto-audit-ui .centered-file-caption { box-sizing:border-box; width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:var(--form-corner); background:var(--caja-soft); color:var(--acc); font-size:14px; line-height:1.2; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.moto-audit-ui .centered-file > input[type=file] { position:absolute; inset:0; z-index:1; cursor:pointer; opacity:0; margin:0; }
+.moto-audit-ui .centered-file:focus-within .centered-file-caption { outline:2px solid var(--acc); outline-offset:2px; }
+.moto-audit-ui textarea { display:block; width:100%; padding:6px 9px; min-height:64px; font-size:16px; resize:vertical; }
+.moto-audit-ui textarea[rows="4"] { min-height:86px; }
+.moto-audit-ui :is(.date-box,.journey-date .date-box) { min-height:var(--form-line-size); padding-block:2px; justify-items:center; }
+.moto-audit-ui .date-box:has(input[type=month]) { position:relative; width:100%; }
+.moto-audit-ui .date-box > input[type=month] { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.moto-audit-ui .date-box > .date-weekday { width:100%; margin:0; }
+.moto-audit-ui .date-box input[type=date] { cursor:pointer; }
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=date],[type=time]),textarea,select) { display:block; }
+.moto-audit-ui :is(.row,.brow,.fil,.field-pair,.budget-month-controls,.budget-goal-fields,.category-picker,.category-editor-fields):has(:is(input,select,textarea)) { max-inline-size:var(--form-row-width); margin-inline:auto; }
+.moto-audit-ui :is(form,.settings-item-body,#t-gas>.card:first-child,#t-mot .accordion-body,.part-editor,.budget-goal-fields,.budget-month-controls,#personal-categories,.date-range,dialog,#journey-entry-panel) button:not(.shift-now,.profile-photo-pencil,.x,[data-icon=close]) {
+  min-height:var(--form-line-size);
+  max-inline-size:min(100%,var(--form-field-width));
+  padding-block:5px;
+  text-align:center !important;
+  justify-content:center;
+}
+.moto-audit-ui :is(form,.settings-item-body,#t-gas>.card:first-child,#t-mot .accordion-body,.part-editor,.budget-goal-fields,.budget-month-controls,#personal-categories,dialog) :is(h2,h3,legend,p.mute,small.mute) {
+  text-align:center;
+  justify-content:center;
+}
+.moto-audit-ui :is(form,.settings-item-body,#t-gas>.card:first-child,#t-mot .accordion-body,.part-editor,.budget-goal-fields,#personal-categories) :is(p.mute,small.mute) { display:block; max-inline-size:var(--form-row-width); margin-inline:auto; text-align:center; }
+.moto-audit-ui :is(.shift-row,.journey-metrics) label { text-align:center; }

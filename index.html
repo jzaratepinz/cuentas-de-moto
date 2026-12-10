@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-release="93" data-theme="light" data-caja-negro="azul">
+<html lang="es" data-release="94" data-theme="light" data-caja-negro="azul">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="./styles.css?v=93">
-<link rel="stylesheet" href="./audit-design.css?v=93">
+<link rel="stylesheet" href="./styles.css?v=94">
+<link rel="stylesheet" href="./audit-design.css?v=94">
 
 
 <title>Cuentas de moto</title>
@@ -99,7 +99,7 @@
     <label for="gc">Categoría</label>
     <div class="category-picker"><select id="gc"></select><button id="edit-categories" type="button" class="sec" aria-label="Editar categorías" data-icon="edit">Categorías</button></div><p id="category-balance" class="mute category-balance" aria-live="polite" hidden></p>
     <label for="gv" data-icon="receipt">Valor (COP)</label><input data-pesos id="gv" inputmode="numeric" placeholder="$25.000">
-    <label for="expense-note">Observación (opcional)</label><input id="expense-note" maxlength="500"><label for="expense-receipt" data-icon="camera">Foto del recibo (opcional)</label><input id="expense-receipt" type="file" accept="image/*"><small id="receipt-note" class="mute">La foto se comprime y se guarda con el gasto.</small>
+    <label for="expense-note">Observación (opcional)</label><input id="expense-note" maxlength="500"><label for="expense-receipt" data-icon="camera">Foto del recibo (opcional)</label><span class="centered-file"><input id="expense-receipt" type="file" accept="image/*"><span id="expense-receipt-caption" class="centered-file-caption" aria-hidden="true">Elegir foto</span></span><small id="receipt-note" class="mute">La foto se comprime y se guarda con el gasto.</small>
     <button type="button" id="addG" data-icon="check">Guardar gasto</button><button type="button" id="cancel-expense" class="sec" hidden data-icon="close">Cancelar edición</button>
 
   </div>
@@ -134,7 +134,7 @@
     <label for="sf">Gastos fijos del mes: SOAT, tecno, seguro, cuota, datos (COP)</label><input data-pesos id="sf" inputmode="numeric"><label for="sgm">Gasolina</label><select id="sgm"><option value="calc">Calculada con los km</option><option value="real">La que yo registro</option></select><label for="smm">Mantenimiento y desgaste</label><select id="smm"><option value="calc">Calculado por km</option><option value="real">Lo que yo registro</option></select><label for="sfm">Gastos fijos</label><select id="sfm"><option value="real">Los que yo registro</option><option value="calc">Prorrateados por día trabajado</option></select><p class="mute" id="cpk"></p><button type="button" id="saveS" data-icon="check">Guardar costos</button></div></details><details class="settings-item"><summary><span class="settings-row-icon" data-icon="chart" aria-hidden="true"></span><span class="settings-row-copy"><strong>Metas</strong><small>Tarifa objetivo y días de trabajo</small></span></summary><div class="settings-item-body"><label for="sd">Días de trabajo al mes</label><input id="sd" inputmode="numeric"><label for="smeta">Meta de utilidad por km (COP)</label><input data-pesos id="smeta" inputmode="numeric"><button type="button" id="save-goals" data-icon="check">Guardar metas</button><button type="button" class="sec go" data-go="bud" data-icon="chart">Ver metas por hora y kilómetro</button></div></details><details class="settings-item"><summary><span class="settings-row-icon" data-icon="income" aria-hidden="true"></span><span class="settings-row-copy"><strong>Apps y comisiones</strong><small>Tarifa fija o porcentaje por app</small></span></summary><div class="settings-item-body"><div id="comis" class="row"></div><div class="brow add-item-row"><input id="apn" aria-label="Nueva aplicación de ingresos" placeholder="Otra aplicación"><button type="button" id="apa" class="x accent-action" data-icon="plus">Agregar</button></div><div id="apl"></div><button type="button" id="save-commissions" data-icon="check">Guardar comisiones</button></div></details><details class="settings-item" id="moto-categories"><summary><span class="settings-row-icon" data-icon="box" aria-hidden="true"></span><span class="settings-row-copy"><strong>Categorías de moto</strong><small>Organiza tus gastos operativos</small></span></summary><div class="settings-item-body"><div id="gcl"></div><div class="brow add-item-row"><input id="gcn" aria-label="Nueva categoría de moto" placeholder="Nueva categoría"><button type="button" id="gca" class="x accent-action" data-icon="plus">Agregar</button></div></div></details></div></section>
   <section class="settings-group settings-data" aria-label="Datos"><h3>Datos</h3><div class="settings-list"><details class="settings-item"><summary><span class="settings-row-icon" data-icon="download" aria-hidden="true"></span><span class="settings-row-copy"><strong>Respaldo y exportación</strong><small>Copia portátil, CSV y restauración</small></span></summary><div class="settings-item-body"><p class="mute">Para recuperar registros anteriores, copia el respaldo de la otra instalación y pégalo aquí.</p>
     <div class="html-exports"><button type="button" id="export-full" disabled data-icon="download">Descargar HTML con mis datos</button><button type="button" id="export-empty" class="sec" data-icon="download">Descargar HTML sin datos</button><p class="mute">Cada archivo funciona sin conexión. El archivo con datos es privado y contiene tus registros. No compartas archivos sin datos exportados con versiones anteriores.</p></div>
-    <button type="button" id="backup-json-download" data-icon="download">Descargar respaldo JSON</button><label for="backup-json-file">Elegir un respaldo JSON</label><input id="backup-json-file" type="file" accept=".json,application/json"><button type="button" id="exp" class="sec" data-icon="copy">Copiar respaldo completo (JSON)</button><button type="button" id="csv" class="sec" data-icon="copy">Copiar CSV de movimientos</button><small class="mute">Incluye ingresos, gastos, jornadas y extras.</small><button type="button" id="bk" class="sec" data-icon="copy">Copiar respaldo automático anterior</button><small class="mute">Disponible si esta instalación conserva un respaldo anterior.</small>
+    <button type="button" id="backup-json-download" data-icon="download">Descargar respaldo JSON</button><label for="backup-json-file">Elegir un respaldo JSON</label><span class="centered-file"><input id="backup-json-file" type="file" accept=".json,application/json"><span id="backup-json-file-caption" class="centered-file-caption" aria-hidden="true">Elegir archivo JSON</span></span><button type="button" id="exp" class="sec" data-icon="copy">Copiar respaldo completo (JSON)</button><button type="button" id="csv" class="sec" data-icon="copy">Copiar CSV de movimientos</button><small class="mute">Incluye ingresos, gastos, jornadas y extras.</small><button type="button" id="bk" class="sec" data-icon="copy">Copiar respaldo automático anterior</button><small class="mute">Disponible si esta instalación conserva un respaldo anterior.</small>
     <label for="imp">Pega el respaldo para restaurar</label><textarea id="imp" rows="4" placeholder="Pega aquí el contenido del respaldo"></textarea><small class="mute">Verás un resumen de la copia antes de confirmar el reemplazo.</small><button type="button" id="impb" class="sec" data-icon="upload">Restaurar respaldo</button></div></details></div></section>
   <section class="settings-group settings-risk" aria-label="Zona de riesgo"><h3>Zona de riesgo</h3><div class="settings-list"><details class="settings-item"><summary><span class="settings-row-icon" data-icon="trash" aria-hidden="true"></span><span class="settings-row-copy"><strong>Limpiar datos</strong><small>Revisa el alcance antes de borrar</small></span></summary><div class="settings-item-body"><p class="mute">Esta acción es permanente. Descarga un respaldo antes de continuar.</p><button type="button" id="reset-data" class="sec" data-icon="trash">Borrar todos los datos</button><p id="reset-result" role="status" class="mute"></p></div></details></div></section>
 </section>
@@ -148,16 +148,16 @@
 
 <dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p id="cloud-recovery-account" class="mute"></p><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit" data-icon="check">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec" data-icon="clock">Más tarde</button></div></form></dialog>
 <dialog id="receipt-viewer" aria-labelledby="receipt-title"><header><h2 id="receipt-title">Recibo del gasto</h2><form method="dialog"><button type="submit" class="sec" data-icon="close" autofocus>Cerrar</button></form></header><img id="receipt-preview" alt="Foto del recibo adjunto"></dialog>
-<script src="./js/bootstrap.js?v=93"></script>
+<script src="./js/bootstrap.js?v=94"></script>
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./js/finance.js?v=93"></script>
-<script src="./app.js?v=93"></script>
-<script src="./js/wallets.js?v=93"></script>
-<script src="./js/expenses.js?v=93"></script>
-<script src="./js/date-ui.js?v=93"></script>
-<script src="./js/cloud.js?v=93"></script>
-<script src="./js/service-worker.js?v=93"></script></body>
+<script src="./js/finance.js?v=94"></script>
+<script src="./app.js?v=94"></script>
+<script src="./js/wallets.js?v=94"></script>
+<script src="./js/expenses.js?v=94"></script>
+<script src="./js/date-ui.js?v=94"></script>
+<script src="./js/cloud.js?v=94"></script>
+<script src="./js/service-worker.js?v=94"></script></body>
 </html>
 
 

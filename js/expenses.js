@@ -104,10 +104,15 @@ $("gcl").onclick = function(event) {
   msg(button.dataset.action === "delete" ? "Categoría quitada. Se conservó el historial." : "Categoría actualizada");
 };
 
+function refreshReceiptCaption(){
+  $("expense-receipt-caption").textContent=$("expense-receipt").files?.[0]?.name||"Elegir foto";
+}
+$("expense-receipt").addEventListener("change",refreshReceiptCaption);
+
 function clearExpenseForm() {
   editingExpense = null;
   $("gt").disabled = false;
-  ["gv", "expense-note", "expense-receipt"].forEach(id => { $(id).value = ""; }); $("receipt-note").textContent="La foto se comprime y se guarda con el gasto.";
+  ["gv", "expense-note", "expense-receipt"].forEach(id => { $(id).value = ""; }); refreshReceiptCaption(); $("receipt-note").textContent="La foto se comprime y se guarda con el gasto.";
   $("addG").textContent = "Guardar gasto";
   $("cancel-expense").hidden = true;
   refreshExpenseFields();

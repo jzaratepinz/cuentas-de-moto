@@ -815,11 +815,18 @@ function fd(f) {
 function updateDateWeekday(input) {
   const hint = $(input.id + "-weekday");
   if (!hint) return;
+  if(input.type==="month"){
+    hint.textContent=/^\d{4}-(?:0[1-9]|1[0-2])$/.test(input.value)
+      ? new Intl.DateTimeFormat("es-CO",{month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(input.value+"-01T12:00:00Z"))
+      : "Elegir mes";
+    return;
+  }
   const date=input.value ? fd(input.value) : "Elegir fecha";
   hint.textContent=input.id==="f"&&input.value ? date.replace(/^([\p{L}]{3})[\p{L}]+/u,"$1").replace(/ - /g,"-") : date;
 }
 function setupDateWeekdays() {
-  document.querySelectorAll('input[type="date"]').forEach(input => {
+  document.querySelectorAll('input[type="date"],input[type="month"]').forEach(input => {
+    if(input.type!==input.getAttribute("type"))return; // keep the text fallback usable on older browsers
     const hint = document.createElement("small");
     hint.className = "mute date-weekday";
     hint.id = input.id + "-weekday";
@@ -837,7 +844,7 @@ function setupDateWeekdays() {
   });
 }
 function refreshDateWeekdays() {
-  document.querySelectorAll('input[type="date"]').forEach(updateDateWeekday);
+  document.querySelectorAll('input[type="date"],input[type="month"]').forEach(updateDateWeekday);
 }
 function dmy(f){return fd(f)}
 // Caja only presents totals already used by Inicio and Finanzas; no entries are written here.
