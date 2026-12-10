@@ -684,10 +684,10 @@ function summarizeShifts(pairs) {
 function shiftRows(){return Array.from($("shift-rows").querySelectorAll(".shift-row"))}
 function shiftRange({a,b,start,end}){return start+(a>=1440?" (+1 día)":"")+" a "+end+(b>=1440?" (+1 día)":"")}
 var manualShiftHours;
-function shiftHours() {
+function shiftHours(draft=null) {
   if(!$("shift-use").checked)return {hours:null,shifts:[]};
-  const pairs=shiftRows().filter(row=>!row.hidden).map((row,i)=>({
-    start:row.querySelector(".shift-start").value,end:row.querySelector(".shift-end").value,
+  const pairs=shiftRows().filter(row=>!row.hidden).slice(0,draft?draft.index+1:2).map((row,i)=>({
+    start:row.querySelector(".shift-start").value,end:draft?.index===i?draft.end:row.querySelector(".shift-end").value,
     ...(i===1&&$("shift-next-day").checked?{nextDay:true}:{})
   }));
   if(pairs[1]&&(pairs[1].start||pairs[1].end)&&!pairs[0].start&&!pairs[0].end)return {error:"Completa los horarios del primer turno antes del segundo."};
@@ -711,6 +711,7 @@ function paintShiftTotal() {
   return result;
 }
 function loadShiftTimes(record) {
+  $("shift-now-status").textContent="";
   manualShiftHours=null;
   const result=summarizeShifts(record.shifts??[]), rows=shiftRows();
   const use=Boolean(result.spans?.length);
@@ -730,9 +731,25 @@ $("add-shift").onchange=()=>{setSecondShift($("add-shift").checked);paintShiftTo
 $("shift-rows").onclick=event=>{
   const button=event.target.closest(".shift-now");
   if(!button)return;
-  const now=new Date(), pad=n=>String(n).padStart(2,"0");
-  button.closest(".shift-row").querySelector(".shift-end").value=pad(now.getHours())+":"+pad(now.getMinutes());
-  paintShiftTotal();
+  const row=button.closest(".shift-row"), index=row.id==="shift-two"?1:0;
+  const start=row.querySelector(".shift-start"), arrival=row.querySelector(".shift-end");
+  const now=new Date(), day=$("f").value, pad=n=>String(n).padStart(2,"0");
+  const announce=text=>{$("shift-now-status").textContent=text;msg(text);};
+  const offset=(civilSerial(iso(now))-civilSerial(day))/86400000;
+  if(!motoDate(day)||(offset!==0&&offset!==1))return announce("Para una jornada de otra fecha, escribe la hora de llegada manualmente.");
+  if(!start.value){start.focus();return announce("Indica la hora de salida antes de tocar Ahora.");}
+  const end=pad(now.getHours())+":"+pad(now.getMinutes());
+  const draft=shiftHours({index,end});
+  if(draft.error)return announce(draft.error);
+  const span=draft.spans?.[index], minute=offset*1440+now.getHours()*60+now.getMinutes();
+  // A manual time can cross midnight; "Ahora" must end on today's actual date.
+  if(!span||span.b!==minute){
+    return announce(offset===0?"La hora actual no es posterior a la salida de ese turno. Revisa el horario.":"La hora actual no coincide con el día de llegada. Revisa la fecha o escribe la llegada manualmente.");
+  }
+  arrival.value=end;
+  arrival.dispatchEvent(new Event("input",{bubbles:true}));
+  $("shift-now-status").textContent="Llegada del turno "+(index+1)+": "+now.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"})+".";
+
 };
 $("shift-rows").addEventListener("input",paintShiftTotal);
 $("shift-rows").addEventListener("change",paintShiftTotal);
