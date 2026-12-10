@@ -200,6 +200,30 @@ try{
    assert.equal(pack.out.length,2,pack.status);
    assert(!pack.out[0].includes('NOTA-CONTROL-4511'),'empty export leaked a synthetic record');
    assert(pack.out[1].includes('NOTA-CONTROL-4511'),'full export lost synthetic record');
+   // Open both self-contained exports with no network or hosted modules available.
+   const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'cuentas-portable-'));
+   const portableContext=await browser.newContext({offline:true,serviceWorkers:'block'});
+   try{
+     for(const [index,html] of pack.out.entries()){
+       const file=path.join(dir,index?'completa.html':'vacia.html');
+       fs.writeFileSync(file,html);
+       const exported=await portableContext.newPage(),errors=[];
+       exported.on('pageerror',error=>errors.push(error.message));
+       await exported.goto(require('node:url').pathToFileURL(file).href);
+       await exported.locator('#caja-kpis article').first().waitFor();
+       const values=await exported.evaluate(()=>({
+         finance:typeof MotoFinance.calculatePeriod==='function',
+         net:Number.isFinite(calc().neta),
+         persistedSynthetic:S.g.some(x=>x.d==='NOTA-CONTROL-4511')
+       }));
+       assert.deepEqual(values,{finance:true,net:true,persistedSynthetic:index===1});
+       assert.deepEqual(errors,[]);
+       await exported.close();
+     }
+   }finally{
+     await portableContext.close();
+     fs.rmSync(dir,{recursive:true,force:true});
+   }
    if(process.env.MOTO_PREVIEW_DIR)fs.writeFileSync(path.join(process.env.MOTO_PREVIEW_DIR,'Cuentas-de-moto-v82-vista-previa.html'),pack.out[0]);
  }
  await p.locator('nav [data-t=res]').click();

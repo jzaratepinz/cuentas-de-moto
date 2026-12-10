@@ -1,4 +1,4 @@
-/* Main application domain: financial state, calculations, renderers, vehicle records, payments and delegated navigation. See docs/REFERENCIA_CODIGO.md for the complete selector/function/component catalog. */
+/* Main application domain: financial state, finance adapters, renderers, vehicle records, payments and delegated navigation. See docs/REFERENCIA_CODIGO.md for the complete selector/function/component catalog. */
 const portable = document.documentElement.hasAttribute("data-portable");
 var K=portable ? "cuentasmoto-portatil-" + document.documentElement.dataset.portable : "cuentasmoto1",S=null,settingsMigrated=false;
 // The hosted app never renders legacy storage directly: cloud.js migrates
@@ -71,32 +71,7 @@ function addCivilMonths(value,months){
   const [y,m,d]=value.split("-").map(Number),end=new Date(Date.UTC(y,m-1+months+1,0)).getUTCDate();
   return new Date(Date.UTC(y,m-1+months,Math.min(d,end))).toISOString().slice(0,10);
 }
-function currentCommission(settings, app, income) {
-  return Math.max(0,(settings.cm?.[app]==="fix" ? Number(settings.cf?.[app])||0 : income*(Number(settings.com?.[app])||0)/100));
-}
-// Store the commission rule alongside the paid amount so edits cannot apply today's settings to a past journey.
-function journeyCommissionRule(settings, app) {
-  const commissionMode=settings.cm?.[app]==="fix"?"fix":"pct";
-  const commissionValue=commissionMode==="fix"?currentCommission(settings,app,0):currentCommission(settings,app,100);
-  return {commissionMode,commissionValue};
-}
-function savedJourneyCommissionRule(rows) {
-  // A legacy aggregate can contain several separate fees; the original rule is only certain for one row.
-  if(rows.length!==1)return null;
-  const {commissionMode,commissionValue}=rows[0];
-  if((commissionMode==="fix"&&Number.isSafeInteger(commissionValue)&&commissionValue>=0)||
-     (commissionMode==="pct"&&Number.isFinite(commissionValue)&&commissionValue>=0&&commissionValue<=100)){
-    return {commissionMode,commissionValue};
-  }
-  return null;
-}
-function journeyCommissionChoice(rows, income) {
-  if(!rows.length)return "new";
-  if(rows.reduce((sum,x)=>sum+(Number(x.ing)||0),0)===income)return "unchanged";
-  if(savedJourneyCommissionRule(rows))return "saved";
-  if(rows.every(x=>x.com!=null&&Number(x.com)===0))return "zero";
-  return "manual";
-}
+const {journeyCommissionRule,savedJourneyCommissionRule,journeyCommissionChoice,commissionUnderRule,reserveBreakdown}=MotoFinance;
 function num(v){return parseFloat(String(v).replace(",","."))||0}
 var msgTimer;function msg(t){var m=$("msg");m.textContent=t;m.className="show";clearTimeout(msgTimer);msgTimer=setTimeout(function(){m.className=""},2600)}
 function uid(){return Date.now()+Math.floor(Math.random()*1000)}
@@ -118,31 +93,13 @@ function updateWeekLabels() {
     button.title = dmy(week.start) + " a " + dmy(week.end);
   });
 }
-function calc(rr, dates){var r=rr||range(),s=S.s;
-  const included = f => f>=r[0] && f<=r[1] && (!dates || dates.has(f));
-  var d=S.d.filter(function(x){return included(x.f)});
-  var g=S.g.filter(function(x){return included(x.f)});
-  var sn={},o={ing:0,com:0,km:0,h:0,gas:0,apps:Object.create(null)};
-  d.forEach(function(x){var kk=x.f+x.app,c;if(x.com!=null)c=Number(x.com)||0;else if(s.cm&&s.cm[x.app]=="fix"){c=sn[kk]?0:((s.cf&&s.cf[x.app])||0);sn[kk]=1}else c=x.ing*((s.com&&s.com[x.app])||0)/100;o.ing+=Number(x.ing)||0;o.com+=c;o.km+=Number(x.km)||0;o.h+=Number(x.h)||0;
-    var a=o.apps[x.app]||(o.apps[x.app]={ing:0,com:0,km:0,h:0});a.ing+=Number(x.ing)||0;a.com+=c;a.km+=Number(x.km)||0;a.h+=Number(x.h)||0});
-  Object.keys(S.k||{}).forEach(function(f){if(included(f)){o.km+=S.k[f].km;o.h+=S.k[f].h}});Object.keys(S.x||{}).forEach(function(f){if(included(f))o.ing+=S.x[f].bon+S.x[f].prop+S.x[f].otr});o.comb=s.kmgal>0?o.km/s.kmgal*s.galon:0;
-  o.mant=o.km*s.mant;
-  var gs=0,ms=0,fs=0;o.cats=Object.create(null);g.forEach(function(x){const group=motoGroup(x.c);if(group==="fuel")gs+=x.v;else if(group==="maintenance")ms+=x.v;else if(group==="fixed")fs+=x.v;else{o.gas+=x.v;o.cats[x.c]=(o.cats[x.c]||0)+x.v}});o.eg=o.comb;o.em=o.mant;o.gs=gs;if(s.gmode=="real")o.comb=gs;if(s.mmode=="real")o.mant=ms;
-  var dw={};d.forEach(function(x){dw[x.f]=1});o.dias=Object.keys(dw).length;o.ef=s.fijos/(s.dias||20)*o.dias;o.fijos=s.fmode=="real"?fs:o.ef;o.ob=((["soat","tec","imp","seg"].reduce((sum,key)=>sum+projectedValue(key),0))/12)/(s.dias||20)*o.dias;
-  o.neta=o.ing-o.com-o.comb-o.mant-o.gas-o.fijos;
-  o.personal=(S.b?.e || []).reduce((total,gasto) =>
-    included(gasto.f) ? total+gasto.v : total, 0);
-  o.disponible=o.neta-o.personal;
-  o.cashMovement=o.ing-o.com-g.reduce((sum,expense)=>sum+expense.v,0)-o.personal;
-  return o}
+// Connect the independent finance module to the app's active vehicle and date filters.
+function calc(rr, dates) {
+  return MotoFinance.calculatePeriod(S, rr||range(), {dates,expenseGroup:motoGroup,obligationValue:projectedValue});
+}
 function openingBalance(month) {
-  const balances = S.openingBalances || {};
-  const anchor = Object.keys(balances).filter(key => key <= month).sort().pop();
-  if (anchor === month) return Number(balances[anchor]) || 0;
-  const [year, number] = month.split("-").map(Number);
-  const previousEnd = iso(new Date(year, number - 1, 0));
-  const movement = calc([anchor ? anchor + "-01" : "0000-01-01", previousEnd, 1]).cashMovement;
-  return (anchor ? Number(balances[anchor]) || 0 : 0) + movement;
+  return MotoFinance.calculateOpeningBalance(S.openingBalances,month,iso,
+    (start,end)=>calc([start,end,1]).cashMovement);
 }
 function row(a,b,c){return'<div class="kv"><span>'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>'}
 function renderSet(){var s=S.s;$("sg").value=moneyField(s.galon);$("sk").value=String(s.kmgal).replace(".",",");$("sm").value=moneyField(s.mant);$("sf").value=moneyField(s.fijos);$("sd").value=s.dias||20;$("smeta").value=moneyField(s.meta||1000);$("sfm").value=s.fmode||"real";$("sgm").value=s.gmode||"calc";$("smm").value=s.mmode||"calc";
@@ -172,25 +129,8 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fix(){if(!S.d)S.d=[];if(!S.profile)S.profile={};if(!S.k)S.k={};var journeyDays=new Set(S.d.map(function(x){return x.f}));Object.keys(S.k).forEach(function(f){if(!journeyDays.has(f))delete S.k[f]});if(!S.gc)S.gc=["Gasolina","Mantenimiento","Parqueadero","Peajes","Comida","Multa","Repuestos","Otro"];S.s.gmode=S.s.gmode||"calc";if(!S.v3){S.v3=1;Object.assign(S.s,{galon:16500,kmgal:110,mant:130,fijos:0,dias:20,meta:1000})}if(!S.mo)S.mo={};if(!S.m)S.m=[];if(!S.t)S.t=[];if(!S.doc)S.doc={};if(!S.x)S.x={};if(!S.v5){S.v5=1;S.s.gmode="real";S.s.mmode="real";S.s.fmode="real";if(S.gc&&S.gc.indexOf("Gastos fijos")<0)S.gc.push("Gastos fijos")}if(!S.ax)S.ax=[];if(!S.ob)S.ob={soat:0,tec:0,imp:0};if(!S.dp)S.dp={};if(!S.p27)S.p27={soat:S.ob.soat||0,tec:S.ob.tec||0,imp:S.ob.imp||0,seg:S.ob.seg||0};if(S.ob.seg==null)S.ob.seg=0;syncApps();if(!S.iv)S.iv={};if(!S.pc)S.pc={};if(!S.cx)S.cx=[];if(!S.v6){S.v6=1;["Repuestos","Aceite","Llantas","Kit de arrastre","Frenos","Lavadas"].forEach(function(c){if(S.gc.indexOf(c)<0)S.gc.push(c)})}if(!S.v7){S.v7=1;S.s.fijos=0;S.s.dias=20;settingsMigrated=true}Object.keys(S.x).forEach(function(f){if(!journeyDays.has(f))delete S.x[f]});S.s.mmode=S.s.mmode||"calc";if(!S.s.com)S.s.com={Didi:15,Picap:15,Uber:15,Yango:15,inDrive:15};if(!S.b)S.b={cat:{Arriendo:0,Servicios:0,Mercado:0,Comida:0,Transporte:0,Salud:0,Ocio:0,Otros:0},e:[]};if(!S.b.payDays)S.b.payDays={};if(!S.b.payStarts)S.b.payStarts={};for(const name of Object.keys(S.b.payDays))if(!Object.hasOwn(S.b.payStarts,name))Object.defineProperty(S.b.payStarts,name,{value:iso(new Date()).slice(0,7),enumerable:true,writable:true,configurable:true});if(!S.b.paidOutside)S.b.paidOutside=[];if(!S.v4){S.v4=1;["Deudas","Parqueadero","Plan","SOAT y tecnomecánica"].forEach(function(c){if(!(c in S.b.cat))S.b.cat[c]=0})}ensureVehicles()}
-function dailyGoalProjection(month,monthStats){
-  var goal=S.b.goal||{},goalMinKm=Number(goal.minKm??S.s.meta??1000),goalMinHour=Number(goal.minHour??14000),kmShift=Number(goal.kmShift??88),hoursShift=Number(goal.hoursShift??6);
-  // Explicit invalid ranges are rejected when saved; also normalize older/default ranges when displayed.
-  const goalMaxKm=Math.max(goalMinKm,Number(goal.maxKm??1600)),goalMaxHour=Math.max(goalMinHour,Number(goal.maxHour??30000));
-  var budgetTotal=Object.values(S.b.cat||{}).reduce(function(sum,value){return sum+Number(value||0)},0),workDays=Math.max(1,Number(S.s.dias)||20),fixedDaily=budgetTotal/workDays;
-  var fuelPerKm=(Number(S.s.galon)||0)/Math.max(1,Number(S.s.kmgal)||110),maintenancePerKm=Number(S.s.mant)||0,stats=monthStats||calc([month+"-01",month+"-31",30]);
-  // Una meta por plataforma aplica su comisión exacta sin cambiar comisiones históricas.
-  const app=APPS.includes(goal.app)?goal.app:"", isFixed=app&&S.s.cm?.[app]==="fix";
-  const fixedFee=isFixed?currentCommission(S.s,app,0):0;
-  const rates=APPS.filter(name=>S.s.cm?.[name]!=="fix").map(name=>Number(S.s.com?.[name])||0);
-  const appRevenue=Object.values(stats.apps||{}).reduce((sum,item)=>sum+(Number(item.ing)||0),0);
-  const commissionPct=isFixed?0:app?currentCommission(S.s,app,100):appRevenue>0?stats.com/appRevenue*100:rates.length?rates.reduce((a,b)=>a+b,0)/rates.length:0;
-  const commissionLabel=isFixed?"Comisión fija · "+app:app?"Comisión de "+app:appRevenue>0?"Comisión estimada · histórico del mes":rates.length?"Comisión estimada · promedio porcentual":"Comisión sin estimar";
-  const contributionPerKm=goalMinKm*(1-commissionPct/100)-fuelPerKm-maintenancePerKm;
-  const commissionKnown=Boolean(app||appRevenue>0||rates.length);
-  const requiredKm=commissionKnown&&contributionPerKm>0?Math.ceil((fixedDaily+fixedFee)/contributionPerKm):null,minimumKmShift=Math.max(kmShift,requiredKm||0);
-  const fuelDaily=minimumKmShift*fuelPerKm,maintenanceDaily=minimumKmShift*maintenancePerKm,targetMin=Math.max(goalMinKm*minimumKmShift,goalMinHour*hoursShift),targetMax=Math.max(goalMaxKm*minimumKmShift,goalMaxHour*hoursShift);
-  const commissionMin=isFixed?fixedFee:targetMin*commissionPct/100,commissionMax=isFixed?fixedFee:targetMax*commissionPct/100,dailyCosts=fixedDaily+fuelDaily+maintenanceDaily,netMin=targetMin-commissionMin-dailyCosts,netMax=targetMax-commissionMax-dailyCosts;
-  return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,commissionLabel,app,isFixed,commissionKnown,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:commissionKnown?netMin:null,netMax:commissionKnown?netMax:null};
+function dailyGoalProjection(month, monthStats) {
+  return MotoFinance.calculateDailyGoal(S, APPS, monthStats||calc([month+"-01",month+"-31",30]));
 }
 function renderBud(){fix();var m=$("bm").value||iso(new Date()).slice(0,7),b=S.b,ks=Object.keys(b.cat),tot=Object.create(null),T=0;
 const today=iso(new Date()), current=today.slice(0,7), futureMonth=m>current;
@@ -756,7 +696,7 @@ $("addD").onclick=function(){
       continue;
     }
     const rule=choice==="new"?journeyCommissionRule(S.s,a):choice==="saved"?savedJourneyCommissionRule(old):null;
-    let com=rule?(rule.commissionMode==="fix"?rule.commissionValue:Math.round(v*rule.commissionValue/100)):0;
+    let com=commissionUnderRule(rule,v);
     if(choice==="manual"){
       const input=$("journey-commission-"+index), raw=input.value.trim();
       updateJourneyCommissionFields(false);
@@ -818,7 +758,7 @@ function dmy(f){return fd(f)}
 function renderCaja(o, monthlyCash){
   const items=[
     ["Neto operativo",o.neta,"No resta gastos personales"],
-    ["Reserva sugerida",o.eg+o.em+o.ob,"Estimación; no se descuenta"],
+    ["Reserva sugerida",reserveBreakdown(o).dashboardTotal,"Estimación; no se descuenta"],
     ["Ingresos",o.ing,"Brutos del período"],
     ["Costos de operación",o.com+o.comb+o.mant+o.gas+o.fijos,"Incluye comisiones"]
   ];
@@ -1087,8 +1027,7 @@ $("kv").innerHTML = '<p class="mute">' + (o.ing > 0 ? 'Porcentaje del ingreso br
 $("frent").innerHTML=row("Ingreso bruto por km",pk(o.ing))+row("Comisión por km",pk(o.com))+row("Gasolina por km",pk(o.comb))+row("Mantenimiento por km",pk(o.mant))+row("Costo operativo total por km",pk(op))+row("Ganancia neta por km",km>0?cop(o.neta/km):"—",o.neta>=0?"pos":"neg")+row("Ganancia neta por hora",h>0?cop(o.neta/h):"—",o.neta>=0?"pos":"neg")+row("Costo total por jornada",o.dias>0?cop((op+o.com)/o.dias):"—")+row("Km · horas · jornadas",Math.round(km)+" · "+h.toFixed(1).replace(".",",")+" · "+o.dias);
 var cs=[["Comisiones",o.com],["Gasolina",o.comb],[s.mmode=="real"?"Mantenimiento":"Desgaste",o.mant]].concat(Object.keys(o.cats).map(function(k){return[k,o.cats[k]]})).concat([["Gastos fijos",o.fijos]]).filter(function(x){return x[1]>0}),TC=0;cs.forEach(function(x){TC+=x[1]});cs.sort(function(a,b){return b[1]-a[1]});
 $("fcat").innerHTML=cs.length?cs.map(function(x,i){var q=x[1]/TC*100;return'<div style="margin:10px 0"><div class="kv" style="border:0;padding:0"><span>'+esc(x[0])+'</span><span>'+cop(x[1])+' · '+Math.round(q)+'%</span></div><div class="bar"><div style="width:'+q+'%;background:'+COL[i%8]+'"></div></div></div>'}).join(""):'<p class="mute">Sin costos en este periodo.</p>';
-const motoReserve = o.em + o.ob;
-const totalReserve = o.eg + motoReserve;
+const {moto:motoReserve,total:totalReserve}=reserveBreakdown(o);
 $("fnota").innerHTML =
 
   reserveLine("⛽ Para gasolina", o.eg, "Ya registrada: " + cop(o.gs)) +

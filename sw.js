@@ -1,9 +1,9 @@
 /* Offline static shell only. Never reload an open form on activation. */
-const RELEASE=86;
+const RELEASE=87;
 const CACHE="cuentas-moto-iphone-v"+RELEASE;
 const root=new URL("./",self.location.href);
 const versioned=path=>path+"?v="+RELEASE;
-const appFiles=["index.html",versioned("app.js"),versioned("styles.css"),versioned("audit-design.css"),versioned("js/bootstrap.js"),versioned("js/wallets.js"),versioned("js/expenses.js"),versioned("js/date-ui.js"),versioned("js/cloud.js"),versioned("js/service-worker.js"),"supabase-config.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png"];
+const appFiles=["index.html",versioned("js/finance.js"),versioned("app.js"),versioned("styles.css"),versioned("audit-design.css"),versioned("js/bootstrap.js"),versioned("js/wallets.js"),versioned("js/expenses.js"),versioned("js/date-ui.js"),versioned("js/cloud.js"),versioned("js/service-worker.js"),"supabase-config.js","manifest.webmanifest","icon.svg","icon-180.png","icon-192.png","icon-512.png"];
 const assets=new Set(appFiles.map(path=>new URL(path,root).href));
 const index=new URL("index.html",root);
 self.addEventListener("install",event=>{

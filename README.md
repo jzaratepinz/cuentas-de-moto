@@ -71,3 +71,8 @@ La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prue
 - La restauración comprueba valores numéricos, rangos y duplicados antes de confirmar un reemplazo. Las copias antiguas compatibles se normalizan al importar sin tocar el archivo original.
 - Mi moto está en la barra principal. La ficha valida valores y ofrece seguir editando, descartar o guardar antes de cambiar a otra moto. Se mantiene el alcance de obligaciones, repuestos e historial por vehículo.
 - Pruebas sintéticas: `node tests/browser.cjs`, `node tests/vehicle-v85.cjs`, `node tests/backup-v85.cjs` y `MOTO_PREVIOUS_DIR=/ruta/a/v84 node tests/offline.cjs`. No requieren credenciales ni tráfico al backend.
+
+### v87: módulo de finanzas independiente
+
+- Se separan los cálculos de periodos, caja, comisiones, metas y reservas en `js/finance.js`; se mantienen las fórmulas, los datos guardados y la interfaz.
+- Las pruebas puras se ejecutan con `node --test tests/finance-unit.cjs`. Las pruebas de navegador y de actualización sin conexión verifican las exportaciones HTML y la caché estática.

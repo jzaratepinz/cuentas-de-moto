@@ -8,7 +8,8 @@ Este catálogo acompaña al código. Las líneas pueden cambiar entre versiones;
 | --- | --- |
 | `index.html` | Estructura semántica de las pantallas, etiquetas, formularios, botones, navegación y puntos donde se insertan las vistas dinámicas. |
 | `styles.css` | Todas las reglas visuales y responsive, incluidas antes las reglas que estaban repartidas en diez bloques `<style>`. El orden de los bloques se conserva para mantener la cascada. |
-| `app.js` | Estado, modelo financiero, fórmulas, renderizadores, datos de moto y eventos principales/delegados. |
+| `js/finance.js` | Cálculos de jornada, caja, comisiones, metas y reservas. Recibe el estado y sus dependencias como parámetros. |
+| `app.js` | Estado, adaptadores de cálculos, renderizadores, datos de moto y eventos principales/delegados. |
 | `js/wallets.js` | Selector de cuenta, registro de saldos y saldo inicial. |
 | `js/expenses.js` | Formularios de gastos, categorías, filtros, recibos, desglose e historial. |
 | `js/date-ui.js` | Inicializa etiquetas de días de semana en los controles de fecha. |
@@ -18,7 +19,21 @@ Este catálogo acompaña al código. Las líneas pueden cambiar entre versiones;
 | `sw.js` | Versiona caché offline; precarga HTML, CSS y módulos JS en instalaciones web y móviles. |
 | `supabase-config.js`, `supabase-schema.sql` | Configuración pública del servicio y tablas/reglas de acceso de sincronización. |
 
-Los scripts se cargan al final del HTML en este orden: `bootstrap.js`, configuración Supabase, `portable-data` (JSON), `app.js`, `wallets.js`, `expenses.js`, `date-ui.js`, `cloud.js` y `service-worker.js`. Conserva el orden porque los módulos posteriores utilizan estado y utilidades declarados antes. `portable-data` es JSON, no código ejecutable; permanece dentro del HTML para que las exportaciones portátiles puedan inyectar datos.
+Los scripts se cargan al final del HTML en este orden: `bootstrap.js`, configuración Supabase, `portable-data` (JSON), `finance.js`, `app.js`, `wallets.js`, `expenses.js`, `date-ui.js`, `cloud.js` y `service-worker.js`. Conserva el orden porque los módulos posteriores utilizan estado y utilidades declarados antes. `portable-data` es JSON, no código ejecutable; permanece dentro del HTML para que las exportaciones portátiles puedan inyectar datos.
+
+## Cálculos financieros (v87)
+
+`js/finance.js` no lee el DOM, almacenamiento local ni Supabase. La web y el HTML exportado cargan el mismo script clásico; Node exporta la misma API para pruebas directas sin navegador.
+
+| API | Entradas y responsabilidad |
+| --- | --- |
+| `calculatePeriod(state, range, options)` | Datos de ingresos, gastos y ajustes; rango inclusivo. Opciones: fechas permitidas (`dates`), clasificación de gastos (`expenseGroup`) y valor anual por obligación de la moto activa (`obligationValue`). Devuelve neto, caja y componentes de reserva separados. |
+| `calculateOpeningBalance(balances, month, formatDate, periodCashMovement)` | Usa el saldo explícito del mes o arrastra los movimientos hasta el fin del mes anterior. El adaptador proporciona el formateador civil y el cálculo de movimientos del periodo. |
+| `calculateDailyGoal(state, apps, stats)` | Calcula metas y comisión estimada a partir de ajustes, apps y totales del periodo. |
+| `journeyCommissionChoice`, `savedJourneyCommissionRule`, `commissionUnderRule` | Aplican la comisión histórica guardada al corregir ingresos. Si falta la regla, la interfaz sigue pidiendo el importe en los casos correspondientes. |
+| `reserveBreakdown(stats)` | Combina gasolina, desgaste y obligaciones estimadas; no las descuenta del movimiento de caja. |
+
+`calc()`, `openingBalance()` y `dailyGoalProjection()` siguen siendo los adaptadores de `app.js`. Para probar: `node --test tests/finance-unit.cjs`. `tests/browser.cjs` abre las dos exportaciones HTML sin red y `tests/offline.cjs` comprueba que el nuevo módulo está precargado.
 
 ## Convenciones de selectores y acciones
 
