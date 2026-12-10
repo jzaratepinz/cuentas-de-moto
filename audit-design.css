@@ -471,10 +471,14 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 #journey-entry-panel .journey-metrics label { display:flex; align-items:center; justify-content:center; gap:4px; margin:0; line-height:1.25; }
 #journey-entry-panel .journey-metrics label::before { flex:none; margin:0; }
 #journey-entry-panel .journey-metrics input { box-sizing:border-box; width:100%; height:var(--entry-control-height); margin:0; }
-#journey-entry-panel .shift-row { --shift-control-height:46px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) 64px; gap:12px; align-items:end; border:0; padding:0; text-align:left; margin:8px 0 12px; }
-#journey-entry-panel .shift-row label { display:grid; gap:5px; min-width:0; text-align:left; }
-#journey-entry-panel .shift-row input { height:var(--shift-control-height); min-height:var(--shift-control-height); margin:0; padding-inline:6px; }
-#journey-entry-panel .shift-now { display:grid; place-items:center; width:100%; height:var(--shift-control-height); min-height:var(--shift-control-height); padding:0 6px; margin:0; font-size:13px; text-transform:none; background:var(--caja-blue-lite); }
+/* Keep a 44 px tap area while making the visible time controls smaller. */
+#journey-entry-panel .shift-row { --shift-control-height:44px; --shift-visual-height:34px; display:grid; width:min(100%,300px); grid-template-columns:repeat(2,minmax(0,1fr)) 52px; gap:18px; align-items:end; border:0; padding:0; text-align:left; margin:8px auto 13px; }
+#journey-entry-panel .shift-row label { position:relative; display:grid; gap:1px; min-width:0; text-align:left; }
+#journey-entry-panel .shift-row label::after { content:""; position:absolute; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--caja-soft); pointer-events:none; }
+#journey-entry-panel .shift-row label:focus-within::after { border-color:var(--acc); }
+#journey-entry-panel .shift-row input { position:relative; z-index:1; height:var(--shift-control-height); min-height:var(--shift-control-height); margin:0; padding:0 5px; border:1px solid transparent; border-radius:8px; background:transparent; }
+#journey-entry-panel .shift-now { display:grid; place-items:center; width:100%; height:var(--shift-control-height); min-height:var(--shift-control-height); padding:0 5px; margin:0; font-size:12px; text-transform:none; border:0; border-radius:8px; position:relative; isolation:isolate; background:transparent; }
+#journey-entry-panel .shift-now::before { content:""; position:absolute; z-index:-1; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); border-radius:8px; background:var(--caja-blue-lite); pointer-events:none; }
 .shift-now-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 #journey-entry-panel .journey-additions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:8px; margin-top:8px; }
 #journey-entry-panel .journey-bonus { display:block; padding:0; border:0; }
@@ -490,8 +494,8 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
  #journey-entry-panel .journey-date { padding-inline:6px; }
 }
 @media (max-width:380px) {
- #journey-entry-panel .shift-row { grid-template-columns:minmax(0,1fr) 64px; gap:10px 12px; }
+ #journey-entry-panel .shift-row { width:min(100%,245px); grid-template-columns:minmax(0,1fr) 52px; gap:14px 16px; }
  #journey-entry-panel .shift-arrival { grid-column:1; grid-row:2; }
  #journey-entry-panel .shift-now { grid-column:2; grid-row:2; }
 }
-#journey-entry-panel .shift-row input::-webkit-datetime-edit { font-size:14px; padding-inline:0; }
+#journey-entry-panel .shift-row input::-webkit-datetime-edit { font-size:13px; padding-inline:0; }
