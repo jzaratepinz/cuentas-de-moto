@@ -439,7 +439,7 @@ document.addEventListener("click",function(e){
     return;
   }
   if(settingsOverlayOpen&&!e.target.closest("#t-set"))closeSettingsOverlay();
-  if(!e.target.closest("#profile-menu")&&$("profile-menu").open)$("profile-menu").open=false;
+  if(!e.target.closest("#profile-menu, #cloud-recovery-dialog")&&$("profile-menu").open)$("profile-menu").open=false;
 });
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape"||e.defaultPrevented||e.target.closest?.("dialog[open]"))return;

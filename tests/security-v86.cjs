@@ -15,6 +15,7 @@ const server=http.createServer((request,response)=>{
  const provider='https://obifekwncoeuhvcnbckk.supabase.co';
  const expires=Math.floor(Date.now()/1000)+3600;
  const user={id:'local-qa-account',email:'qa@example.test',user_metadata:{display_name:'Perfil local'}};
+ const resetUser={id:'local-reset-account',email:'reset@example.test'};
  const ordinary={access_token:'test-login',refresh_token:'test-login-refresh',expires_at:expires,user,provider_token:'test-provider',example_extra:'not needed'};
  const recovery={access_token:'test-recovery',refresh_token:'test-recovery-refresh',type:'recovery',expires_at:String(expires)};
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox']});
@@ -27,7 +28,7 @@ const server=http.createServer((request,response)=>{
   calls.push({path:target.pathname,search:target.search,method:req.method(),auth:req.headers().authorization||''});
   const response=(data,status=200)=>r.fulfill({status,json:data});
   if(target.pathname==='/auth/v1/token')return response(ordinary);
-  if(target.pathname==='/auth/v1/user')return response(user);
+  if(target.pathname==='/auth/v1/user')return response(req.headers().authorization==='Bearer test-recovery'?resetUser:user);
   if(target.pathname==='/auth/v1/recover'||target.pathname==='/auth/v1/logout')return response({});
   if(target.pathname==='/rest/v1/cuentas')return response([]);
   return response({},404);
@@ -37,7 +38,7 @@ const server=http.createServer((request,response)=>{
  page.on('pageerror',e=>issues.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&/Content Security Policy|Refused to execute/i.test(m.text()))issues.push(m.text())});
  try{
-  await page.goto(base+'index.html?v=86');
+  await page.goto(base+'index.html?v=88');
   assert.equal(await page.locator('#hosted-app-policy').count(),1);
   assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
   await page.locator('#profile-trigger').click();
@@ -55,17 +56,40 @@ const server=http.createServer((request,response)=>{
   assert.deepEqual(persisted,{access_token:ordinary.access_token,refresh_token:ordinary.refresh_token,expires_at:expires,user:{id:user.id}});
   assert(calls.some(x=>x.path==='/rest/v1/cuentas'&&x.auth==='Bearer test-login'));
   await page.evaluate(()=>sessionStorage.setItem('cuentasmoto1_recovery','old tab entry'));
-  await page.goto(base+'index.html?v=86#'+new URLSearchParams(recovery));
+  const recoverHash=new URLSearchParams(recovery).toString();
+  // Completing a reset for B in a tab signed into A must not switch accounts.
+  await page.evaluate(hash=>{location.hash=hash},recoverHash);
   await page.locator('#cloud-recovery-dialog').waitFor({state:'visible'});
   assert.equal(new URL(page.url()).hash,'');
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('cuentasmoto1_recovery')),null);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cuentasmoto1_auth')).access_token),'test-login');
+  assert.equal(await page.locator('#cloud-recovery-account').textContent(),'Cuenta a recuperar: '+resetUser.email);
+  await page.locator('#cloud-new-password').fill('PruebaLocal456');
+  await page.locator('#cloud-recovery-later').click();
+  await page.locator('#cloud-recovery-open').click();
+  await page.waitForFunction(()=>document.querySelector('#cloud-new-password').value==='');
   await page.locator('#cloud-new-password').fill('PruebaLocal456');
   await page.locator('#cloud-confirm-password').fill('PruebaLocal456');
   await page.locator('#cloud-save-password').click();
   await page.locator('#cloud-recovery-dialog').waitFor({state:'hidden'});
   assert(calls.some(x=>x.path==='/auth/v1/user'&&x.method==='PUT'&&x.auth==='Bearer test-recovery'));
+  assert.equal(await page.locator('#cloud-user').textContent(),user.email);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cuentasmoto1_auth'))),persisted);
+  assert(calls.every(x=>!(x.path==='/rest/v1/cuentas'&&x.auth==='Bearer test-recovery')));
+  // Without a normal session, completing recovery leaves the app signed out.
+  await page.locator('#cloud-logout').click();
+  await page.goto(base+'index.html?v=88#'+recoverHash);
+  await page.locator('#cloud-recovery-dialog').waitFor({state:'visible'});
+  await page.locator('#cloud-new-password').fill('PruebaLocal789');
+  await page.locator('#cloud-confirm-password').fill('PruebaLocal789');
+  await page.locator('#cloud-save-password').click();
+  await page.locator('#cloud-recovery-dialog').waitFor({state:'hidden'});
+  await page.getByText('Contraseña actualizada. Inicia sesión con tu nueva contraseña.').waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('cuentasmoto1_auth')),null);
+  assert.equal(await page.locator('#cloud-user').textContent(),'');
+  assert(calls.every(x=>!(x.path==='/rest/v1/cuentas'&&x.auth==='Bearer test-recovery')));
+  await page.reload();
+  assert.equal(await page.locator('#cloud-user').textContent(),'');
   assert.deepEqual(issues,[]);
-  console.log('OK: aplicación con CSP, inicio y restauración de sesión mínimos, destino canónico, recuperación local sin credenciales en URL/almacenamiento temporal, sincronización con proveedor simulado.');
+  console.log('OK: aplicación con CSP, inicio y restauración de sesión mínimos, destino canónico, recuperación separada sin cambio de cuenta ni sesión persistente, sincronización con proveedor simulado.');
  } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -12,3 +12,15 @@ La sesión normal aún conserva tokens mínimos en almacenamiento local para no 
 ## Verificación local
 
 `node tests/security-v86.cjs`: inicio, reapertura y recuperación ya abierta la app, con red simulada y sin cuentas reales. Las suites existentes cubren respaldo por archivo, cálculo, perfil, diseño, exportación portátil y arranque sin conexión. La auditoría no probó correos, políticas o sesiones del Supabase desplegado.
+
+## Candidato v88: sesión de recuperación aislada de la cuenta
+
+Restablecer una contraseña no inicia sesión automáticamente ni cambia la cuenta
+ya abierta. Las credenciales del enlace solo viven en memoria y se descartan al
+completar el flujo; nunca se usan para cargar datos de la cuenta. La pantalla
+muestra el correo confirmado por el proveedor y limpia los campos al cerrar.
+Si no había una sesión abierta, hay que entrar con la contraseña nueva.
+
+La prueba de navegador usa dos cuentas ficticias, confirma el cierre sin
+persistencia y conserva intacta la otra cuenta durante el restablecimiento. No
+se enviaron correos reales ni se ejecutaron peticiones al Supabase publicado.

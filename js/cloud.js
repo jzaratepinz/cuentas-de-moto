@@ -190,7 +190,7 @@ function readRecoveryLink() {
     history.replaceState(history.state, document.title,url.pathname+url.search+url.hash);
   }
   return {requested, bad:hasError||!cloudReady,
-    accessToken:fragment.get("access_token"),refreshToken:fragment.get("refresh_token"),
+    accessToken:fragment.get("access_token"),
     expiresAt:Number(fragment.get("expires_at")),expiresIn:Number(fragment.get("expires_in")||3600)};
 }
 function setRecoveryMessage(text) {
@@ -202,21 +202,23 @@ async function initPasswordRecovery(link) {
   if (!link.requested) return;
   const generation=++recoveryLinkGeneration;
   cloudRecovery=null;$("cloud-recovery-open").hidden=true;
+  $("cloud-recovery-account").textContent="";
   if($("cloud-recovery-dialog").open)$("cloud-recovery-dialog").close();
-  if (link.bad||!link.accessToken||!link.refreshToken) {
+  if (link.bad||!link.accessToken) {
     setRecoveryMessage("El enlace venció o no es válido. Solicita otro desde “¿Olvidaste tu contraseña?”");
     return;
   }
   const now=Math.floor(Date.now()/1000);
-  const recovery={access_token:link.accessToken,refresh_token:link.refreshToken,
-    expires_at:link.expiresAt||now+link.expiresIn,user:null};
+  const recovery={accessToken:link.accessToken,
+    expiresAt:link.expiresAt||now+link.expiresIn,verified:false};
   try {
-    if(!Number.isSafeInteger(recovery.expires_at)||recovery.expires_at<=now)throw Error("El enlace venció. Solicita uno nuevo para cambiar la contraseña.");
-    const response=await supabaseRequest("/auth/v1/user",{headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+recovery.access_token}});
+    if(!Number.isSafeInteger(recovery.expiresAt)||recovery.expiresAt<=now)throw Error("El enlace venció. Solicita uno nuevo para cambiar la contraseña.");
+    const response=await supabaseRequest("/auth/v1/user",{headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+recovery.accessToken}});
     const user=await response.json().catch(()=>({}));
     if(generation!==recoveryLinkGeneration)return;
     if(!response.ok||!user?.id)throw Error("El enlace venció o ya fue utilizado. Solicita uno nuevo para cambiar la contraseña.");
-    recovery.user=user;
+    recovery.verified=true;
+    $("cloud-recovery-account").textContent=user.email ? "Cuenta a recuperar: " + user.email : "Cuenta vinculada al enlace de recuperación";
     cloudRecovery=recovery;
     $("cloud-recovery-open").hidden=false;
     $("profile-menu").open=true;
@@ -244,31 +246,37 @@ $("cloud-forgot").onclick = async () => {
 };
 $("cloud-recovery-open").onclick = () => { if (cloudRecovery) $("cloud-recovery-dialog").showModal(); };
 $("cloud-recovery-later").onclick = () => $("cloud-recovery-dialog").close();
+$("cloud-recovery-dialog").addEventListener("close", () => {
+  $("cloud-recovery-form").reset();
+  $("cloud-recovery-msg").textContent="";
+});
 $("cloud-recovery-form").onsubmit = async event => {
   event.preventDefault();
   const password = $("cloud-new-password").value, confirmation = $("cloud-confirm-password").value;
   if (password.length < 8) { $("cloud-recovery-msg").textContent = "Usa al menos 8 caracteres."; return; }
   if (password !== confirmation) { $("cloud-recovery-msg").textContent = "Las contraseñas no coinciden."; $("cloud-confirm-password").focus(); return; }
   const session=cloudRecovery;
-  if(!session?.user?.id||session.expires_at<=Math.floor(Date.now()/1000)){
+  if(!session?.verified||session.expiresAt<=Math.floor(Date.now()/1000)){
     cloudRecovery=null;$("cloud-recovery-open").hidden=true;
+  $("cloud-recovery-account").textContent="";
     $("cloud-recovery-dialog").close();
     setRecoveryMessage("El enlace venció. Solicita uno nuevo.");
     return;
   }
   const save = $("cloud-save-password"); save.disabled = true; $("cloud-recovery-msg").textContent = "Guardando contraseña…";
   try {
-    const response = await supabaseRequest("/auth/v1/user", {method:"PUT",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})});
+    const response = await supabaseRequest("/auth/v1/user", {method:"PUT",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.accessToken,"Content-Type":"application/json"},body:JSON.stringify({password})});
     const result = await response.json().catch(()=>({}));
     if (!response.ok) throw Error(result.msg || result.message || result.error_description || result.error || "No se pudo cambiar la contraseña.");
     if(cloudRecovery!==session)return;
     cloudRecovery = null;
     $("cloud-recovery-open").hidden = true;
     $("cloud-recovery-dialog").close();
-    $("cloud-new-password").value = ""; $("cloud-confirm-password").value = "";
-    try { await connectAccount(session); authStatus("Contraseña actualizada. Sesión iniciada."); }
-    catch { leaveAccount(); authStatus("Contraseña actualizada. Inicia sesión con tu nueva contraseña."); }
-  } catch(e) { $("cloud-recovery-msg").textContent = e.message; }
+    $("cloud-recovery-account").textContent="";
+    // Recovery proves access only for this password reset. Do not promote the
+    // link credentials into a persisted sign-in or load that account’s data.
+    setRecoveryMessage(cloudUser ? "Contraseña actualizada. No se cambió la cuenta abierta." : "Contraseña actualizada. Inicia sesión con tu nueva contraseña.");
+  } catch(e) { if(cloudRecovery===session && $("cloud-recovery-dialog").open) $("cloud-recovery-msg").textContent = e.message; }
   finally { save.disabled = false; }
 };
 $("profile-save-name").onclick = async () => {
@@ -388,7 +396,6 @@ $("cloud-logout").onclick=()=>{
 };
 setCloudUI();
 if (portable) $("profile-menu").hidden = true;
-document.addEventListener("click", event => { if (!$("profile-menu").contains(event.target)) $("profile-menu").open = false; });
 function persist() {
   try {
     localStorage.setItem(cacheKey, JSON.stringify({revision,dirty,conflict,pendingReset,data:S}));
