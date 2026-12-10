@@ -281,12 +281,13 @@ $("bhist").onclick = function(event) {
   const record = button && S.b.e.find(item => item.id === Number(button.dataset.id));
   if (record) openExpense("personal", record);
 };
-$("edit-categories").onclick = function() {
+$("edit-categories").onclick = function(event) {
+  event.stopPropagation();
   const personal = $("gt").value === "personal";
-  showTab(personal ? "bud" : "set");
+  if(personal)showTab("bud");else openSettingsOverlay();
   const categorySection = $(personal ? "personal-categories" : "moto-categories");
   categorySection.open = true;
-  categorySection.scrollIntoView({block:"start"});
+  categorySection.scrollIntoView({block:"nearest"});
 };
 $("cancel-expense").onclick = clearExpenseForm;
 $("gt").onchange = function() {

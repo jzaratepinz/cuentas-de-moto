@@ -392,82 +392,58 @@ function cdel(button,action,hint="¿Borrar?"){
   button.textContent=hint;button.setAttribute("aria-label",hint);
   deleteConfirmations.set(button,{restore,timer:setTimeout(restore,3000)});
 }
-let profileReturnTab = "ini";
-let profileReturnToMenu = false;
-let mastShortcutReturnTab = "ini";
+let budgetReturnTab = "ini";
 let settingsOverlayOpen = false;
-function closeSettingsOverlay(){
+function closeSettingsOverlay(restoreFocus=true){
   if(!settingsOverlayOpen)return;
+  $("profile-menu").open=false;
   $("t-set").className="sec-tab";
   settingsOverlayOpen=false;
   $("settings-toggle").setAttribute("aria-expanded","false");
-  $("settings-toggle").focus({preventScroll:true});
+  if(restoreFocus)$("settings-toggle").focus({preventScroll:true});
 }
-function toggleSettingsOverlay(){
-  if(settingsOverlayOpen){closeSettingsOverlay();return}
-  $("t-set").className="sec-tab on settings-overlay";
+function openSettingsOverlay(profile=false){
+  const panel=$("t-set");
+  const wasOpen=settingsOverlayOpen;
+  panel.className="sec-tab on settings-overlay";
   settingsOverlayOpen=true;
+  if(!wasOpen)panel.scrollTop=0;
   $("settings-toggle").setAttribute("aria-expanded","true");
-  $("profile-menu").open=false;
-  $("t-set").querySelector(".profile-subview-close").focus({preventScroll:true});
+  if(profile){
+    $("profile-menu").open=true;
+    $("profile-trigger").focus();
+  }else panel.querySelector(".profile-subview-close").focus({preventScroll:true});
 }
-$("settings-profile").onclick=function(event){
-  event.stopPropagation();
-  if(settingsOverlayOpen)closeSettingsOverlay();
-  else showTab("ini");
-  const menu=$("profile-menu");
-  if(menu.hidden)return;
-  menu.open=true;
-  $("profile-trigger").focus({preventScroll:true});
-};
 document.addEventListener("click",function(e){
-  var close=e.target.closest(".profile-subview-close");
-  if(close){
-    if(settingsOverlayOpen){closeSettingsOverlay();return}
-    var returnToMenu=profileReturnToMenu;
-    var returnTab=returnToMenu?profileReturnTab:mastShortcutReturnTab;
-    profileReturnToMenu=false;
-    mastShortcutReturnTab="ini";
-    showTab(returnTab||"ini");
-    $("profile-menu").open=returnToMenu;
-    (returnToMenu?$("profile-trigger"):(document.querySelector(".mast [data-go=bud]")||$("ttl"))).focus({preventScroll:true});
+  if(e.target.closest("#t-set .profile-subview-close")){closeSettingsOverlay();return;}
+  if(e.target.closest("#budget-back")){
+    showTab(budgetReturnTab);
+    (document.querySelector('nav [aria-current="page"]')||$("ttl")).focus({preventScroll:true});
     return;
   }
-  var scrollTarget=e.target.closest("[data-scroll-to]");if(scrollTarget){var target=$(scrollTarget.dataset.scrollTo);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});return}
-  var b=e.target.closest(".go");
-  if(b){
-    if(b.id==="settings-toggle"){toggleSettingsOverlay();return}
-    if(settingsOverlayOpen)closeSettingsOverlay();
-    var mastShortcut=b.closest(".mast-actions")&&["mot","bud"].indexOf(b.dataset.go)>-1;
-    if(mastShortcut){
-      var activeShortcutTab=Array.prototype.slice.call(document.querySelectorAll(".sec-tab.on")).find(function(c){return c.getClientRects().length>0}),activeShortcutId=activeShortcutTab?activeShortcutTab.id.slice(2):"ini";
-      if(activeShortcutId===b.dataset.go){
-        var returnTab=mastShortcutReturnTab;
-        mastShortcutReturnTab="ini";
-        $("profile-menu").open=false;
-        showTab(returnTab===b.dataset.go?"ini":returnTab);
-        return;
-      }
-      mastShortcutReturnTab=activeShortcutId;
+  const scrollTarget=e.target.closest("[data-scroll-to]");
+  if(scrollTarget){
+    $(scrollTarget.dataset.scrollTo)?.scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  const button=e.target.closest(".go");
+  if(button){
+    if(button.id==="settings-toggle"){
+      if(settingsOverlayOpen)closeSettingsOverlay();else openSettingsOverlay();
+      return;
     }
-    if(b.closest(".profile-links")){
-      var active=document.querySelector(".sec-tab.on");
-      profileReturnTab=active?active.id.slice(2):"ini";
-      profileReturnToMenu=true;
-    }
-    $("profile-menu").open=false;
-    showTab(b.dataset.go);
+    showTab(button.dataset.go);
     $("ttl").focus({preventScroll:true});
     return;
   }
-  if(settingsOverlayOpen&&!e.target.closest("#t-set"))closeSettingsOverlay();
-  if(!e.target.closest("#profile-menu, #cloud-recovery-dialog")&&$("profile-menu").open)$("profile-menu").open=false;
+  if(settingsOverlayOpen&&!e.target.closest("#t-set, #cloud-recovery-dialog"))closeSettingsOverlay();
 });
 document.addEventListener("keydown",function(e){
-  if(e.key!=="Escape"||e.defaultPrevented||e.target.closest?.("dialog[open]"))return;
-  if(settingsOverlayOpen){closeSettingsOverlay();return;}
-  const profile=$("profile-menu"), photo=$("profile-photo-actions");
-  if(profile.open&&(!photo||photo.hidden)){profile.open=false;$("profile-trigger").focus({preventScroll:true});}
+  if(e.key!=="Escape"||e.defaultPrevented||e.target.closest?.("dialog[open]")||!settingsOverlayOpen)return;
+  if($("profile-menu").open&&e.target.closest("#profile-menu")){
+    $("profile-menu").open=false;
+    $("profile-trigger").focus({preventScroll:true});
+  }else closeSettingsOverlay();
 });
 document.querySelector(".skip-to-content").addEventListener("click",function(e){
   e.preventDefault();$("app-content").focus();
@@ -601,8 +577,23 @@ $("csv").onclick=function(){
 $("bk").onclick=function(){var t="";try{t=localStorage.getItem(currentBackupKey())||""}catch(e){}if(!t){msg("No hay respaldo inicial");return}copyT(t)};
 var TT={ini:"Inicio",reg:"Ingresos",gas:"Gastos",res:"Finanzas",mot:"Mi moto",mas:"Más",bud:"Presupuesto",set:"Ajustes"};
 function setTtl(t){const title=TT[t]||"Cuentas de moto";$("ttl").textContent=title[0]+title.slice(1).toLocaleLowerCase("es-CO")}
-function showTab(t){if(settingsOverlayOpen)closeSettingsOverlay();[].forEach.call(document.querySelectorAll(".sec-tab"),function(c){c.className="sec-tab"+(c.id=="t-"+t?" on":"")});var h=(t=="bud"||t=="set")?"mas":t;[].forEach.call(document.querySelectorAll("nav button"),function(c){c.className=c.dataset.t==h?"on":"";if(c.dataset.t===h)c.setAttribute("aria-current","page");else c.removeAttribute("aria-current")});setTtl(t);refreshDateWeekdays();window.scrollTo(0,0)}
-document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(!b)return;showTab(b.dataset.t);$("ttl").focus({preventScroll:true})});
+function showTab(t){
+  if(settingsOverlayOpen)closeSettingsOverlay(false);
+  const current=document.querySelector(".sec-tab.on")?.id.slice(2);
+  if(t==="bud"&&current&&current!=="bud")budgetReturnTab=current;
+  document.querySelectorAll(".sec-tab").forEach(section=>section.classList.toggle("on",section.id==="t-"+t));
+  document.querySelectorAll("nav button[data-t]").forEach(button=>{
+    const active=button.dataset.t===t;
+    button.classList.toggle("on",active);
+    if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  });
+  setTtl(t);refreshDateWeekdays();window.scrollTo(0,0);
+}
+document.querySelector("nav").addEventListener("click",event=>{
+  const button=event.target.closest("button[data-t]");
+  if(!button)return;
+  showTab(button.dataset.t);$("ttl").focus({preventScroll:true});
+});
 function syncApps(){APPS=["Didi","Picap","Uber","Yango","inDrive"].concat(S.ax||[])}
 function cn(n){return new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n||0))}
 function buildDay() {

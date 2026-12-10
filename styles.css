@@ -95,16 +95,9 @@ h2 { font-size: 19px; letter-spacing: -.025em; }
 #cloud-recovery-dialog form { margin: 0; }
 #cloud-recovery-msg { min-height: 20px; }
 .mast-title { min-width: 0; }
-.profile-menu { position: relative; z-index: 8; color: var(--ink); }
-.profile-menu > summary { position: relative; display: grid; place-items: center; width: 42px; height: 42px; overflow: hidden; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--acc); cursor: pointer; list-style: none; }
-.profile-menu > summary::-webkit-details-marker { display: none; }
-.profile-menu > summary:hover, .profile-menu[open] > summary { background: var(--bg); }
-.profile-menu > summary:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
-.profile-menu > summary .profile-icon { width: 24px; height: 24px; }
 .profile-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.profile-avatar { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.profile-avatar[hidden], .avatar-preview[hidden] { display: none !important; }
-.profile-popover { position: absolute; z-index: 30; top: calc(100% + 9px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(76vh, 640px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 16px 42px rgb(0 0 0 / 24%); }
+.avatar-preview[hidden] { display: none !important; }
+.profile-popover { min-width:0; padding:10px; border-top:1px solid var(--line); color:var(--ink); }
 .profile-popover h2.profile-heading { margin: 0 0 4px; }
 .profile-popover label { margin: 9px 0 4px; }
 .profile-popover input { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); }
@@ -169,13 +162,10 @@ h2 { font-size: 19px; letter-spacing: -.025em; }
   .mast-title .brand { font-size:18px; }
   #cst { font-size:11px; line-height:1.15; overflow-wrap:anywhere; }
   #today { max-width:84px; font-size:11px; line-height:1.2; overflow-wrap:anywhere; }
-  .profile-menu { grid-column:4; grid-row:1; }
-  .profile-menu > summary { width:40px; height:40px; }
 }
 @media (max-width:360px) {
   .mast { grid-template-columns:36px minmax(0,1fr) 72px 38px; gap:5px; }
   #today { max-width:72px; font-size:10px; }
-  .profile-menu > summary { width:38px; height:38px; }
 }
 #cst { min-height: 20px; font-size: 12px; margin: 0; }
 
@@ -900,16 +890,12 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 .mast-actions #today { flex:0 1 auto; max-width:160px; min-width:max-content; margin:0 4px 0 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right; }
 .mast-actions .mast-action { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; min-height:40px; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font:600 18px/1 system-ui,sans-serif; text-decoration:none; }
 .mast-actions .mast-action:hover, .mast-actions .mast-action:focus-visible { border-color:var(--acc); background:var(--bg); }
-.mast-actions .profile-menu { flex:0 0 auto; }
-.mast-actions .profile-menu > summary { width:40px; height:40px; }
 @media (max-width:480px) {
   .mast { flex-wrap:wrap; align-items:flex-start; gap:8px; }
   .mast-brand { flex:1 1 100%; }
   .mast-actions { width:100%; justify-content:space-between; gap:6px; margin-left:0; }
   .mast-actions #today { flex:1 1 auto; max-width:none; min-width:0; text-align:left; font-size:11px; }
   .mast-actions .mast-action { flex-basis:38px; width:38px; height:38px; min-height:38px; font-size:16px; }
-  .mast-actions .profile-menu > summary { width:38px; height:38px; }
-  .profile-popover { width:min(320px, calc(100vw - 28px)); max-height:min(64dvh, 560px); padding:12px; border-radius:14px; }
   .profile-popover label { margin:7px 0 3px; font-size:12px; }
   .profile-popover input { padding:8px 9px; font-size:13px; }
   .profile-popover input[type="file"] { padding:7px; font-size:11px; }
@@ -925,7 +911,6 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
   .mast-actions { gap:4px; }
   .mast-actions #today { font-size:10px; }
   .mast-actions .mast-action { flex-basis:34px; width:34px; height:34px; min-height:34px; font-size:15px; }
-  .mast-actions .profile-menu > summary { width:34px; height:34px; }
 }
 /* Ajustes comunes para que la PWA aproveche el ancho real de cada celular. */
 @media (max-width:779px) {

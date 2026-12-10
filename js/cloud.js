@@ -66,20 +66,18 @@ function renderProfileMenu() {
   const nameInput = $("profile-display-name");
   if (document.activeElement !== nameInput) nameInput.value = cloudUser?.user_metadata?.display_name || "";
   const avatar = cloudUser && validReceipt(S?.profile?.avatar) ? S.profile.avatar : "";
-  const badge = $("profile-avatar-badge"), preview = $("profile-avatar-preview");
+  const preview = $("profile-avatar-preview");
   const avatarFrame = preview.parentElement;
-  if (avatar) { badge.src = avatar; badge.hidden = false; preview.src = avatar; avatarFrame.classList.add("has-avatar"); }
-  else { badge.removeAttribute("src"); badge.hidden = true; preview.removeAttribute("src"); avatarFrame.classList.remove("has-avatar"); }
+  if (avatar) { preview.src = avatar; avatarFrame.classList.add("has-avatar"); }
+  else { preview.removeAttribute("src"); avatarFrame.classList.remove("has-avatar"); }
   $("profile-photo-remove").hidden = !avatar;
-  $("profile-trigger").title = cloudUser ? "Mi perfil · " + name : "Iniciar sesión";
-  $("profile-trigger").setAttribute("aria-label", cloudUser ? "Abrir perfil de " + name : "Iniciar sesión para abrir el perfil");
 }
 function setCloudUI() {
   $("cloud-config-warning").hidden = cloudReady;
   $("cloud-config-warning").textContent = cloudReady ? "" : "La sincronización todavía no está conectada. Configura el proyecto de nube para activar el acceso desde otros dispositivos.";
   $("cloud-signed-out").hidden = Boolean(cloudUser);
   $("cloud-signed-in").hidden = !cloudUser;
-  $("settings-profile").closest(".settings-account").hidden = portable;
+  $("profile-menu").closest(".settings-account").hidden = portable;
   $("settings-account-state").textContent = cloudUser ? "Sesión iniciada" : "Sin sesión iniciada";
   if(!portable) statusText(cloudUser ? "Sesión iniciada · " + cloudUser.email : cloudReady ? "Inicia sesión para sincronizar entre dispositivos" : "Datos guardados en este dispositivo · nube por configurar");
   renderProfileMenu();
@@ -196,7 +194,7 @@ function readRecoveryLink() {
     expiresAt:Number(fragment.get("expires_at")),expiresIn:Number(fragment.get("expires_in")||3600)};
 }
 function setRecoveryMessage(text) {
-  $("profile-menu").open=true;
+  openSettingsOverlay(true);
   authStatus(text);
 }
 let recoveryLinkGeneration=0;
@@ -223,7 +221,7 @@ async function initPasswordRecovery(link) {
     $("cloud-recovery-account").textContent=user.email ? "Cuenta a recuperar: " + user.email : "Cuenta vinculada al enlace de recuperación";
     cloudRecovery=recovery;
     $("cloud-recovery-open").hidden=false;
-    $("profile-menu").open=true;
+    openSettingsOverlay(true);
     $("cloud-recovery-dialog").showModal();
   }catch(error){
     if(generation!==recoveryLinkGeneration)return;

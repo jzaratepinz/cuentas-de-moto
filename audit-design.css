@@ -14,7 +14,7 @@
 .moto-audit-ui:has(#t-ini.on){background:var(--audit-bg);color:var(--audit-ink)}
 .moto-audit-ui .mast-brand .brand{font:800 clamp(16px,3vw,21px)/1.12 system-ui,sans-serif;letter-spacing:-.02em;text-transform:none}
 .moto-audit-ui .mast-brand{min-width:0}
-.moto-audit-ui .mast-actions :is(.mast-action,.profile-menu>summary){min-width:44px;min-height:44px;width:44px;height:44px}
+.moto-audit-ui .mast-actions .mast-action{min-width:44px;min-height:44px;width:44px;height:44px}
 .moto-audit-ui #ttl{margin:13px 0;text-align:left}
 .moto-audit-ui:has(#t-ini.on) #ttl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .moto-audit-ui #t-ini.on{--bg:var(--audit-bg);--card:var(--audit-card);--line:var(--audit-border);--ink:var(--audit-ink);--mute:var(--audit-muted);--acc:var(--audit-accent);--accink:var(--audit-on-accent);--pos:var(--audit-positive);--neg:var(--audit-negative);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.87fr);align-items:start;gap:12px;padding-top:12px;min-width:0}
@@ -87,7 +87,7 @@
 .moto-audit-ui>nav button.on,.moto-audit-ui>nav button:hover{background:#264941;color:#e4faa9}
 .moto-audit-ui:has(#t-ini.on) .mast{border-color:var(--audit-border)}
 .moto-audit-ui:has(#t-ini.on) .mast :is(#cst,#today){color:var(--audit-muted)}
-.moto-audit-ui:has(#t-ini.on) .mast-actions .mast-action,.moto-audit-ui:has(#t-ini.on) .mast-actions .profile-menu>summary{background:var(--audit-card);border-color:var(--audit-border);color:var(--audit-accent)}
+.moto-audit-ui:has(#t-ini.on) .mast-actions .mast-action{background:var(--audit-card);border-color:var(--audit-border);color:var(--audit-accent)}
 .moto-audit-ui #t-ini #ichips button:not(.sec){background:var(--audit-accent);color:var(--audit-on-accent);border-color:var(--audit-accent)}
 .moto-audit-ui #t-ini .home-summary .summary-net h3{text-align:left;text-transform:none;letter-spacing:0}
 
@@ -118,7 +118,7 @@
   .expense-history-content,#cgc,#bcat,.category-progress,.journey-summary) {
   background:var(--card); border-color:var(--line); color:var(--ink);
 }
-.moto-audit-ui .mast-actions :is(.mast-action,.profile-menu>summary) {
+.moto-audit-ui .mast-actions .mast-action {
   color:var(--acc); background:var(--card); border-color:var(--line);
 }
 .moto-audit-ui :is(button,.button-link,summary):focus-visible,
@@ -223,17 +223,15 @@
 }
 button[data-icon]:not(.mast-action):not(nav button):not(.ic):not(.shift-remove):not(.receipt-link) { min-height:44px; }
 button[data-icon]::before, label[data-icon]::before, h2[data-icon]::before { margin-inline-end:.4em; }
-button[data-icon]:empty::before, nav button[data-icon]::before, .mast-actions button[data-icon]::before, #profile-trigger::before { margin:0; }
+button[data-icon]:empty::before, nav button[data-icon]::before, .mast-actions button[data-icon]::before { margin:0; }
 .moto-audit-ui .mast-actions .mast-action { flex:0 0 44px; width:44px; min-height:44px; height:44px; }
-.moto-audit-ui #profile-trigger { width:44px; height:44px; }
-#profile-trigger:has(.profile-avatar:not([hidden]))::before { display:none; }
 .moto-audit-ui nav button[data-icon]::before { display:block; margin:0 auto 3px; }
 summary[data-icon] { min-height:44px; }
 .moto-audit-ui .accordion > summary[data-icon] { display:flex; align-items:center; gap:9px; }
 .moto-audit-ui .accordion > summary[data-icon]::after { margin-inline-start:auto; }
 .moto-audit-ui .accordion > summary[data-icon]::before, summary[data-icon]::before { color:var(--acc); }
 .moto-audit-ui #t-mot > details.card.accordion > summary { min-height:44px; }
-summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { margin-inline-end:.45em; }
+summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; }
 .moto-audit-ui .home-dashboard-actions button[data-icon] { display:flex; justify-content:center; align-items:center; gap:6px; }
 .moto-audit-ui .home-dashboard-actions button[data-icon]::before { margin:0; }
 #receipt-viewer { width:min(90vw,640px); max-height:86vh; padding:16px; border:1px solid var(--line); color:var(--ink); background:var(--card); border-radius:14px; }
@@ -290,8 +288,6 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
 .moto-audit-ui .profile-popover .profile-photo-actions button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0; text-align:left; text-transform:none; }
 @media(max-width:600px) {
   .moto-audit-ui .mast { position:relative; }
-  .moto-audit-ui .mast .profile-menu { position:static; }
-  .moto-audit-ui .mast .profile-popover { right:0; width:min(360px,100%); }
 }
 .moto-audit-ui .profile-popover .profile-photo-actions button::before { margin:0; }
 
@@ -428,13 +424,15 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
 #t-set .settings-list { border:1px solid var(--line); border-radius:13px; background:var(--card); }
 #t-set .settings-item { min-width:0; }
 #t-set .settings-item + .settings-item { border-top:1px solid var(--line); }
-#t-set .settings-item > summary,#t-set .settings-account-link { display:grid; grid-template-columns:36px minmax(0,1fr) 12px; align-items:center; width:100%; min-height:56px; gap:9px; padding:8px 10px; margin:0; color:var(--ink); background:transparent; text-align:left; list-style:none; cursor:pointer; }
+#t-set .settings-item > summary,#t-set .settings-route { display:grid; grid-template-columns:36px minmax(0,1fr) 12px; align-items:center; width:100%; min-height:56px; gap:9px; padding:8px 10px; margin:0; color:var(--ink); background:transparent; text-align:left; list-style:none; cursor:pointer; }
 #t-set .settings-item > summary::-webkit-details-marker { display:none; }
-#t-set .settings-item > summary::after,#t-set .settings-account-link::after { content:"›"; color:var(--acc); font:bold 21px/1 system-ui,sans-serif; justify-self:center; }
+#t-set .settings-item > summary::after,#t-set .settings-route::after { content:"›"; color:var(--acc); font:bold 21px/1 system-ui,sans-serif; justify-self:center; }
 #t-set .settings-item[open] > summary::after { transform:rotate(90deg); }
-#t-set .settings-account-link { text-transform:none; letter-spacing:0; border:0; border-radius:12px; background:var(--caja-blue-lite); }
-#t-set .settings-item > summary:hover,#t-set .settings-account-link:hover { background:var(--caja-soft); }
-#t-set .settings-item > summary:focus-visible,#t-set .settings-account-link:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; border-radius:10px; }
+#t-set .settings-route { text-transform:none; letter-spacing:0; border:0; border-radius:12px 12px 0 0; }
+#t-set .settings-profile > summary { border-radius:12px; background:var(--caja-blue-lite); }
+#t-set .settings-profile[open] > summary { border-radius:12px 12px 0 0; }
+#t-set .settings-item > summary:hover,#t-set .settings-route:hover { background:var(--caja-soft); }
+#t-set .settings-item > summary:focus-visible,#t-set .settings-route:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; border-radius:10px; }
 #t-set .settings-row-icon { display:grid; min-height:36px; place-items:center; border-radius:10px; background:var(--caja-blue-lite); color:var(--acc); }
 #t-set .settings-risk .settings-row-icon { color:var(--neg); background:color-mix(in srgb,var(--neg) 17%,var(--card)); }
 #t-set .settings-row-copy { display:grid; gap:2px; min-width:0; line-height:1.25; }
@@ -442,3 +440,12 @@ summary[data-icon]:not(.accordion > summary):not(#profile-trigger)::before { mar
 #t-set .settings-row-copy small { font-size:12px; color:var(--mute); }
 #t-set .settings-item-body { padding:4px 10px 12px; }
 @media(max-width:420px) { .moto-audit-ui #t-set.settings-overlay { padding:12px; } }
+
+/* One header action; account controls live within Ajustes, not above the dashboard. */
+.moto-audit-ui .mast .mast-brand { flex:1 1 auto; }
+.moto-audit-ui .mast .mast-actions { flex:none; width:auto; }
+@media (max-width:600px) {
+  .moto-audit-ui #t-set.settings-overlay { top:calc(72px + env(safe-area-inset-top,0px)); max-height:calc(100dvh - 154px - env(safe-area-inset-bottom,0px)); }
+}
+#t-set .profile-popover button { min-height:44px; }
+#t-set .profile-identity-copy { overflow-wrap:anywhere; }
