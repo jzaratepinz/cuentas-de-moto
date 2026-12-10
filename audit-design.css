@@ -476,13 +476,13 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 #journey-entry-panel .shift-check:not([hidden]) { display:flex; align-items:center; gap:8px; min-height:44px; padding:4px 0; margin:0; font-weight:650; }
 #journey-entry-panel .shift-check input { flex:none; width:20px; height:20px; min-height:20px; margin:0; accent-color:var(--acc); }
 #journey-entry-panel .shift-rows { max-width:none; }
-#journey-entry-panel .journey-metrics.close-totals { --entry-control-height:46px; width:min(100%,420px); grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch; }
+#journey-entry-panel .journey-metrics.close-totals { --entry-control-height:44px; width:min(100%,248px); grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch; }
 #journey-entry-panel .journey-metrics > div { display:grid; grid-template-rows:1fr var(--entry-control-height); gap:4px; }
-#journey-entry-panel .journey-metrics label { display:flex; align-items:center; justify-content:center; gap:4px; margin:0; line-height:1.25; }
+#journey-entry-panel .journey-metrics label { display:flex; align-items:center; justify-content:center; gap:4px; margin:0; line-height:1.25; font-size:12px; text-transform:none; letter-spacing:normal; --icon-size:14px; }
 #journey-entry-panel .journey-metrics label::before { flex:none; margin:0; }
 #journey-entry-panel .journey-metrics input { box-sizing:border-box; width:100%; height:var(--entry-control-height); margin:0; }
 /* Keep a 44 px tap area while making the visible time controls smaller. */
-#journey-entry-panel .shift-row { --shift-control-height:44px; --shift-visual-height:34px; display:grid; width:min(100%,300px); grid-template-columns:repeat(2,minmax(0,1fr)) 58px; gap:18px; align-items:end; border:0; padding:0; text-align:left; margin:8px auto 13px; }
+#journey-entry-panel .shift-row { --shift-control-height:44px; --shift-visual-height:32px; display:grid; width:min(100%,300px); grid-template-columns:repeat(2,minmax(0,1fr)) 58px; gap:18px; align-items:end; border:0; padding:0; text-align:left; margin:8px auto 13px; }
 #journey-entry-panel .shift-row label { position:relative; display:grid; gap:1px; min-width:0; text-align:left; }
 #journey-entry-panel .shift-row label::after { content:""; position:absolute; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--caja-soft); pointer-events:none; }
 #journey-entry-panel .shift-row label:focus-within::after { border-color:var(--acc); }
@@ -510,12 +510,15 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 }
 #journey-entry-panel .shift-row input::-webkit-datetime-edit { font-size:13px; padding-inline:0; }
 
-/* V94: a shared compact rhythm for data entry, filters, and nested editors.
-   The native input and picker keep a full-size tap target on touch screens. */
+/* V96: a 32px visible frame with a 44px native control.
+   The transparent border is clickable, but visually separates the frame from its neighbors. */
 .moto-audit-ui {
   --form-line-size:44px;
-  --form-field-width:24rem;
-  --form-row-width:36rem;
+  --form-field-width:18rem;
+  --form-number-width:10rem;
+  --form-row-width:32rem;
+  --form-visible-height:32px;
+  --form-frame:#66707e;
   --form-corner:9px;
 }
 .moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea,output,.date-box,.date-weekday,label,legend) {
@@ -526,7 +529,7 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 .moto-audit-ui :is(.shift-check,.payment-checkbox-label,.payment-check,.payment-history-check) { justify-content:center; }
 .moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=date],[type=time]),select,textarea,.date-box) {
   box-sizing:border-box;
-  max-inline-size:min(100%,var(--form-field-width));
+  max-inline-size:min(96%,var(--form-field-width));
   margin-inline:auto;
   border-radius:var(--form-corner);
 }
@@ -537,22 +540,60 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
   padding-block:3px !important;
   padding-inline:9px !important;
   font-size:16px !important;
-  border-block-width:1px;
+  border:solid transparent !important;
+  border-width:6px 1px !important;
+  border-radius:8px / 13px;
+  background:var(--caja-soft) padding-box;
+  box-shadow:inset 0 0 0 1px var(--form-frame);
 }
 .moto-audit-ui :is(input[type=time],input[type=month],input[type=date])::-webkit-date-and-time-value { width:100%; text-align:center !important; margin:0; }
 .moto-audit-ui :is(input[type=time],input[type=month],input[type=date])::-webkit-datetime-edit { padding-inline:0; text-align:center !important; }
 .moto-audit-ui select { text-align-last:center; padding-inline:18px !important; }
 .moto-audit-ui select option { text-align:center; }
+.moto-audit-ui input:is([data-pesos],[type=number],[inputmode=numeric],[inputmode=decimal]) {
+  max-inline-size:min(96%,var(--form-number-width));
+}
+#journey-entry-panel .journey-metrics input { max-inline-size:100%; }
+.moto-audit-ui :is(.fil,.date-range) > :is(input,select) { margin-inline:auto; }
+.moto-audit-ui .payment-history-content > select { display:block;margin-inline:auto; }
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=date],[type=time]),select,textarea):focus-visible {
+  outline:none;
+  box-shadow:inset 0 0 0 2px var(--acc);
+}
+.moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),textarea)::placeholder { text-align:center; }
 /* Render our own centered caption; the original native file input still receives the tap. */
-.moto-audit-ui .centered-file { display:grid; place-items:center; position:relative; width:min(100%,var(--form-field-width)); box-sizing:border-box; height:var(--form-line-size); margin-inline:auto; text-align:center; }
-.moto-audit-ui .centered-file-caption { box-sizing:border-box; width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:var(--form-corner); background:var(--caja-soft); color:var(--acc); font-size:14px; line-height:1.2; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.moto-audit-ui .centered-file { display:grid; place-items:center; position:relative; width:min(96%,var(--form-field-width)); box-sizing:border-box; height:var(--form-line-size); margin-inline:auto; text-align:center; }
+.moto-audit-ui .centered-file-caption { box-sizing:border-box; width:100%; padding:0 9px; height:var(--form-visible-height); line-height:30px; border:1px solid var(--form-frame); border-radius:var(--form-corner); background:var(--caja-soft); color:var(--acc); font-size:14px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .moto-audit-ui .centered-file > input[type=file] { position:absolute; inset:0; z-index:1; cursor:pointer; opacity:0; margin:0; }
 .moto-audit-ui .centered-file:focus-within .centered-file-caption { outline:2px solid var(--acc); outline-offset:2px; }
-.moto-audit-ui textarea { display:block; width:100%; padding:6px 9px; min-height:64px; font-size:16px; resize:vertical; }
-.moto-audit-ui textarea[rows="4"] { min-height:86px; }
-.moto-audit-ui :is(.date-box,.journey-date .date-box) { min-height:var(--form-line-size); padding-block:2px; justify-items:center; }
-.moto-audit-ui .date-box:has(input[type=month]) { position:relative; width:100%; }
-.moto-audit-ui .date-box > input[type=month] { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.moto-audit-ui textarea { display:block; width:100%; padding:5px 9px; min-height:54px; border:1px solid var(--form-frame); font-size:16px; resize:vertical; }
+.moto-audit-ui textarea[rows="4"] { min-height:72px; height:72px; }
+.moto-audit-ui .date-box {
+  box-sizing:border-box; width:min(96%,15rem); height:var(--form-line-size);
+  min-height:var(--form-line-size); display:grid; padding:0 8px; border-radius:8px / 13px;
+  border:solid transparent; border-width:6px 1px;
+  background:var(--caja-soft) padding-box; box-shadow:inset 0 0 0 1px var(--form-frame);
+  justify-items:center;
+}
+.moto-audit-ui .date-box:focus-within { outline:none;box-shadow:inset 0 0 0 2px var(--acc); }
+.moto-audit-ui .date-box > :is(input[type=date],input[type=month]) {
+  inset:-6px -1px; width:calc(100% + 2px); max-width:none;
+  height:var(--form-line-size); min-height:var(--form-line-size); margin:0;
+}
+#journey-entry-panel .journey-date { border-color:transparent; position:relative; isolation:isolate; gap:4px; }
+#journey-entry-panel .journey-date .field-glyph { --icon-size:14px; }
+#journey-entry-panel .journey-date .date-weekday { font-size:10px; }
+#journey-entry-panel .journey-date::before {
+  content:""; position:absolute; inset:6px 0; z-index:-1; border:1px solid var(--form-frame);
+  border-radius:var(--form-corner); background:var(--caja-soft); pointer-events:none;
+}
+#journey-entry-panel .journey-date:focus-within::before { border:2px solid var(--acc); }
+#journey-entry-panel .journey-date .date-box { width:100%;min-width:73px;border:0; padding:0; box-shadow:none; background:transparent; }
+#journey-entry-panel .journey-date .date-box > input[type=date] { inset:0; width:100%; }
+.moto-audit-ui .date-box > .date-weekday { line-height:1.2; }
+.moto-audit-ui .date-box:focus-within > .date-weekday { color:var(--ink); }
+.moto-audit-ui .date-box:has(input[type=month]) { position:relative; }
+.moto-audit-ui .date-box > input[type=month] { position:absolute; opacity:0; cursor:pointer; }
 .moto-audit-ui .date-box > .date-weekday { width:100%; margin:0; }
 .moto-audit-ui .date-box input[type=date] { cursor:pointer; }
 .moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=date],[type=time]),textarea,select) { display:block; }
@@ -593,4 +634,12 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 }
 @media (forced-colors:active) {
   [data-icon]::before { forced-color-adjust:none;background:ButtonText; }
+}
+
+
+@media (forced-colors:active) {
+  .moto-audit-ui :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),select,textarea,.date-box):focus-visible {
+    outline:2px solid Highlight; outline-offset:1px;
+  }
+  .moto-audit-ui .date-box:focus-within { outline:2px solid Highlight; }
 }
