@@ -700,6 +700,11 @@ function setSecondShift(open) {
   $("add-shift").checked=open;
 }
 function paintShiftTotal() {
+  // Mirror the native value on touch devices, where the internal time layout
+  // differs between browsers. The input remains the editable source of truth.
+  for(const input of $("shift-rows").querySelectorAll(".shift-time-box > input")){
+    input.nextElementSibling.textContent=input.value||"--:--";
+  }
   const result=shiftHours(), hours=$("h"), manual=!result.error&&result.hours===null;
   if(!manual&&manualShiftHours===null)manualShiftHours=hours.value;
   if(manual&&manualShiftHours!==null){hours.value=manualShiftHours;manualShiftHours=null;}
@@ -730,7 +735,13 @@ $("shift-use").onchange=()=>{$("shift-rows").hidden=!$("shift-use").checked;pain
 $("add-shift").onchange=()=>{setSecondShift($("add-shift").checked);paintShiftTotal();};
 $("shift-rows").onclick=event=>{
   const button=event.target.closest(".shift-now");
-  if(!button)return;
+  if(!button){
+    const input=event.target.closest('.shift-time-box > input[type="time"]');
+    if(input&&matchMedia("(pointer:coarse)").matches){
+      try { input.showPicker?.(); } catch { /* Native tap still handles selection. */ }
+    }
+    return;
+  }
   const row=button.closest(".shift-row"), index=row.id==="shift-two"?1:0;
   const start=row.querySelector(".shift-start"), arrival=row.querySelector(".shift-end");
   const now=new Date(), day=$("f").value, pad=n=>String(n).padStart(2,"0");

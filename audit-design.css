@@ -466,7 +466,7 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 
 /* Ingresos: el total se lee una sola vez, en Horas trabajadas. */
 #journey-entry-panel .journey-entry-card:first-child { position:relative; }
-#journey-entry-panel .journey-data-heading { padding-inline-end:76px; }
+#journey-entry-panel .journey-data-heading { padding-inline-end:80px; }
 #journey-entry-panel .journey-date { min-height:40px; }
 #journey-entry-panel .journey-date .date-box { min-height:40px; }
 #journey-entry-panel .journey-date .date-weekday { font-weight:700; text-transform:uppercase; }
@@ -484,8 +484,9 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 /* Keep a 44 px tap area while making the visible time controls smaller. */
 #journey-entry-panel .shift-row { --shift-control-height:44px; --shift-visual-height:32px; display:grid; width:min(100%,300px); grid-template-columns:repeat(2,minmax(0,1fr)) 58px; gap:18px; align-items:end; border:0; padding:0; text-align:left; margin:8px auto 13px; }
 #journey-entry-panel .shift-row label { position:relative; display:grid; gap:1px; min-width:0; text-align:left; }
-#journey-entry-panel .shift-row label::after { content:""; position:absolute; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--caja-soft); pointer-events:none; }
-#journey-entry-panel .shift-row label:focus-within::after { border-color:var(--acc); }
+#journey-entry-panel .shift-time-box { position:relative; display:grid; place-items:center; min-width:0; height:var(--shift-control-height); }
+#journey-entry-panel .shift-time-box::before { content:""; position:absolute; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--caja-soft); pointer-events:none; }
+#journey-entry-panel .shift-time-box:focus-within::before { border-color:var(--acc); }
 #journey-entry-panel .shift-row input { position:relative; z-index:1; height:var(--shift-control-height); min-height:var(--shift-control-height); margin:0; padding:0 5px; border:1px solid transparent; border-radius:8px; background:transparent; }
 #journey-entry-panel .shift-now { display:flex; align-items:center; justify-content:center; gap:2px; --icon-size:12px; width:100%; height:var(--shift-control-height); min-height:var(--shift-control-height); padding:0 5px; margin:0; font-size:12px; text-transform:none; border:0; border-radius:8px; position:relative; isolation:isolate; background:transparent; }
 #journey-entry-panel .shift-now::after { content:""; position:absolute; z-index:-1; inset:auto 0 calc((var(--shift-control-height) - var(--shift-visual-height))/2); height:var(--shift-visual-height); border-radius:8px; background:var(--caja-blue-lite); pointer-events:none; }
@@ -500,7 +501,7 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 #journey-entry-panel .journey-save-card #day-value { padding:0; border:0; background:transparent; font-size:clamp(14px,4vw,22px); }
 #journey-entry-panel .journey-save-card .journey-save-note { grid-column:1/-1; }
 @media (max-width:390px) {
- #journey-entry-panel .journey-data-heading { gap:5px; padding-inline-end:74px; }
+ #journey-entry-panel .journey-data-heading { gap:5px; padding-inline-end:78px; }
  #journey-entry-panel .journey-date { padding-inline:6px; }
 }
 @media (max-width:380px) {
@@ -509,6 +510,18 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
  #journey-entry-panel .shift-now { grid-column:2; grid-row:2; }
 }
 #journey-entry-panel .shift-row input::-webkit-datetime-edit { font-size:13px; padding-inline:0; }
+#journey-entry-panel .shift-time-value { display:none; }
+@media (pointer:coarse) {
+  #journey-entry-panel .shift-time-box > input[type=time] {
+    appearance:none; -webkit-appearance:none; position:absolute; inset:0; opacity:0;
+  }
+  #journey-entry-panel .shift-time-box > input[type=time] + .shift-time-value {
+    position:relative; display:block; pointer-events:none;
+    color:var(--ink); font-size:14px; line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  #journey-entry-panel .shift-time-box:focus-within::before { border:2px solid var(--acc); }
+}
 
 /* V96: a 32px visible frame with a 44px native control.
    The transparent border is clickable, but visually separates the frame from its neighbors. */
@@ -580,15 +593,19 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
   inset:-6px -1px; width:calc(100% + 2px); max-width:none;
   height:var(--form-line-size); min-height:var(--form-line-size); margin:0;
 }
-#journey-entry-panel .journey-date { border-color:transparent; position:relative; isolation:isolate; gap:4px; }
+#journey-entry-panel .journey-date { border-color:transparent; position:relative; isolation:isolate; gap:4px; flex:none; grid-template-columns:auto max-content; }
 #journey-entry-panel .journey-date .field-glyph { --icon-size:14px; }
-#journey-entry-panel .journey-date .date-weekday { font-size:10px; }
+#journey-entry-panel .journey-date .date-weekday { font-size:10px; width:max-content; max-width:none; white-space:nowrap; overflow:visible; letter-spacing:normal; }
+@media(max-width:355px) {
+  #journey-entry-panel .journey-date { grid-template-columns:max-content; }
+  #journey-entry-panel .journey-date .field-glyph { display:none; }
+}
 #journey-entry-panel .journey-date::before {
   content:""; position:absolute; inset:6px 0; z-index:-1; border:1px solid var(--form-frame);
   border-radius:var(--form-corner); background:var(--caja-soft); pointer-events:none;
 }
 #journey-entry-panel .journey-date:focus-within::before { border:2px solid var(--acc); }
-#journey-entry-panel .journey-date .date-box { width:100%;min-width:73px;border:0; padding:0; box-shadow:none; background:transparent; }
+#journey-entry-panel .journey-date .date-box { width:max-content;min-width:0;border:0; padding:0; box-shadow:none; background:transparent; }
 #journey-entry-panel .journey-date .date-box > input[type=date] { inset:0; width:100%; }
 .moto-audit-ui .date-box > .date-weekday { line-height:1.2; }
 .moto-audit-ui .date-box:focus-within > .date-weekday { color:var(--ink); }
