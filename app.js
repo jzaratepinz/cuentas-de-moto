@@ -603,16 +603,21 @@ function buildDay() {
   const appField = name => field("i_" + name,name==="Didi"?"DiDi":name);
   $("approws").innerHTML = '<div class="row income-grid journey-income-grid journey-primary-apps">' +
     primary.map(appField).join("") + '</div>' +
-    '<details id="journey-more-apps" class="journey-more-apps"><summary data-icon="plus">Agregar más apps</summary>' +
-    '<div class="row income-grid journey-income-grid journey-extra-apps">' +
-    APPS.filter(name=>!primary.includes(name)).map(appField).join("") + '</div></details>' +
-    '<div class="row journey-income-grid journey-bonus">' + field("xp","Bono (opcional)") + '</div>';
+    '<div class="journey-additions"><div class="journey-income-grid journey-bonus">' + field("xp","Bono") + '</div>' +
+    '<button type="button" class="sec journey-more-apps" id="journey-more-apps" aria-controls="journey-extra-fields" aria-expanded="false">Más apps <span aria-hidden="true">+</span></button>' +
+    '<div id="journey-extra-fields" class="row income-grid journey-income-grid journey-extra-apps" hidden>' +
+    APPS.filter(name=>!primary.includes(name)).map(appField).join("") + '</div></div>';
+  $("journey-more-apps").onclick=()=>setExtraJourneyApps($("journey-extra-fields").hidden);
   let manual=$("journey-commission-fields");
   if(!manual){
     manual=document.createElement("div");manual.id="journey-commission-fields";manual.hidden=true;
     $("approws").after(manual);
   }
   manual.innerHTML=APPS.map((name,index)=>'<div class="card journey-commission-field" id="journey-commission-row-'+index+'" hidden><label for="journey-commission-'+index+'">Comisión de esta jornada · '+esc(name)+'</label><input id="journey-commission-'+index+'" type="text" data-pesos inputmode="numeric" placeholder="Ej. $18.000" aria-describedby="journey-commission-note-'+index+'"><small id="journey-commission-note-'+index+'" class="mute"></small></div>').join("");
+}
+function setExtraJourneyApps(open) {
+  $("journey-extra-fields").hidden=!open;
+  $("journey-more-apps").setAttribute("aria-expanded",String(open));
 }
 function updateJourneyCommissionFields(clear){
   const day=$("f").value||iso(new Date());
@@ -662,32 +667,37 @@ function summarizeShifts(pairs) {
   const spans=[],time=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
   const toMinutes=value=>Number(value.slice(0,2))*60+Number(value.slice(3,5));
   for(const [i,pair] of pairs.entries()){
-    const {start,end}=pair||{};
+    const {start,end,nextDay}=pair||{};
+    if(nextDay!=null&&(i!==1||typeof nextDay!=="boolean"))return {error:"El día de inicio del segundo turno no es válido."};
     if(typeof start!=="string"||typeof end!=="string"||!time.test(start)||!time.test(end))return {error:"Completa inicio y fin de cada turno."};
     let a=toMinutes(start),b=toMinutes(end);
     if(a===b)return {error:"Salida y llegada no pueden ser iguales."};
     if(b<a)b+=1440;
-    if(i&&a<spans[0].a){a+=1440;b+=1440;}
-    if(i&&(a<spans[0].b||b-spans[0].a>1440))return {error:"Hay turnos que se cruzan o no están en orden. Corrige los horarios."};
-    spans.push({a,b,start,end});
+    if(i&&(nextDay||a<spans[0].a)){a+=1440;b+=1440;}
+    if(i&&(a<spans[0].b||(!nextDay&&b-spans[0].a>1440)))return {error:"Hay turnos que se cruzan o no están en orden. Corrige los horarios."};
+    spans.push({a,b,start,end,...(nextDay?{nextDay:true}:{})});
   }
   const minutes=spans.reduce((sum,turn)=>sum+turn.b-turn.a,0);
+  if(minutes>1440)return {error:"Los turnos no pueden sumar más de 24 horas."};
   return {minutes,hours:Math.round(minutes*100/60)/100,spans};
 }
 function shiftRows(){return Array.from($("shift-rows").querySelectorAll(".shift-row"))}
-function shiftDuration(minutes){return Math.floor(minutes/60)+" h "+String(minutes%60).padStart(2,"0")+" min"}
 function shiftRange({a,b,start,end}){return start+(a>=1440?" (+1 día)":"")+" a "+end+(b>=1440?" (+1 día)":"")}
 var manualShiftHours;
 function shiftHours() {
-  const pairs=shiftRows().filter(row=>!row.hidden).map(row=>({start:row.querySelector(".shift-start").value,end:row.querySelector(".shift-end").value}));
-  if(pairs[1]&&(pairs[1].start||pairs[1].end)&&!pairs[0].start&&!pairs[0].end)return {error:"Completa los horarios de la primera jornada antes de la segunda."};
+  if(!$("shift-use").checked)return {hours:null,shifts:[]};
+  const pairs=shiftRows().filter(row=>!row.hidden).map((row,i)=>({
+    start:row.querySelector(".shift-start").value,end:row.querySelector(".shift-end").value,
+    ...(i===1&&$("shift-next-day").checked?{nextDay:true}:{})
+  }));
+  if(pairs[1]&&(pairs[1].start||pairs[1].end)&&!pairs[0].start&&!pairs[0].end)return {error:"Completa los horarios del primer turno antes del segundo."};
   const shifts=pairs.filter(pair=>pair.start||pair.end);
   return {...summarizeShifts(shifts),shifts};
 }
 function setSecondShift(open) {
   $("shift-two").hidden=!open;
-  $("add-shift").hidden=open;
-  $("add-shift").setAttribute("aria-expanded",String(open));
+  $("shift-next-label").hidden=!open;
+  $("add-shift").checked=open;
 }
 function paintShiftTotal() {
   const result=shiftHours(), hours=$("h"), manual=!result.error&&result.hours===null;
@@ -695,29 +705,34 @@ function paintShiftTotal() {
   if(manual&&manualShiftHours!==null){hours.value=manualShiftHours;manualShiftHours=null;}
   if(!manual)hours.value=result.error?"":String(result.hours).replace(".",",");
   hours.readOnly=!manual;
-  for(const [i,row] of shiftRows().entries()){
-    const span=result.spans?.[i];
-    row.querySelector(".shift-duration").textContent=span?shiftDuration(span.b-span.a)+(span.a>=1440||span.b>=1440?" · día siguiente":""):"";
-  }
-  $("shift-total").textContent=result.error||(manual?"":"Total trabajado: "+shiftDuration(result.minutes));
+  // Hours already appear in the main field; use this line only for validation.
+  $("shift-total").hidden=!result.error;
+  $("shift-total").textContent=result.error||"";
   return result;
 }
 function loadShiftTimes(record) {
   manualShiftHours=null;
   const result=summarizeShifts(record.shifts??[]), rows=shiftRows();
+  const use=Boolean(result.spans?.length);
+  $("shift-use").checked=use;
+  $("shift-rows").hidden=!use;
+  $("shift-next-day").checked=Boolean(result.spans?.[1]?.nextDay);
   setSecondShift((result.spans?.length||0)>1);
   for(const [i,row] of rows.entries()){
     row.querySelector(".shift-start").value=result.spans?.[i]?.start||"";
     row.querySelector(".shift-end").value=result.spans?.[i]?.end||"";
   }
-  if(result.spans?.length){$("h").value="";$("shift-rows").closest("details").open=true;}
+  if(use)$("shift-rows").closest("details").open=true;
   paintShiftTotal();
 }
-$("add-shift").onclick=()=>{setSecondShift(true);$("shift-two").querySelector("input").focus();};
+$("shift-use").onchange=()=>{$("shift-rows").hidden=!$("shift-use").checked;paintShiftTotal();};
+$("add-shift").onchange=()=>{setSecondShift($("add-shift").checked);paintShiftTotal();};
 $("shift-rows").onclick=event=>{
-  if(!event.target.closest(".shift-remove"))return;
-  $("shift-two").querySelectorAll("input").forEach(input=>{input.value="";});
-  setSecondShift(false);paintShiftTotal();$("add-shift").focus();
+  const button=event.target.closest(".shift-now");
+  if(!button)return;
+  const now=new Date(), pad=n=>String(n).padStart(2,"0");
+  button.closest(".shift-row").querySelector(".shift-end").value=pad(now.getHours())+":"+pad(now.getMinutes());
+  paintShiftTotal();
 };
 $("shift-rows").addEventListener("input",paintShiftTotal);
 $("shift-rows").addEventListener("change",paintShiftTotal);
@@ -731,7 +746,7 @@ function updateDayValue() {
 }
 $("approws").oninput = ()=>{updateDayValue();updateJourneyCommissionFields(false)};
 function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved; $("journey-save-note").textContent="Las plataformas ya registradas conservan su comisión original o te piden confirmarla. Una plataforma nueva en la jornada usa su tarifa actual."}
-function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("journey-more-apps").open=Array.from($("journey-more-apps").querySelectorAll("input")).some(input=>money(input.value)>0);$("km").value=k.km||lk||"";$("h").value=(k.h??lh)?String(k.h??lh).replace(".",","):"";loadShiftTimes(k);$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState();updateJourneyCommissionFields(true)}
+function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});setExtraJourneyApps(Array.from($("journey-extra-fields").querySelectorAll("input")).some(input=>money(input.value)>0));$("km").value=k.km||lk||"";$("h").value=(k.h??lh)?String(k.h??lh).replace(".",","):"";loadShiftTimes(k);$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState();updateJourneyCommissionFields(true)}
 $("addD").onclick=function(){
   const f=$("f").value||iso(new Date()),updating=S.d.some(x=>x.f===f);
   const shifts=paintShiftTotal();
@@ -783,7 +798,8 @@ function fd(f) {
 function updateDateWeekday(input) {
   const hint = $(input.id + "-weekday");
   if (!hint) return;
-  hint.textContent = input.value ? fd(input.value) : "Elegir fecha";
+  const date=input.value ? fd(input.value) : "Elegir fecha";
+  hint.textContent=input.id==="f"&&input.value ? date.replace(/^([\p{L}]{3})[\p{L}]+/u,"$1").replace(/ - /g,"-") : date;
 }
 function setupDateWeekdays() {
   document.querySelectorAll('input[type="date"]').forEach(input => {
@@ -1300,7 +1316,7 @@ function validateMotoBackup(raw) {
     if(key==="k"&&Object.hasOwn(record,"shifts")){
       const check=summarizeShifts(record.shifts);
       if(check.error||!check.spans.length)throw Error("Jornada "+day+": horarios de turnos no válidos.");
-      record.shifts=check.spans.map(({start,end})=>({start,end}));
+      record.shifts=check.spans.map(({start,end,nextDay})=>({start,end,...(nextDay?{nextDay:true}:{})}));
       record.h=check.hours;
     }
   }

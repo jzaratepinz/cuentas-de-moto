@@ -449,3 +449,44 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 }
 #t-set .profile-popover button { min-height:44px; }
 #t-set .profile-identity-copy { overflow-wrap:anywhere; }
+
+.update-notice:not([hidden]) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin:8px 0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:var(--caja-blue-lite); }
+.update-notice p { margin:2px 0 0; color:var(--mute); font-size:12px; }
+.update-notice button { width:auto; min-height:44px; margin:0; padding:4px 12px; text-transform:none; }
+
+/* Ingresos: el total se lee una sola vez, en Horas trabajadas. */
+#journey-entry-panel .journey-entry-card:first-child { position:relative; }
+#journey-entry-panel .journey-data-heading { padding-inline-end:68px; }
+#journey-entry-panel .journey-date { min-height:40px; }
+#journey-entry-panel .journey-date .date-box { min-height:40px; }
+#journey-entry-panel .journey-date .date-weekday { font-weight:700; text-transform:uppercase; }
+#journey-entry-panel .shift-calculator { margin-top:0; }
+#journey-entry-panel .shift-calculator > summary { position:absolute; top:10px; right:9px; min-height:44px; padding:4px 7px; border-radius:9px; }
+#journey-entry-panel :is(.shift-check,.shift-row label) { color:var(--mute); }
+#journey-entry-panel .shift-check:not([hidden]) { display:flex; align-items:center; gap:8px; min-height:44px; padding:4px 0; margin:0; font-weight:650; }
+#journey-entry-panel .shift-check input { flex:none; width:20px; height:20px; min-height:20px; margin:0; accent-color:var(--acc); }
+#journey-entry-panel .shift-rows { max-width:none; }
+#journey-entry-panel .shift-row { align-items:end; border:0; padding:0; text-align:left; margin:5px 0 9px; }
+#journey-entry-panel .shift-row label { text-align:left; }
+#journey-entry-panel .shift-arrival { min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; align-items:end; }
+#journey-entry-panel .shift-now { min-height:44px; padding:4px 6px; margin:0; width:auto; font-size:12px; text-transform:none; }
+#journey-entry-panel .journey-additions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:8px; margin-top:8px; }
+#journey-entry-panel .journey-bonus { display:block; padding:0; border:0; }
+#journey-entry-panel .journey-more-apps { width:100%; min-height:44px; margin:0; background:var(--caja-soft); text-transform:none; }
+#journey-entry-panel .journey-extra-apps { grid-column:1/-1; }
+#journey-entry-panel .journey-save-card { display:grid; grid-template-columns:minmax(88px,.8fr) minmax(0,1.2fr); gap:8px; align-items:center; }
+#journey-entry-panel .journey-save-card #addD { margin:0; min-height:44px; text-transform:none; }
+#journey-entry-panel .journey-save-card .journey-total-row { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; margin:0; padding:0; border:0; text-align:center; }
+#journey-entry-panel .journey-save-card #day-value { padding:0; border:0; background:transparent; font-size:clamp(14px,4vw,22px); }
+#journey-entry-panel .journey-save-card .journey-save-note { grid-column:1/-1; }
+@media (max-width:390px) {
+ #journey-entry-panel .journey-data-heading { gap:5px; padding-inline-end:63px; }
+ #journey-entry-panel .journey-date { padding-inline:6px; }
+}
+@media (max-width:345px) {
+ #journey-entry-panel .shift-arrival { grid-template-columns:minmax(0,1fr); }
+ #journey-entry-panel .shift-row { align-items:start; }
+ #journey-entry-panel .shift-now { justify-self:end; }
+}
+#journey-entry-panel .shift-arrival input { padding-inline:4px; }
+#journey-entry-panel .shift-arrival input::-webkit-datetime-edit { font-size:14px; padding-inline:0; }
