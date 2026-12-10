@@ -661,7 +661,7 @@ $("journey-tabs").addEventListener("keydown",event=>{
   next.click();next.focus();
 });
 // Guarda los tramos en el registro diario y usa el total compatible con finanzas.
-function summarizeShifts(pairs) {
+function summarizeShifts(pairs,{explicitSecondDay=false}={}) {
   if(!Array.isArray(pairs)||pairs.length>2)return {error:"Se permiten hasta dos jornadas."};
   if(!pairs.length)return {hours:null,minutes:0,spans:[]};
   const spans=[],time=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -673,7 +673,12 @@ function summarizeShifts(pairs) {
     let a=toMinutes(start),b=toMinutes(end);
     if(a===b)return {error:"Salida y llegada no pueden ser iguales."};
     if(b<a)b+=1440;
-    if(i&&(nextDay||a<spans[0].a)){a+=1440;b+=1440;}
+    // Legacy records may imply +1 day from the order of clock times.
+    // The current form always places the second start on the selected day.
+    if(i&&(nextDay||(!explicitSecondDay&&a<spans[0].a))){a+=1440;b+=1440;}
+    if(i&&explicitSecondDay&&!nextDay&&spans[0].b>=1440&&a<spans[0].b){
+      return {error:"El primer turno termina al día siguiente. Si el segundo empieza después, elige Día siguiente."};
+    }
     if(i&&(a<spans[0].b||(!nextDay&&b-spans[0].a>1440)))return {error:"Hay turnos que se cruzan o no están en orden. Corrige los horarios."};
     spans.push({a,b,start,end,...(nextDay?{nextDay:true}:{})});
   }
@@ -688,11 +693,11 @@ function shiftHours(draft=null) {
   if(!$("shift-use").checked)return {hours:null,shifts:[]};
   const pairs=shiftRows().filter(row=>!row.hidden).slice(0,draft?draft.index+1:2).map((row,i)=>({
     start:row.querySelector(".shift-start").value,end:draft?.index===i?draft.end:row.querySelector(".shift-end").value,
-    ...(i===1&&$("shift-next-day").checked?{nextDay:true}:{})
+    ...(i===1&&$("shift-next-day").value==="next"?{nextDay:true}:{})
   }));
   if(pairs[1]&&(pairs[1].start||pairs[1].end)&&!pairs[0].start&&!pairs[0].end)return {error:"Completa los horarios del primer turno antes del segundo."};
   const shifts=pairs.filter(pair=>pair.start||pair.end);
-  return {...summarizeShifts(shifts),shifts};
+  return {...summarizeShifts(shifts,{explicitSecondDay:true}),shifts};
 }
 function setSecondShift(open) {
   $("shift-two").hidden=!open;
@@ -722,7 +727,8 @@ function loadShiftTimes(record) {
   const use=Boolean(result.spans?.length);
   $("shift-use").checked=use;
   $("shift-rows").hidden=!use;
-  $("shift-next-day").checked=Boolean(result.spans?.[1]?.nextDay);
+  // Show the actual day even when an older record did not save the +1 flag.
+  $("shift-next-day").value=result.spans?.[1]?.a>=1440?"next":"same";
   setSecondShift((result.spans?.length||0)>1);
   for(const [i,row] of rows.entries()){
     row.querySelector(".shift-start").value=result.spans?.[i]?.start||"";

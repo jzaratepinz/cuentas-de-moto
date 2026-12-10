@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-release="97" data-theme="light" data-caja-negro="azul">
+<html lang="es" data-release="98" data-theme="light" data-caja-negro="azul">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="./styles.css?v=97">
-<link rel="stylesheet" href="./audit-design.css?v=97">
+<link rel="stylesheet" href="./styles.css?v=98">
+<link rel="stylesheet" href="./audit-design.css?v=98">
 
 
 <title>Cuentas de moto</title>
@@ -68,8 +68,12 @@
             <label>Salida de casa<span class="shift-time-box"><input type="time" class="shift-start" aria-label="Salida de casa, jornada 1"><span class="shift-time-value" aria-hidden="true">--:--</span></span></label>
             <label class="shift-arrival">Llegada a casa<span class="shift-time-box"><input type="time" class="shift-end" aria-label="Llegada a casa, jornada 1"><span class="shift-time-value" aria-hidden="true">--:--</span></span></label><button type="button" class="sec shift-now" data-icon="clock" aria-label="Poner la hora actual de llegada, turno 1" title="Poner la hora actual de llegada">Ahora</button>
           </div>
-          <label class="shift-check"><input id="add-shift" type="checkbox" aria-controls="shift-two">Segundo turno</label>
-          <label class="shift-check" id="shift-next-label" hidden><input id="shift-next-day" type="checkbox">El segundo turno empieza al día siguiente</label>
+          <label class="shift-check"><input id="add-shift" type="checkbox" aria-controls="shift-next-label shift-two">Agregar segundo turno</label>
+          <div class="shift-day-choice" id="shift-next-label" hidden>
+            <label for="shift-next-day">¿Cuándo empieza el segundo turno?</label>
+            <select id="shift-next-day" aria-describedby="shift-day-help"><option value="same" selected>Mismo día</option><option value="next">Día siguiente</option></select>
+            <small id="shift-day-help" class="mute">Elige el día de salida. La llegada puede pasar de medianoche.</small>
+          </div>
           <div class="shift-row" id="shift-two" hidden>
             <label>Salida de casa<span class="shift-time-box"><input type="time" class="shift-start" aria-label="Salida de casa, jornada 2"><span class="shift-time-value" aria-hidden="true">--:--</span></span></label>
             <label class="shift-arrival">Llegada a casa<span class="shift-time-box"><input type="time" class="shift-end" aria-label="Llegada a casa, jornada 2"><span class="shift-time-value" aria-hidden="true">--:--</span></span></label><button type="button" class="sec shift-now" data-icon="clock" aria-label="Poner la hora actual de llegada, turno 2" title="Poner la hora actual de llegada">Ahora</button>
@@ -148,16 +152,16 @@
 
 <dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p id="cloud-recovery-account" class="mute"></p><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit" data-icon="check">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec" data-icon="clock">Más tarde</button></div></form></dialog>
 <dialog id="receipt-viewer" aria-labelledby="receipt-title"><header><h2 id="receipt-title">Recibo del gasto</h2><form method="dialog"><button type="submit" class="sec" data-icon="close" autofocus>Cerrar</button></form></header><img id="receipt-preview" alt="Foto del recibo adjunto"></dialog>
-<script src="./js/bootstrap.js?v=97"></script>
+<script src="./js/bootstrap.js?v=98"></script>
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./js/finance.js?v=97"></script>
-<script src="./app.js?v=97"></script>
-<script src="./js/wallets.js?v=97"></script>
-<script src="./js/expenses.js?v=97"></script>
-<script src="./js/date-ui.js?v=97"></script>
-<script src="./js/cloud.js?v=97"></script>
-<script src="./js/service-worker.js?v=97"></script></body>
+<script src="./js/finance.js?v=98"></script>
+<script src="./app.js?v=98"></script>
+<script src="./js/wallets.js?v=98"></script>
+<script src="./js/expenses.js?v=98"></script>
+<script src="./js/date-ui.js?v=98"></script>
+<script src="./js/cloud.js?v=98"></script>
+<script src="./js/service-worker.js?v=98"></script></body>
 </html>
 
 
