@@ -79,6 +79,8 @@ function setCloudUI() {
   $("cloud-config-warning").textContent = cloudReady ? "" : "La sincronización todavía no está conectada. Configura el proyecto de nube para activar el acceso desde otros dispositivos.";
   $("cloud-signed-out").hidden = Boolean(cloudUser);
   $("cloud-signed-in").hidden = !cloudUser;
+  $("settings-profile").closest(".settings-account").hidden = portable;
+  $("settings-account-state").textContent = cloudUser ? "Sesión iniciada" : "Sin sesión iniciada";
   if(!portable) statusText(cloudUser ? "Sesión iniciada · " + cloudUser.email : cloudReady ? "Inicia sesión para sincronizar entre dispositivos" : "Datos guardados en este dispositivo · nube por configurar");
   renderProfileMenu();
 }

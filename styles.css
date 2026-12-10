@@ -581,14 +581,39 @@ nav button { justify-content: center; }
 .shift-calculator summary span { display:inline-block; margin-left:4px; transition:transform .15s ease; }
 .shift-calculator[open] summary span { transform:rotate(90deg); }
 .shift-calculator > p { margin:4px 6px 8px; font-size:12px; }
-.shift-row { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:7px; }
-.shift-row label { min-width:0; margin:4px 0; font-size:12px; }
-.shift-row input { height:40px; padding:6px; font-size:14px; }
-.shift-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
-.shift-actions button { min-height:40px; margin-top:8px; padding:8px; font-size:12px; }
+.shift-rows { max-width:380px; margin-inline:auto; }
+.shift-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; border:1px solid var(--line); border-radius:12px; padding:7px 9px; margin-block:7px; text-align:center; }
+.shift-row[hidden],.shift-actions button[hidden] { display:none; }
+.shift-row-title { grid-column:1/-1; font-size:13px; display:flex; align-items:center; justify-content:center; gap:9px; }
+.shift-row-title button { width:auto; min-height:44px; margin:0; padding:4px 9px; font-size:12px; }
+.shift-row label { min-width:0; margin:0; font-size:12px; text-align:center; }
+.shift-row input { box-sizing:border-box; display:block; width:100%; min-width:0; height:44px; padding:4px 7px; text-align:center; font-size:16px; }
+.shift-row input::-webkit-date-and-time-value { text-align:center; }
+.shift-duration { grid-column:1/-1; }
+.shift-duration:empty,#shift-total:empty { display:none; }
+.shift-actions { display:flex; justify-content:center; }
+.shift-actions button,.shift-calculator > summary { width:auto; min-height:44px; margin:0; padding:8px 12px; font-size:13px; }
+.shift-calculator > summary { display:flex; align-items:center; justify-content:center; }
+#shift-total { text-align:center; }
+.journey-shift-history { display:block; font-weight:400; font-size:.8em; }
 .journey-income-heading { margin:2px 0 8px; text-align:center; font-size:15px; text-transform:uppercase; }
 .journey-income-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin:0; }
 .journey-income-grid .income-field { gap:1px; }
+/* Registration: compact fields on the phone, without shrinking their touch targets. */
+.journey-data-heading { flex-wrap:wrap; gap:8px 12px; }
+.journey-date { display:grid; grid-template-columns:auto minmax(0,1fr); min-height:44px; padding:0 10px; justify-content:center; }
+.journey-date .date-box { min-height:42px; }
+.journey-date .date-weekday { max-width:none; text-overflow:clip; text-align:center; }
+.journey-metrics.close-totals { gap:8px 12px; width:min(100%,380px); margin:10px auto 0; }
+.journey-metrics input { min-height:44px; padding:6px 8px; font-size:16px; }
+.journey-income-grid.journey-primary-apps { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.journey-more-apps { margin:9px 0; }
+.journey-more-apps > summary { width:fit-content; min-height:44px; display:flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--line); border-radius:10px; color:var(--acc); font-weight:700; cursor:pointer; list-style:none; }
+.journey-more-apps > summary::-webkit-details-marker { display:none; }
+.journey-more-apps .journey-extra-apps { margin-top:8px; }
+.journey-bonus { border-top:1px solid var(--line); padding-top:8px; }
+.journey-income-grid .income-field input { font-size:16px; min-height:44px; }
+@media (max-width:350px) { .journey-date { grid-template-columns:minmax(0,1fr); } .journey-date .field-glyph { display:none; } }
 .journey-entry-card #addD { margin-top:10px; }
 @media (min-width:700px) { .journey-entry-card { padding:14px; } .journey-income-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .journey-total { grid-column:1/-1; } }
 .field-pair { align-items: end; }
@@ -991,12 +1016,6 @@ button { border-radius: 12px; letter-spacing: .01em; text-transform: uppercase; 
 /* Settings overlay and compact balance layout */
 #t-set.settings-overlay { position:fixed !important; z-index:50; top:calc(env(safe-area-inset-top,0px) + 66px); right:max(12px,calc((100vw - 1080px)/2 + 12px)); display:block !important; box-sizing:border-box; width:min(440px,calc(100vw - 24px)); max-height:calc(100dvh - 155px - env(safe-area-inset-bottom,0px)); overflow:auto; margin:0; padding:8px; border:1px solid #344e73; border-radius:16px; background:var(--card); box-shadow:0 18px 44px rgb(0 0 0 / 35%); }
 #t-set.settings-overlay > .profile-subview-close { display:none; }
-#t-set.settings-overlay > details.card { margin:0 0 6px; padding:0; border:1px solid #344e73; border-radius:11px; }
-#t-set.settings-overlay > details.card:last-child { margin-bottom:0; }
-#t-set.settings-overlay > details.card > summary { min-height:44px; padding:12px; border-radius:10px; background:#172943; }
-#t-set.settings-overlay > details.card > summary h2 { margin:0; font-size:12px !important; font-weight:750; letter-spacing:.035em; text-transform:uppercase; }
-#t-set.settings-overlay > details.card[open] > .accordion-body { padding:2px 12px 12px; }
-#t-set.settings-overlay .settings-subheading { margin-top:14px; }
 #t-ini .home-summary .hero.balance-hero { min-height:84px; padding:10px clamp(10px,2vw,18px); gap:clamp(5px,1vw,10px); }
 #t-ini .home-summary .hero.balance-hero .balance-part { gap:6px; }
 #t-ini .home-summary .hero.balance-hero .balance-label { font-size:clamp(10px,1.2vw,12px); letter-spacing:.035em; }

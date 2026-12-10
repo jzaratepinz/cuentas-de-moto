@@ -106,24 +106,37 @@ function renderSet(){var s=S.s;$("sg").value=moneyField(s.galon);$("sk").value=S
   $("cpk").textContent="Costo variable actual: "+cop(s.kmgal>0?s.galon/s.kmgal+s.mant:0)+" por km. Tu tarifa por kilómetro debe superar este costo."}
 function all(){fix();updateWeekLabels();renderHist();renderRes();renderSet();renderBud();renderGC();renderIni();renderIni2();renderMoto();renderMoto2();renderCom();renderJ();renderAx();renderOb();refreshDateWeekdays();updateJourneySaveState()}
 $("f").value=iso(new Date());
-$("saveS").onclick=function(){
+function saveSettings(area){
   const invalid=(id,text)=>{$(id).focus();msg(text);};
-  const galon=parseCOP($("sg").value),kmgal=parseMeasure($("sk").value),mant=parseCOP($("sm").value),fijos=parseCOP($("sf").value),dias=parseMeasure($("sd").value),meta=parseCOP($("smeta").value);
-  if(galon===null)return invalid("sg","Escribe el precio del galón en pesos positivos o cero.");
-  if(!kmgal||kmgal<=0)return invalid("sk","El rendimiento debe ser mayor que cero km por galón.");
-  if(mant===null)return invalid("sm","Escribe el costo de desgaste en pesos positivos o cero.");
-  if(fijos===null)return invalid("sf","Escribe los costos fijos en pesos positivos o cero.");
-  if(!Number.isInteger(dias)||dias<1||dias>31)return invalid("sd","Escribe entre 1 y 31 días de trabajo.");
-  if(!meta)return invalid("smeta","Escribe una tarifa mínima mayor que cero.");
-  for(const name of APPS){
-    const field="cp_"+name,fixed=$("cm_"+name).value==="fix";
-    const rate=fixed?parseCOP($(field).value):parseMeasure($(field).value);
-    if(rate===null||(!fixed&&rate>100))return invalid(field,fixed?"Escribe la comisión fija en pesos positivos o cero.":"La comisión porcentual debe estar entre 0 y 100.");
-  }
+  const updates={};
+  if(area==="costs"){
+    const galon=parseCOP($("sg").value),kmgal=parseMeasure($("sk").value),mant=parseCOP($("sm").value),fijos=parseCOP($("sf").value);
+    if(galon===null)return invalid("sg","Escribe el precio del galón en pesos positivos o cero.");
+    if(!kmgal||kmgal<=0)return invalid("sk","El rendimiento debe ser mayor que cero km por galón.");
+    if(mant===null)return invalid("sm","Escribe el costo de desgaste en pesos positivos o cero.");
+    if(fijos===null)return invalid("sf","Escribe los costos fijos en pesos positivos o cero.");
+    Object.assign(updates,{galon,kmgal,mant,fijos,fmode:$("sfm").value,gmode:$("sgm").value,mmode:$("smm").value});
+  } else if(area==="goals"){
+    const dias=parseMeasure($("sd").value),meta=parseCOP($("smeta").value);
+    if(!Number.isInteger(dias)||dias<1||dias>31)return invalid("sd","Escribe entre 1 y 31 días de trabajo.");
+    if(!meta)return invalid("smeta","Escribe una tarifa mínima mayor que cero.");
+    Object.assign(updates,{dias,meta});
+  } else if(area==="commissions"){
+    for(const name of APPS){
+      const field="cp_"+name,fixed=$("cm_"+name).value==="fix";
+      const rate=fixed?parseCOP($(field).value):parseMeasure($(field).value);
+      if(rate===null||(!fixed&&rate>100))return invalid(field,fixed?"Escribe la comisión fija en pesos positivos o cero.":"La comisión porcentual debe estar entre 0 y 100.");
+    }
+    Object.assign(updates,{com:getCom(),cf:_cf,cm:_cm});
+  } else return;
   const before=structuredClone(S);
-  S.s={galon,kmgal,mant,fijos,dias,meta,fmode:$("sfm").value,com:getCom(),cf:_cf,cm:_cm,gmode:$("sgm").value,mmode:$("smm").value};
-  if(!commitEdit(before))return;all();msg("Ajustes guardados");
-};
+  Object.assign(S.s,updates);
+  if(!commitEdit(before))return;
+  all();msg("Ajustes guardados");
+}
+$("saveS").onclick=()=>saveSettings("costs");
+$("save-goals").onclick=()=>saveSettings("goals");
+$("save-commissions").onclick=()=>saveSettings("commissions");
 $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;P=b.dataset.p;$("fcus").hidden=P!="cus";
   [].forEach.call($("chips").children,function(c){c.classList.toggle("sec",c!==b);c.setAttribute("aria-pressed",String(c===b))});renderRes()};
 var APPS=["Didi","Picap","Uber","Yango","inDrive"];var COL=["#1b4fd8","#0b7d56","#e08a00","#c23b2e","#7a4fd0","#0097a7","#b0408a","#7d8a96"];
@@ -398,6 +411,15 @@ function toggleSettingsOverlay(){
   $("profile-menu").open=false;
   $("t-set").querySelector(".profile-subview-close").focus({preventScroll:true});
 }
+$("settings-profile").onclick=function(event){
+  event.stopPropagation();
+  if(settingsOverlayOpen)closeSettingsOverlay();
+  else showTab("ini");
+  const menu=$("profile-menu");
+  if(menu.hidden)return;
+  menu.open=true;
+  $("profile-trigger").focus({preventScroll:true});
+};
 document.addEventListener("click",function(e){
   var close=e.target.closest(".profile-subview-close");
   if(close){
@@ -584,10 +606,16 @@ document.querySelector("nav").addEventListener("click",function(e){var b=e.targe
 function syncApps(){APPS=["Didi","Picap","Uber","Yango","inDrive"].concat(S.ax||[])}
 function cn(n){return new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(n||0))}
 function buildDay() {
-  const fields = APPS.map(name => ({id:"i_" + name, name})).concat({id:"xp", name:"Bono"});
-  $("approws").innerHTML = fields.map(({id, name}) =>
-    '<label class="income-field"><span>' + esc(name) + '</span><input id="' + esc(id) +
-    '" data-pesos inputmode="numeric" placeholder="$0"></label>').join("");
+  const primary = ["Didi","Picap","inDrive"];
+  const field = (id,label) => '<label class="income-field"><span>' + esc(label) +
+    '</span><input id="' + esc(id) + '" data-pesos inputmode="numeric" placeholder="$0"></label>';
+  const appField = name => field("i_" + name,name==="Didi"?"DiDi":name);
+  $("approws").innerHTML = '<div class="row income-grid journey-income-grid journey-primary-apps">' +
+    primary.map(appField).join("") + '</div>' +
+    '<details id="journey-more-apps" class="journey-more-apps"><summary data-icon="plus">Agregar más apps</summary>' +
+    '<div class="row income-grid journey-income-grid journey-extra-apps">' +
+    APPS.filter(name=>!primary.includes(name)).map(appField).join("") + '</div></details>' +
+    '<div class="row journey-income-grid journey-bonus">' + field("xp","Bono (opcional)") + '</div>';
   let manual=$("journey-commission-fields");
   if(!manual){
     manual=document.createElement("div");manual.id="journey-commission-fields";manual.hidden=true;
@@ -636,53 +664,87 @@ $("journey-tabs").addEventListener("keydown",event=>{
   const next=event.key==="Home"?tabs[0]:event.key==="End"?tabs.at(-1):tabs[(index+1)%tabs.length];
   next.click();next.focus();
 });
-// Calcula las horas de varios turnos y permite cruces de medianoche.
-$("add-shift").onclick = function() {
-  const index = $("shift-rows").querySelectorAll(".shift-row").length + 1;
-  const row = document.createElement("div");
-  row.className = "shift-row";
-  row.innerHTML = '<label>Inicio<input type="time" class="shift-start" aria-label="Inicio del turno '+index+'"></label><label>Fin<input type="time" class="shift-end" aria-label="Fin del turno '+index+'"></label><button type="button" class="x shift-remove" data-icon="close" aria-label="Quitar turno '+index+'"></button>';
-  $("shift-rows").append(row);
-};
-$("shift-rows").onclick = function(event) {
-  const button = event.target.closest(".shift-remove");
-  if (button) button.closest(".shift-row").remove();
-};
-function shiftHours() {
-  const spans=[];
-  const convert=value=>{const [h,m]=value.split(":").map(Number);return h*60+m};
-  const fail=error=>({error});
-  for(const row of $("shift-rows").querySelectorAll(".shift-row")){
-    const start=row.querySelector(".shift-start").value,end=row.querySelector(".shift-end").value;
-    if(!start&&!end)continue;
-    if(!start||!end)return fail("Completa inicio y fin de cada turno antes de sumar.");
-    const a=convert(start),raw=convert(end);
-    if(a===raw)return fail("Inicio y fin no pueden ser iguales.");
-    spans.push({a,b:raw<a?raw+1440:raw});
+// Guarda los tramos en el registro diario y usa el total compatible con finanzas.
+function summarizeShifts(pairs) {
+  if(!Array.isArray(pairs)||pairs.length>2)return {error:"Se permiten hasta dos jornadas."};
+  if(!pairs.length)return {hours:null,minutes:0,spans:[]};
+  const spans=[],time=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+  const toMinutes=value=>Number(value.slice(0,2))*60+Number(value.slice(3,5));
+  for(const [i,pair] of pairs.entries()){
+    const {start,end}=pair||{};
+    if(typeof start!=="string"||typeof end!=="string"||!time.test(start)||!time.test(end))return {error:"Completa inicio y fin de cada turno."};
+    let a=toMinutes(start),b=toMinutes(end);
+    if(a===b)return {error:"Salida y llegada no pueden ser iguales."};
+    if(b<a)b+=1440;
+    if(i&&a<spans[0].a){a+=1440;b+=1440;}
+    if(i&&(a<spans[0].b||b-spans[0].a>1440))return {error:"Hay turnos que se cruzan o no están en orden. Corrige los horarios."};
+    spans.push({a,b,start,end});
   }
-  if(!spans.length)return {hours:null};
-  const overlap=(a,b)=>Math.max(a.a,b.a)<Math.min(a.b,b.b);
-  if(spans.some((a,i)=>spans.slice(i+1).some(b=>overlap(a,b))))return fail("Hay turnos que se cruzan. Corrige los horarios antes de sumar.");
-  return {hours:Number((spans.reduce((sum,t)=>sum+t.b-t.a,0)/60).toFixed(2))};
+  const minutes=spans.reduce((sum,turn)=>sum+turn.b-turn.a,0);
+  return {minutes,hours:Math.round(minutes*100/60)/100,spans};
 }
-$("calculate-shifts").onclick=function(){
-  const {hours,error}=shiftHours();
-  if(error||hours===null){$("shift-total").textContent=error||"Completa al menos un turno.";return;}
-  $("h").value=String(hours).replace(".",",");
-  $("shift-total").textContent="Total: "+$("h").value+" h. Se actualizaron las horas trabajadas.";
+function shiftRows(){return Array.from($("shift-rows").querySelectorAll(".shift-row"))}
+function shiftDuration(minutes){return Math.floor(minutes/60)+" h "+String(minutes%60).padStart(2,"0")+" min"}
+function shiftRange({a,b,start,end}){return start+(a>=1440?" (+1 día)":"")+" a "+end+(b>=1440?" (+1 día)":"")}
+var manualShiftHours;
+function shiftHours() {
+  const pairs=shiftRows().filter(row=>!row.hidden).map(row=>({start:row.querySelector(".shift-start").value,end:row.querySelector(".shift-end").value}));
+  if(pairs[1]&&(pairs[1].start||pairs[1].end)&&!pairs[0].start&&!pairs[0].end)return {error:"Completa los horarios de la primera jornada antes de la segunda."};
+  const shifts=pairs.filter(pair=>pair.start||pair.end);
+  return {...summarizeShifts(shifts),shifts};
+}
+function setSecondShift(open) {
+  $("shift-two").hidden=!open;
+  $("add-shift").hidden=open;
+  $("add-shift").setAttribute("aria-expanded",String(open));
+}
+function paintShiftTotal() {
+  const result=shiftHours(), hours=$("h"), manual=!result.error&&result.hours===null;
+  if(!manual&&manualShiftHours===null)manualShiftHours=hours.value;
+  if(manual&&manualShiftHours!==null){hours.value=manualShiftHours;manualShiftHours=null;}
+  if(!manual)hours.value=result.error?"":String(result.hours).replace(".",",");
+  hours.readOnly=!manual;
+  for(const [i,row] of shiftRows().entries()){
+    const span=result.spans?.[i];
+    row.querySelector(".shift-duration").textContent=span?shiftDuration(span.b-span.a)+(span.a>=1440||span.b>=1440?" · día siguiente":""):"";
+  }
+  $("shift-total").textContent=result.error||(manual?"":"Total trabajado: "+shiftDuration(result.minutes));
+  return result;
+}
+function loadShiftTimes(record) {
+  manualShiftHours=null;
+  const result=summarizeShifts(record.shifts??[]), rows=shiftRows();
+  setSecondShift((result.spans?.length||0)>1);
+  for(const [i,row] of rows.entries()){
+    row.querySelector(".shift-start").value=result.spans?.[i]?.start||"";
+    row.querySelector(".shift-end").value=result.spans?.[i]?.end||"";
+  }
+  if(result.spans?.length){$("h").value="";$("shift-rows").closest("details").open=true;}
+  paintShiftTotal();
+}
+$("add-shift").onclick=()=>{setSecondShift(true);$("shift-two").querySelector("input").focus();};
+$("shift-rows").onclick=event=>{
+  if(!event.target.closest(".shift-remove"))return;
+  $("shift-two").querySelectorAll("input").forEach(input=>{input.value="";});
+  setSecondShift(false);paintShiftTotal();$("add-shift").focus();
 };
+$("shift-rows").addEventListener("input",paintShiftTotal);
+$("shift-rows").addEventListener("change",paintShiftTotal);
+function journeyShiftHistory(record) {
+  const result=summarizeShifts(record?.shifts??[]);
+  return result.spans?.map((span,i)=>'<small class="journey-shift-history">Jornada '+(i+1)+': '+shiftRange(span)+'</small>').join("")||"";
+}
 function updateDayValue() {
   const total = Array.from($("approws").querySelectorAll("input")).reduce((sum, input) => sum + money(input.value), 0);
   $("day-value").textContent = cop(total);
 }
 $("approws").oninput = ()=>{updateDayValue();updateJourneyCommissionFields(false)};
 function updateJourneySaveState(){var f=$("f").value||iso(new Date()),saved=S.d.some(function(x){return x.f===f});$("addD").textContent=saved?"Actualizar jornada":"Guardar jornada";$("journey-save-note").hidden=!saved; $("journey-save-note").textContent="Las plataformas ya registradas conservan su comisión original o te piden confirmarla. Una plataforma nueva en la jornada usa su tarifa actual."}
-function loadDay(){const shiftRows=$("shift-rows");while(shiftRows.children.length>1)shiftRows.lastElementChild.remove();for(const input of shiftRows.querySelectorAll("input"))input.value="";$("shift-total").textContent="";var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("km").value=k.km||lk||"";$("h").value=(k.h||lh)?String(k.h||lh).replace(".",","):"";$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState();updateJourneyCommissionFields(true)}
+function loadDay(){var f=$("f").value,k=S.k[f]||{},lk=0,lh=0,xx=S.x[f]||{},incomeByApp=Object.create(null);S.d.forEach(function(x){if(x.f!=f)return;if(!x.day){lk+=x.km;lh+=x.h}incomeByApp[x.app]=(incomeByApp[x.app]||0)+x.ing});APPS.forEach(function(a){$("i_"+a).value=moneyField(incomeByApp[a]||"")});$("journey-more-apps").open=Array.from($("journey-more-apps").querySelectorAll("input")).some(input=>money(input.value)>0);$("km").value=k.km||lk||"";$("h").value=(k.h??lh)?String(k.h??lh).replace(".",","):"";loadShiftTimes(k);$("xp").value=moneyField((xx.bon||0)+(xx.prop||0)+(xx.otr||0)||"");updateDayValue();updateJourneySaveState();updateJourneyCommissionFields(true)}
 $("addD").onclick=function(){
   const f=$("f").value||iso(new Date()),updating=S.d.some(x=>x.f===f);
-  const shifts=shiftHours();
-  if(shifts.error){$("shift-total").textContent=shifts.error;return msg(shifts.error);}
-  if(shifts.hours!==null)$("h").value=String(shifts.hours).replace(".",",");
+  const shifts=paintShiftTotal();
+  if(shifts.error){$("shift-rows").closest("details").open=true;return msg(shifts.error);}
   const km=parseMeasure($("km").value),h=parseMeasure($("h").value),extra=parseCOP($("xp").value);
   if(km===null||h===null||h>24||extra===null)return msg("Revisa los kilómetros, horas (máximo 24) e ingresos adicionales.");
   const rows=[];
@@ -707,7 +769,7 @@ $("addD").onclick=function(){
   }
   if(!rows.length)return msg("Escribe lo que ganaste en al menos una app");
   const before=structuredClone(S),x=S.x[f];
-  S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h};
+  S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h,...(shifts.shifts.length?{shifts:shifts.shifts}:{})};
   if(!x||((x.bon||0)+(x.prop||0)+(x.otr||0))!==extra)S.x[f]={bon:0,prop:extra,otr:0};
   if(!commitEdit(before))return;
   all();updateJourneySaveState();updateJourneyCommissionFields(true);msg(updating?"Jornada actualizada":"Jornada guardada");
@@ -1043,7 +1105,7 @@ function renderJ(){
   var T={ing:0,com:0,cost:0,net:0,personal:0,available:0,k:0,h:0};
   fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;T.ing+=o.ing;T.com+=o.com;T.cost+=cost;T.net+=o.neta;T.personal+=o.personal;T.available+=o.disponible;T.k+=o.km;T.h+=o.h});
   var h='<div class="journey-summary"><span>Jornadas: <b>'+fs.length+'</b></span><span>Ganancia neta: <b>'+cop(T.net)+'</b></span><span>Disponible tras gastos personales: <b>'+cop(T.available)+'</b></span><span>Km: <b>'+Math.round(T.k)+'</b></span><span>Horas: <b>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</b></span></div><div class="journey-table-wrap"><table class="jt"><thead><tr><th>Fecha</th><th>Ingreso bruto</th><th>Comisión</th><th>Costos moto</th><th>Ganancia neta</th><th>Gasto personal</th><th>Disponible</th><th>Km</th><th>Horas</th><th></th></tr></thead><tbody>';
-  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;h+='<tr><td>'+fd(f)+'</td><td>'+cop(o.ing)+'</td><td>'+cop(o.com)+'</td><td>'+cop(cost)+'</td><td>'+cop(o.neta)+'</td><td>'+cop(o.personal)+'</td><td>'+cop(o.disponible)+'</td><td>'+Math.round(o.km)+'</td><td>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td><button type="button" class="x ic" data-icon="edit" data-a="e" data-f="'+f+'" aria-label="Editar jornada"></button><button type="button" class="x ic" data-icon="trash" data-f="'+f+'" aria-label="Borrar jornada"></button></td></tr>'});
+  fs.forEach(function(f){var o=calc([f,f,1]),cost=o.com+o.comb+o.mant+o.gas+o.fijos;h+='<tr><td>'+fd(f)+'</td><td>'+cop(o.ing)+'</td><td>'+cop(o.com)+'</td><td>'+cop(cost)+'</td><td>'+cop(o.neta)+'</td><td>'+cop(o.personal)+'</td><td>'+cop(o.disponible)+'</td><td>'+Math.round(o.km)+'</td><td>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:2})+journeyShiftHistory(S.k[f])+'</td><td><button type="button" class="x ic" data-icon="edit" data-a="e" data-f="'+f+'" aria-label="Editar jornada"></button><button type="button" class="x ic" data-icon="trash" data-f="'+f+'" aria-label="Borrar jornada"></button></td></tr>'});
   h+='<tr class="tot"><td>Total</td><td>'+cop(T.ing)+'</td><td>'+cop(T.com)+'</td><td>'+cop(T.cost)+'</td><td>'+cop(T.net)+'</td><td>'+cop(T.personal)+'</td><td>'+cop(T.available)+'</td><td>'+Math.round(T.k)+'</td><td>'+T.h.toLocaleString("es-CO",{maximumFractionDigits:1})+'</td><td></td></tr></tbody></table></div><p class="mute">Se muestran todas las jornadas guardadas en el rango. Los costos estimados siguen tus ajustes; el gasto personal se resta para calcular el disponible.</p>';
   $("histI").innerHTML=h;
 }
@@ -1243,6 +1305,12 @@ function validateMotoBackup(raw) {
     for(const field of key==="k"?["km","h"]:["bon","prop","otr"]){
       if(record[field]==null)record[field]=0;
       fieldNumber(record,field,"Jornada "+day,0,field==="h"?24:Number.MAX_SAFE_INTEGER);
+    }
+    if(key==="k"&&Object.hasOwn(record,"shifts")){
+      const check=summarizeShifts(record.shifts);
+      if(check.error||!check.spans.length)throw Error("Jornada "+day+": horarios de turnos no válidos.");
+      record.shifts=check.spans.map(({start,end})=>({start,end}));
+      record.h=check.hours;
     }
   }
   if (state.b) {
