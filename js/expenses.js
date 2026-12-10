@@ -63,8 +63,8 @@ function renderGC() {
   refreshExpenseFields();
   $("gcl").innerHTML = S.gc.map((name, index) =>
     '<div class="brow category-row"><input value="' + esc(name) + '" aria-label="Categoría ' + esc(name) + '">' +
-    '<button type="button" class="x" data-index="' + index + '" data-action="save">Guardar</button>' +
-    '<button type="button" class="x" data-index="' + index + '" data-action="delete">Quitar</button></div>'
+    '<button type="button" class="x" data-index="' + index + '" data-action="save" data-icon="check">Guardar</button>' +
+    '<button type="button" class="x" data-index="' + index + '" data-action="delete" data-icon="trash">Quitar</button></div>'
   ).join("");
 }
 
@@ -153,7 +153,7 @@ function renderExpenseBreakdown(month, historyType, historyCategory, currentMatc
     const totals = Object.create(null);
     records.forEach(record => { const category = record.c || "Sin categoría"; totals[category] = (totals[category] || 0) + (Number(record.v) || 0); });
     const lines = Object.keys(totals).sort((a,b) => totals[b] - totals[a]).map(category => '<div class="kv"><span>'+esc(category)+'</span><b>'+cop(totals[category])+'</b></div>').join("");
-    return lines ? '<details><summary>'+title+' · '+cop(amount)+'</summary>'+lines+'</details>' : "";
+    return lines ? '<details><summary data-icon="tag">'+title+' · '+cop(amount)+'</summary>'+lines+'</details>' : "";
   };
   return '<div class="expense-month-breakdown">'+(historyCategory||currentMatches?'<div class="expense-filter-subtotal">Total de los resultados'+(historyCategory?" · "+esc(historyCategory):"")+' <b>'+cop(selectedSubtotal)+'</b></div>':'')+'<div class="expense-month-kpis">'+
     '<div class="expense-month-kpi metric-card"><span>Moto</span><b>'+cop(motoTotal)+'</b></div>'+

@@ -200,7 +200,7 @@ $("bhist").innerHTML=bl.length?bl.map(function(x){return'<div class="item"><div>
 $("f").onchange=loadDay;fix();buildDay();loadDay();
 $("bm").value=iso(new Date()).slice(0,7);$("bm").onchange=renderBud;
 var BK=[];
-function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){var options='<option value="">Sin programar</option>';for(var day=1;day<=31;day++)options+='<option value="'+day+'"'+(Number(S.b.payDays[k])===day?' selected':'')+'>'+day+' de cada mes</option>';return'<details class="category-editor"><summary>'+esc(k)+'</summary><div class="category-editor-fields"><div class="category-editor-field"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"></div><div class="category-editor-field"><label for="ba_'+i+'">Presupuesto mensual</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"></div><div class="category-editor-field"><label for="pday_'+i+'">Día de pago</label><select id="pday_'+i+'" aria-label="Día de pago de '+esc(k)+'">'+options+'</select></div><button type="button" class="x" data-icon="trash" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
+function buildBud(){fix();BK=Object.keys(S.b.cat);$("bcat").innerHTML=BK.map(function(k,i){var options='<option value="">Sin programar</option>';for(var day=1;day<=31;day++)options+='<option value="'+day+'"'+(Number(S.b.payDays[k])===day?' selected':'')+'>'+day+' de cada mes</option>';return'<details class="category-editor"><summary data-icon="tag">'+esc(k)+'</summary><div class="category-editor-fields"><div class="category-editor-field"><label for="bn_'+i+'">Nombre</label><input id="bn_'+i+'" value="'+esc(k)+'" aria-label="Nombre"></div><div class="category-editor-field"><label for="ba_'+i+'">Presupuesto mensual</label><input data-pesos id="ba_'+i+'" inputmode="numeric" value="'+moneyField(S.b.cat[k]||"")+'" aria-label="Presupuesto de '+esc(k)+'"></div><div class="category-editor-field"><label for="pday_'+i+'">Día de pago</label><select id="pday_'+i+'" aria-label="Día de pago de '+esc(k)+'">'+options+'</select></div><button type="button" class="x" data-icon="trash" data-i="'+i+'" aria-label="Borrar '+esc(k)+'">Borrar</button></div></details>'}).join("")}
 function applyBud(removed, added) {
   const before=structuredClone(S),b=S.b,current=iso(new Date()).slice(0,7);
   const rows=BK.map((previous,index)=>({
@@ -294,7 +294,7 @@ function openVehicleDraftDialog(chosen){
   if(!dialog){
     dialog=document.createElement("dialog");dialog.id="vehicle-draft-dialog";dialog.className="card";
     dialog.setAttribute("aria-labelledby","vehicle-draft-title");
-    dialog.innerHTML='<h2 id="vehicle-draft-title">Cambios sin guardar</h2><p>Decide qué hacer con los cambios de la ficha de la moto actual.</p><div class="row"><button type="button" data-action="stay" class="sec" autofocus>Seguir editando</button><button type="button" data-action="discard" class="sec">Descartar cambios</button><button type="button" data-action="save" data-icon="check">Guardar ficha y continuar</button></div>';
+    dialog.innerHTML='<h2 id="vehicle-draft-title">Cambios sin guardar</h2><p>Decide qué hacer con los cambios de la ficha de la moto actual.</p><div class="row"><button type="button" data-action="stay" class="sec" data-icon="edit" autofocus>Seguir editando</button><button type="button" data-action="discard" class="sec" data-icon="close">Descartar cambios</button><button type="button" data-action="save" data-icon="check">Guardar ficha y continuar</button></div>';
     $("t-mot").append(dialog);
     dialog.addEventListener("close",()=>{if(!dialog.open)vehicleTransition=null;});
     dialog.addEventListener("click",event=>{
@@ -604,7 +604,7 @@ function buildDay() {
   $("approws").innerHTML = '<div class="row income-grid journey-income-grid journey-primary-apps">' +
     primary.map(appField).join("") + '</div>' +
     '<div class="journey-additions"><div class="journey-income-grid journey-bonus">' + field("xp","Bono") + '</div>' +
-    '<button type="button" class="sec journey-more-apps" id="journey-more-apps" aria-controls="journey-extra-fields" aria-expanded="false">Más apps <span aria-hidden="true">+</span></button>' +
+    '<button type="button" class="sec journey-more-apps" data-icon="grid" id="journey-more-apps" aria-controls="journey-extra-fields" aria-expanded="false">Más apps</button>' +
     '<div id="journey-extra-fields" class="row income-grid journey-income-grid journey-extra-apps" hidden>' +
     APPS.filter(name=>!primary.includes(name)).map(appField).join("") + '</div></div>';
   $("journey-more-apps").onclick=()=>setExtraJourneyApps($("journey-extra-fields").hidden);
@@ -918,7 +918,7 @@ const homeExpenseDetails=
 $("imini").innerHTML=
 '<article class="card tile summary-tile metric-card summary-income"><h3>Ingreso bruto</h3><div class="num">'+cop(o.ing)+'</div><div class="summary-detail positive">✓ '+incomePerHour+' / h</div><div class="summary-detail highlight">● '+incomePerKm+' / km</div></article>'+
 '<article class="card tile summary-tile metric-card summary-net"><h3>Neto operativo</h3><div class="num '+(o.neta<0?"neg":"pos")+'">'+cop(o.neta)+'</div><small class="summary-note">Bruto − comisiones − costos de moto. No resta gastos personales.</small></article>'+
-'<article class="card tile summary-tile metric-card summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary>Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas" data-icon="history">Ver movimientos</button></article>';
+'<article class="card tile summary-tile metric-card summary-expenses"><h3>Gastos</h3><div class="num">'+cop(expenses)+'</div><details class="home-expense-overview"><summary data-icon="receipt">Ver desglose</summary><div class="home-expense-details">'+homeExpenseDetails+'</div></details><button type="button" class="go summary-link" data-go="gas" data-icon="history">Ver movimientos</button></article>';
 renderCaja(o,available);
 $("home-journey").innerHTML='<h3>Jornada</h3><div class="num">'+Math.round(o.km)+' km<br>'+o.h.toLocaleString("es-CO",{maximumFractionDigits:1})+' h</div>';
 const maintenance=(S.g||[]).filter(record=>inPeriod(record.f)&&motoGroup(record.c)==="maintenance").reduce((total,record)=>total+Number(record.v||0),0);
