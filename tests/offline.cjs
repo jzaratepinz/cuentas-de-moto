@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'), current=85;
+const root=path.resolve(__dirname,'..'), current=86;
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const old=process.env.MOTO_PREVIOUS_DIR;
 let source=old||root;
@@ -42,6 +42,6 @@ const server=http.createServer((req,res)=>{
   assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(16, 17, 20)');
   await c.setOffline(false);await p.reload({waitUntil:'load'});
   assert.equal(await p.evaluate(()=>S.g[0].v),13750);
-  console.log(old?'v84 → v85':'v85 limpia',': abre offline, conserva registros, vuelve online y mantiene estilos.');
+  console.log(old?'versión anterior → v86':'v86 limpia',': abre offline, conserva registros, vuelve online y mantiene estilos.');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

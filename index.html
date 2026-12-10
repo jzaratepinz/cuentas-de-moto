@@ -2,6 +2,8 @@
 <html lang="es" data-theme="light" data-caja-negro="azul">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta id="hosted-app-policy" http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://obifekwncoeuhvcnbckk.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -10,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="./styles.css?v=85">
-<link rel="stylesheet" href="./audit-design.css?v=85">
+<link rel="stylesheet" href="./styles.css?v=86">
+<link rel="stylesheet" href="./audit-design.css?v=86">
 
 
 <title>Cuentas de moto</title>
@@ -116,7 +118,6 @@
   <details class="card accordion" id="personal-categories"><summary data-icon="settings"><h2>Categorías y presupuesto mensual</h2></summary><div class="accordion-body"><p class="mute">Los cambios a los pagos programados aplican desde el mes actual. Los pagos anteriores conservan su fecha e importe.</p><div id="bcat"></div><div class="brow add-item-row"><input id="bnew" aria-label="Nueva categoría de presupuesto" placeholder="Nueva categoría"><button type="button" id="badd" class="x accent-action" data-icon="plus">Agregar</button></div><button type="button" id="saveB" data-icon="check">Guardar cambios</button></div></details>
 </section><!-- Ajustes: costos, copias, cuenta y preferencias. -->
 <section id="t-set" class="sec-tab" aria-labelledby="settings-heading"><div class="settings-panel-head"><h2 id="settings-heading">Ajustes</h2><button type="button" class="sec profile-subview-close" data-icon="close">Cerrar</button></div>
-  <dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit" data-icon="check">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec" data-icon="clock">Más tarde</button></div></form></dialog>
   <details class="card accordion"><summary data-icon="settings"><h2>Costos, metas y comisiones</h2></summary><div class="accordion-body">
     <label for="sg">Precio del galón (COP)</label><input data-pesos id="sg" inputmode="numeric">
     <label for="sk">Km por galón (referencia de ciudad)</label><input id="sk" inputmode="decimal">
@@ -141,16 +142,17 @@
 </nav>
 <div id="msg" role="status"></div>
 
+<dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit" data-icon="check">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec" data-icon="clock">Más tarde</button></div></form></dialog>
 <dialog id="receipt-viewer" aria-labelledby="receipt-title"><header><h2 id="receipt-title">Recibo del gasto</h2><form method="dialog"><button type="submit" class="sec" data-icon="close" autofocus>Cerrar</button></form></header><img id="receipt-preview" alt="Foto del recibo adjunto"></dialog>
-<script src="./js/bootstrap.js?v=85"></script>
+<script src="./js/bootstrap.js?v=86"></script>
 <script src="./supabase-config.js"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./app.js?v=85"></script>
-<script src="./js/wallets.js?v=85"></script>
-<script src="./js/expenses.js?v=85"></script>
-<script src="./js/date-ui.js?v=85"></script>
-<script src="./js/cloud.js?v=85"></script>
-<script src="./js/service-worker.js?v=85"></script></body>
+<script src="./app.js?v=86"></script>
+<script src="./js/wallets.js?v=86"></script>
+<script src="./js/expenses.js?v=86"></script>
+<script src="./js/date-ui.js?v=86"></script>
+<script src="./js/cloud.js?v=86"></script>
+<script src="./js/service-worker.js?v=86"></script></body>
 </html>
 
 

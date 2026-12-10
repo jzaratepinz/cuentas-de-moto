@@ -65,7 +65,7 @@ function renderProfileMenu() {
   $("cloud-user").textContent = cloudUser?.email || "";
   const nameInput = $("profile-display-name");
   if (document.activeElement !== nameInput) nameInput.value = cloudUser?.user_metadata?.display_name || "";
-  const avatar = cloudUser ? (S?.profile?.avatar || "") : "";
+  const avatar = cloudUser && validReceipt(S?.profile?.avatar) ? S.profile.avatar : "";
   const badge = $("profile-avatar-badge"), preview = $("profile-avatar-preview");
   const avatarFrame = preview.parentElement;
   if (avatar) { badge.src = avatar; badge.hidden = false; preview.src = avatar; avatarFrame.classList.add("has-avatar"); }
@@ -85,10 +85,21 @@ function setCloudUI() {
 function saveSession(session) {
   if(session?.access_token && !session.expires_at) session.expires_at=Math.floor(Date.now()/1000)+Number(session.expires_in||3600);
   cloudSession = session;
-  try { session ? localStorage.setItem(authKey, JSON.stringify(session)) : localStorage.removeItem(authKey); } catch {}
+  // Keep the refreshable session across app restarts, but not the full user
+  // profile or extra provider metadata. Account identity is verified on resume.
+  try {
+    if(!session) localStorage.removeItem(authKey);
+    else localStorage.setItem(authKey, JSON.stringify({
+      access_token:session.access_token,refresh_token:session.refresh_token,
+      expires_at:session.expires_at,user:{id:session.user?.id}
+    }));
+  } catch {}
 }
+const supabaseRequest=(path,options)=>fetch(cloudConfig.url.replace(/\/$/,"")+path,{
+  ...options,credentials:"omit",cache:"no-store",redirect:"error"
+});
 async function authCall(path, body) {
-  const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/" + path, {method:"POST",headers:{"Content-Type":"application/json",apikey:cloudConfig.anonKey},body:JSON.stringify(body)});
+  const response = await supabaseRequest("/auth/v1/" + path, {method:"POST",headers:{"Content-Type":"application/json",apikey:cloudConfig.anonKey},body:JSON.stringify(body)});
   const payload = await response.json().catch(()=>({}));
   if (!response.ok) { const error=Error(payload.msg || payload.message || payload.error_description || payload.error || "No se pudo completar el acceso."); error.httpStatus=response.status; throw error; }
   return payload;
@@ -120,7 +131,7 @@ async function ensureSession() {
 async function cloudFetch(path, options={}) {
   const generation=activeGeneration;
   if (!await ensureSession() || generation!==activeGeneration) throw Error("Inicia sesión para sincronizar.");
-  const send = () => fetch(cloudConfig.url.replace(/\/$/, "") + path, { ...options, headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer " + cloudSession.access_token,"Content-Type":"application/json",...(options.headers||{})} });
+  const send = () => supabaseRequest(path, { ...options, headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer " + cloudSession.access_token,"Content-Type":"application/json",...(options.headers||{})} });
   let response=await send();
   if (response.status===401 && generation===activeGeneration && await refreshSession() && generation===activeGeneration) response=await send();
   if (generation!==activeGeneration) throw Error("Cambió la sesión. Vuelve a intentarlo dentro de tu cuenta.");
@@ -162,41 +173,59 @@ $("cloud-auth-form").onsubmit=async event=>{
   }catch(e){authStatus(e.message||"No se pudo completar el acceso.");}
   finally{login.disabled=false;signup.disabled=false;}
 };
-async function initPasswordRecovery() {
-  if (portable) return;
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (params.get("error")) {
-    history.replaceState(null, document.title, location.pathname + location.search);
-    showTab("set");
-    authStatus("El enlace venció o no es válido. Solicita otro desde “¿Olvidaste tu contraseña?”");
+const AUTH_QUERY_FIELDS=["access_token","refresh_token","id_token","provider_token","provider_refresh_token","token","token_hash","code","type","token_type","expires_in","expires_at","error","error_code","error_description"];
+function readRecoveryLink() {
+  if(portable)return {requested:false};
+  // Old releases stored recovery credentials for the tab. Clear those once
+  // without using them; recovery now lives only in the open document.
+  try { sessionStorage.removeItem(recoveryKey); } catch {}
+  const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
+  const requested=fragment.get("type")==="recovery"||fragment.has("error")||url.searchParams.has("error");
+  const hasError=url.searchParams.has("error")||fragment.has("error");
+  const authFragment=AUTH_QUERY_FIELDS.some(key=>fragment.has(key));
+  const authQuery=AUTH_QUERY_FIELDS.some(key=>url.searchParams.has(key));
+  if(authFragment||authQuery){
+    for(const key of AUTH_QUERY_FIELDS)url.searchParams.delete(key);
+    if(authFragment)url.hash="";
+    history.replaceState(history.state, document.title,url.pathname+url.search+url.hash);
+  }
+  return {requested, bad:hasError||!cloudReady,
+    accessToken:fragment.get("access_token"),refreshToken:fragment.get("refresh_token"),
+    expiresAt:Number(fragment.get("expires_at")),expiresIn:Number(fragment.get("expires_in")||3600)};
+}
+function setRecoveryMessage(text) {
+  $("profile-menu").open=true;
+  authStatus(text);
+}
+let recoveryLinkGeneration=0;
+async function initPasswordRecovery(link) {
+  if (!link.requested) return;
+  const generation=++recoveryLinkGeneration;
+  cloudRecovery=null;$("cloud-recovery-open").hidden=true;
+  if($("cloud-recovery-dialog").open)$("cloud-recovery-dialog").close();
+  if (link.bad||!link.accessToken||!link.refreshToken) {
+    setRecoveryMessage("El enlace venció o no es válido. Solicita otro desde “¿Olvidaste tu contraseña?”");
     return;
   }
-  if (params.get("type") === "recovery") {
-    const accessToken = params.get("access_token"), refreshToken = params.get("refresh_token");
-    if (accessToken && refreshToken) {
-      cloudRecovery = {access_token:accessToken, refresh_token:refreshToken, token_type:params.get("token_type")||"bearer", expires_in:Number(params.get("expires_in")||3600), expires_at:Number(params.get("expires_at")||0)||Math.floor(Date.now()/1000)+Number(params.get("expires_in")||3600)};
-      try { sessionStorage.setItem(recoveryKey, JSON.stringify(cloudRecovery)); } catch {}
-    }
-    history.replaceState(null, document.title, location.pathname + location.search);
-  } else if (!cloudRecovery) {
-    try { cloudRecovery = JSON.parse(sessionStorage.getItem(recoveryKey)||"null"); } catch {}
-  }
-  if (!cloudRecovery?.access_token) return;
-  showTab("set");
+  const now=Math.floor(Date.now()/1000);
+  const recovery={access_token:link.accessToken,refresh_token:link.refreshToken,
+    expires_at:link.expiresAt||now+link.expiresIn,user:null};
   try {
-    const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/user", {headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudRecovery.access_token}});
-    const user = await response.json().catch(()=>({}));
-    if (!response.ok) throw Error("El enlace venció o ya fue utilizado. Solicita uno nuevo para cambiar la contraseña.");
-    cloudRecovery.user = user;
-    try { sessionStorage.setItem(recoveryKey, JSON.stringify(cloudRecovery)); } catch {}
-    $("cloud-recovery-open").hidden = false;
-    $("profile-menu").open = true;
+    if(!Number.isSafeInteger(recovery.expires_at)||recovery.expires_at<=now)throw Error("El enlace venció. Solicita uno nuevo para cambiar la contraseña.");
+    const response=await supabaseRequest("/auth/v1/user",{headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+recovery.access_token}});
+    const user=await response.json().catch(()=>({}));
+    if(generation!==recoveryLinkGeneration)return;
+    if(!response.ok||!user?.id)throw Error("El enlace venció o ya fue utilizado. Solicita uno nuevo para cambiar la contraseña.");
+    recovery.user=user;
+    cloudRecovery=recovery;
+    $("cloud-recovery-open").hidden=false;
+    $("profile-menu").open=true;
     $("cloud-recovery-dialog").showModal();
-  } catch(e) {
-    cloudRecovery = null;
-    try { sessionStorage.removeItem(recoveryKey); } catch {}
-    $("cloud-recovery-open").hidden = true;
-    authStatus(e.message || "El enlace no es válido. Solicita uno nuevo para cambiar la contraseña.");
+  }catch(error){
+    if(generation!==recoveryLinkGeneration)return;
+    cloudRecovery=null;
+    $("cloud-recovery-open").hidden=true;
+    setRecoveryMessage(error.message||"El enlace no es válido. Solicita uno nuevo para cambiar la contraseña.");
   }
 }
 $("cloud-forgot").onclick = async () => {
@@ -206,7 +235,7 @@ $("cloud-forgot").onclick = async () => {
   if (!emailField.checkValidity()) { emailField.reportValidity(); return; }
   button.disabled = true;
   authStatus("Enviando enlace…");
-  const redirectTo = location.origin + location.pathname + location.search;
+  const redirectTo = new URL("./",location.href).href;
   try {
     await authCall("recover?redirect_to=" + encodeURIComponent(redirectTo), {email});
     authStatus("Si el correo corresponde a una cuenta, recibirás un enlace para cambiar la contraseña.");
@@ -220,15 +249,20 @@ $("cloud-recovery-form").onsubmit = async event => {
   const password = $("cloud-new-password").value, confirmation = $("cloud-confirm-password").value;
   if (password.length < 8) { $("cloud-recovery-msg").textContent = "Usa al menos 8 caracteres."; return; }
   if (password !== confirmation) { $("cloud-recovery-msg").textContent = "Las contraseñas no coinciden."; $("cloud-confirm-password").focus(); return; }
-  if (!cloudRecovery?.access_token) { $("cloud-recovery-msg").textContent = "El enlace venció. Solicita uno nuevo."; return; }
+  const session=cloudRecovery;
+  if(!session?.user?.id||session.expires_at<=Math.floor(Date.now()/1000)){
+    cloudRecovery=null;$("cloud-recovery-open").hidden=true;
+    $("cloud-recovery-dialog").close();
+    setRecoveryMessage("El enlace venció. Solicita uno nuevo.");
+    return;
+  }
   const save = $("cloud-save-password"); save.disabled = true; $("cloud-recovery-msg").textContent = "Guardando contraseña…";
   try {
-    const response = await fetch(cloudConfig.url.replace(/\/$/, "") + "/auth/v1/user", {method:"PUT",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+cloudRecovery.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})});
+    const response = await supabaseRequest("/auth/v1/user", {method:"PUT",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})});
     const result = await response.json().catch(()=>({}));
     if (!response.ok) throw Error(result.msg || result.message || result.error_description || result.error || "No se pudo cambiar la contraseña.");
-    const session = cloudRecovery;
+    if(cloudRecovery!==session)return;
     cloudRecovery = null;
-    try { sessionStorage.removeItem(recoveryKey); } catch {}
     $("cloud-recovery-open").hidden = true;
     $("cloud-recovery-dialog").close();
     $("cloud-new-password").value = ""; $("cloud-confirm-password").value = "";
@@ -350,7 +384,7 @@ $("cloud-logout").onclick=()=>{
   $("profile-menu").open=false;
   statusText("Sesión cerrada · datos de la cuenta ocultos");
   // Use only the captured account token. Local logout never waits for connectivity.
-  if(session?.access_token) fetch(cloudConfig.url.replace(/\/$/,"")+"/auth/v1/logout",{method:"POST",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.access_token}}).catch(()=>{});
+  if(session?.access_token) supabaseRequest("/auth/v1/logout",{method:"POST",headers:{apikey:cloudConfig.anonKey,Authorization:"Bearer "+session.access_token}}).catch(()=>{});
 };
 setCloudUI();
 if (portable) $("profile-menu").hidden = true;
@@ -554,8 +588,12 @@ async function restoreCloudSession() {
 try { migrateLegacyCache(); } catch { migrationWarning=true; }
 switchScope(null,portable);
 if(migrationWarning) statusText("No se pudo trasladar una copia anterior. Los datos originales no se borraron.");
-initPasswordRecovery();
-restoreCloudSession();
+{
+  const link=readRecoveryLink();
+  if(link.requested)initPasswordRecovery(link);
+  else restoreCloudSession();
+}
+window.addEventListener("hashchange",()=>{const link=readRecoveryLink();if(link.requested)initPasswordRecovery(link);});
 window.addEventListener("online",synchronize);
 window.addEventListener("focus",synchronize);
 window.addEventListener("storage",event=>{
@@ -673,6 +711,9 @@ async function buildPristinePortableTemplate() {
   if (templateURL.origin !== location.origin || !/^https?:$/.test(templateURL.protocol)) throw Error("plantilla");
   const doc = inspectPortableTemplate(await (await fetchPortableResource(templateURL)).text(),false);
   if (!doc.querySelector("script[src]") || !doc.querySelector("link[rel=stylesheet]")) throw Error("plantilla incompleta");
+  // The hosted and portable policies are deliberately different. Hosting
+  // forbids inline scripts; the offline document requires embedded scripts.
+  doc.getElementById("hosted-app-policy")?.remove();
   const csp = doc.createElement("meta");
   csp.httpEquiv = "Content-Security-Policy";csp.content = PORTABLE_POLICY;
   doc.head.prepend(csp);

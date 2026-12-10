@@ -1,5 +1,5 @@
 /* Offline static shell only. Never reload an open form on activation. */
-const RELEASE=85;
+const RELEASE=86;
 const CACHE="cuentas-moto-iphone-v"+RELEASE;
 const root=new URL("./",self.location.href);
 const versioned=path=>path+"?v="+RELEASE;

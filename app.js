@@ -243,7 +243,7 @@ $("bdon").innerHTML=T?'<div style="text-align:center">'+sv+'</svg></div>'+lg:'<p
 var h="";ks.forEach(function(k,i){var bud=Object.hasOwn(b.cat,k)?Number(b.cat[k])||0:0,sp=tot[k]||0;if(!bud&&!sp)return;var ratio=bud?sp/bud:0,p=bud?Math.min(100,Math.round(ratio*100)):0,over=bud>0&&sp>bud,warning=bud>0&&!over&&ratio>=.8,state=over?'is-over':warning?'is-warning':bud?'is-healthy':'is-unbudgeted',status=!bud?'Sin presupuesto':over?'Excedido por '+cop(sp-bud):'Disponible '+cop(Math.max(0,bud-sp));h+='<article class="budget-category-progress metric-card '+state+'"><div class="budget-category-heading"><b>'+esc(k)+'</b><span>'+cop(sp)+(bud?' de '+cop(bud):'')+'</span></div><div class="budget-progress" role="progressbar" aria-label="Avance de '+esc(k)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><div class="budget-progress-fill" style="width:'+p+'%"></div></div><small class="budget-category-status">'+status+'</small></article>'});
 $("bbars").innerHTML=h||'<p class="mute">Define un presupuesto por categoría para ver el avance.</p>';
 var bl=es.slice().sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
-$("bhist").innerHTML=bl.length?bl.map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.f>today?' · Fecha futura':'')+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+x.id+'" aria-label="Editar gasto personal" data-icon="edit">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
+$("bhist").innerHTML=bl.length?bl.map(function(x){return'<div class="item"><div><div>'+esc(x.c)+' · '+cop(x.v)+'</div><div class="mute">'+dmy(x.f)+(x.f>today?' · Fecha futura':'')+(x.n?' · '+esc(x.n):'')+'</div></div><button type="button" class="x" data-id="'+esc(x.id)+'" aria-label="Editar gasto personal" data-icon="edit">Editar</button></div>'}).join(""):'<p class="mute">Sin gastos personales en este mes.</p>'}
 $("f").onchange=loadDay;fix();buildDay();loadDay();
 $("bm").value=iso(new Date()).slice(0,7);$("bm").onchange=renderBud;
 var BK=[];
@@ -361,8 +361,8 @@ function requestVehicleTransition(chosen){
   continueVehicleTransition(chosen);
 }
 function renderMoto(){renderVehicles();var m=S.mo||{};$("mp").value=m.placa||"";$("ma").value=m.anio||"";$("mbrand").value=m.marca||"";$("mline").value=m.linea||"";$("mcc").value=m.cc||"";$("mreg").value=m.matricula||"";$("mdept").value=m.departamento||"";$("mval").value=moneyField(m.avaluo||"");$("mrate").value=String(m.tarifa??1.5).replace(".",",");$("mc").value=m.color||"";$("mk").value=m.km||"";$("vehicle-data-note").textContent="Datos de placa no se consultan automáticamente: RUNT solicita placa y documento del propietario. Ingresa los datos de tu tarjeta y confirma avalúo y vencimientos en fuentes oficiales.";vehicleFichaBaseline=vehicleFichaSignature();
-var l=[];S.m.forEach(function(x){l.push({k:"m",id:x.id,f:x.f,a:esc(x.c)+" · "+cop(x.v),b:x.km+" km"+(x.n?" · "+esc(x.n):"")})});l.sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
-$("mhist").innerHTML=l.length?l.slice(0,15).map(function(x){return'<div class="item"><div><div>'+x.a+'</div><div class="mute">'+dmy(x.f)+" · "+x.b+'</div></div><button type="button" class="x" data-k="'+x.k+'" data-id="'+x.id+'" aria-label="Borrar registro" data-icon="trash">Borrar</button></div>'}).join(""):'<p class="mute">Sin registros de la moto todavía.</p>'}
+var l=[];S.m.forEach(function(x){l.push({k:"m",id:x.id,f:x.f,a:esc(x.c)+" · "+cop(x.v),b:(Number.isFinite(Number(x.km))?Number(x.km):0)+" km"+(x.n?" · "+esc(x.n):"")})});l.sort(function(a,b){return a.f<b.f?1:a.f>b.f?-1:b.id-a.id});
+$("mhist").innerHTML=l.length?l.slice(0,15).map(function(x){return'<div class="item"><div><div>'+x.a+'</div><div class="mute">'+dmy(x.f)+" · "+x.b+'</div></div><button type="button" class="x" data-k="'+x.k+'" data-id="'+esc(x.id)+'" aria-label="Borrar registro" data-icon="trash">Borrar</button></div>'}).join(""):'<p class="mute">Sin registros de la moto todavía.</p>'}
 $("mf").value=iso(new Date());
 $("ichips").onclick=function(e){var b=e.target.closest("button");if(!b)return;IP=b.dataset.p;$("icus").hidden=IP!="cus";[].forEach.call($("ichips").children,function(c){c.classList.toggle("sec",c!==b);c.setAttribute("aria-pressed",String(c===b))});renderIni();renderIni2()};
 $("vehicle-select").onchange=function(){
@@ -394,7 +394,7 @@ function evo() {
     const fraction = Math.abs(net) / largest * 100;
     const bar = net === 0 ? "" : '<span class="daily-bar ' + (net < 0 ? "loss" : "gain") +
       '" style="--bar-width:' + fraction.toFixed(2) + '%"></span>';
-    return '<li class="daily-row"><time datetime="' + day + '" aria-label="' + dmy(day) + '">' +
+    return '<li class="daily-row"><time datetime="' + esc(day) + '" aria-label="' + dmy(day) + '">' +
       fd(day) + '</time><div class="daily-track" aria-hidden="true">' + bar +
       '</div><b class="daily-value' + (net < 0 ? " neg" : "") + '">' + cop(net) + '</b></li>';
   }).join("");
@@ -782,7 +782,7 @@ function weekdayIndex(date) {
   return new Date(year, month - 1, day).getDay();
 }
 function fd(f) {
-  if (!f) return "";
+  if (!motoDate(f)) return "";
   const [year, month, day] = f.split("-");
   return DS[weekdayIndex(f)] + " | " + day + " - " + month + " - " + year.slice(2);
 }

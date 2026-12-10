@@ -7,7 +7,7 @@ La app conserva una copia local y puede sincronizar los mismos datos entre dispo
 1. Crea un proyecto en [Supabase](https://supabase.com/dashboard).
 2. En el panel abre **SQL Editor** y ejecuta el contenido de `supabase-schema.sql`.
 3. En el panel del proyecto, abre **Connect** y copia el **Project URL** y la **Publishable key**. También los encuentras en **Project Settings → API Keys**. En proyectos con la interfaz anterior, la clave equivalente puede aparecer como `anon` o `anon public`.
-4. Completa `supabase-config.js` con esos dos valores y publica los cambios del repositorio.
+4. Completa `supabase-config.js` con esos dos valores, actualiza la URL del proyecto en `connect-src` de `index.html` y publica los cambios del repositorio.
 5. En **Authentication → URL Configuration**, agrega como URL del sitio y redirección: `https://jzaratepinz.github.io/cuentas-de-moto/`.
 6. En **Authentication → Providers → Email**, decide si quieres que Supabase pida confirmar el correo al crear una cuenta.
 
@@ -34,3 +34,5 @@ La base guarda una fila por cuenta. Las políticas RLS y la función de sincroni
 
 
 
+
+La sesión normal se guarda para volver a abrir la app sin escribir de nuevo la contraseña. Usa **Cerrar sesión** en equipos compartidos y no alojes otras aplicaciones no confiables en el mismo origen. Para aislar límites de confianza, asigna un origen dedicado a la app. Los enlaces de recuperación no se guardan en el navegador: si cierras o recargas esa pestaña antes de cambiar la contraseña, abre de nuevo el enlace.
