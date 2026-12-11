@@ -272,7 +272,8 @@ function saveVehicleFicha(){
   if(tarifa===null||tarifa>100)return vehicleFichaError("mrate","Escribe una tarifa entre 0 y 100 %.");
   if(matricula&&!Number.isFinite(civilSerial(matricula)))return vehicleFichaError("mreg","Escribe una fecha de matrícula válida.");
   const before=structuredClone(S);
-  S.mo={...S.mo,placa,anio,marca:value("mbrand"),linea:value("mline"),cc,matricula,departamento:value("mdept"),avaluo,
+  const oilOdometer=value("mk")&&km!==Number(S.mo.km||0)?{date:iso(new Date()),km}:S.mo.oilOdometer;
+  S.mo={...S.mo,oilOdometer,placa,anio,marca:value("mbrand"),linea:value("mline"),cc,matricula,departamento:value("mdept"),avaluo,
     tarifa:value("mrate")?tarifa:1.5,color:value("mc"),km};
   if(!commitEdit(before))return false;
   all();msg("Ficha guardada y obligaciones recalculadas");return true;
@@ -283,6 +284,7 @@ function continueVehicleTransition(chosen){
     if(!S.vehicles.some(v=>v.id===chosen))return;
     S.activeVehicleId=chosen;restoreActiveVehicle();
   }else{
+    if(S.vehicles.length===1)for(const day of Object.values(S.k))if(!day.vehicleId)day.vehicleId=S.activeVehicleId;
     const id="moto-"+uid();S.mo={};S.doc={};S.p27={};S.ov={};S.ohist=[];S.m=[];S.t=[];S.dp={};S.iv={};S.pc={};S.cx=[];
     S.activeVehicleId=id;S.vehicles.push(vehicleSnapshot(id));
   }
@@ -454,21 +456,24 @@ $("garage-add-maintenance").onclick=function(){
   editor.scrollIntoView({block:"start"});
   editor.querySelector("summary").focus({preventScroll:true});
 };
-function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.f>L[x.c].f||(x.f===L[x.c].f&&x.km>=L[x.c].km))L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
+function oilForActive(){
+  return MotoOilMileage.progress({id:S.activeVehicleId,m:S.m,mo:S.mo,iv:S.iv},S.k,S.vehicles.length,iso(new Date()));
+}
+function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.f>L[x.c].f||(x.f===L[x.c].f&&x.km>=L[x.c].km))L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km;if(c===MotoOilMileage.component){var oil=oilForActive();if(oil){o.next=oil.next;o.left=oil.left;o.oil=oil}}}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((o.oil?o.oil.stage:ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
 function alerts(){var a=[],km=S.mo.km||0,t0=civilSerial(iso(new Date())),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((civilSerial(f)-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
-var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&km&&x.left<=300)m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
+var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&(x.oil?x.oil.stage:km&&x.left<=300))m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
 var ym=iso(new Date()).slice(0,7),sp={};S.b.e.forEach(function(x){if(x.f.slice(0,7)==ym)sp[x.c]=(sp[x.c]||0)+x.v});Object.keys(S.b.cat).forEach(function(k){var b=S.b.cat[k];if(b>0&&(sp[k]||0)>=b*.9)a.push({t:"💰 "+k+": "+Math.round((sp[k]||0)/b*100)+"% del presupuesto",u:1})});
-if(a.length)return a;up.sort(function(p,q){return p.n-q.n});if(up[0])a.push({t:up[0].t});if(nx[0])a.push({t:"🔧 Próximo: "+nx[0].c+(nx[0].next!=null?" a los "+nx[0].next+" km"+(km?" (faltan "+nx[0].left+")":""):" el "+dmy(nx[0].nd))});return a}
+if(a.length)return a;up.sort(function(p,q){return p.n-q.n});if(up[0])a.push({t:up[0].t});if(nx[0])a.push({t:"🔧 Próximo: "+nx[0].c+(nx[0].next!=null?" a los "+nx[0].next+" km"+((km||nx[0].oil)?" (faltan "+nx[0].left+")":""):" el "+dmy(nx[0].nd))});return a}
 function renderMoto2(){var cs=comps(),o="";cs.forEach(function(c){o+="<option>"+esc(c)+"</option>"});["mcmp","pcc"].forEach(function(id){var v=$(id).value;$(id).innerHTML=o;if(cs.indexOf(v)>-1)$(id).value=v});
 renderParts();
 var nx=nextM(),km=S.mo.km||0,mn=0,mx=0,ok=0;
-$("mnext").innerHTML=nx.length?nx.map(function(x){var p=S.pc[x.c],pr="Sin información de precios";if(p&&(p.rmin||p.rmax||p.lmin||p.lmax)){var a=(p.rmin||0)+(p.lmin||0),b=(p.rmax||0)+(p.lmax||0);pr=cop(a)+" – "+cop(b);mn+=a;mx+=b;ok=1}var w=[];if(x.next!=null)w.push("a los "+x.next+" km"+(km?(x.left>=0?" (faltan "+x.left+")":" (pasado "+(-x.left)+")"):""));if(x.nd)w.push(dmy(x.nd)+" ("+(x.dleft>=0?"en "+x.dleft+" días":"vencido")+")");return'<div class="kv"><span>'+esc(x.c)+'<div class="mute">Último: '+dmy(x.last)+' · '+x.lastKm+' km<br>Estimado: '+pr+'</div></span><b class="'+(x.urg?"neg":"")+'">'+w.join("<br>")+'</b></div>'}).join("")+(ok?'<p class="mute">Estimado de los listados: '+cop(mn)+' – '+cop(mx)+'. No afecta la ganancia hasta que lo registre como pagado.</p>':""):'<p class="mute">Registra un mantenimiento para ver cuándo toca el siguiente.</p>'}
+$("mnext").innerHTML=nx.length?nx.map(function(x){var p=S.pc[x.c],pr="Sin información de precios";if(p&&(p.rmin||p.rmax||p.lmin||p.lmax)){var a=(p.rmin||0)+(p.lmin||0),b=(p.rmax||0)+(p.lmax||0);pr=cop(a)+" – "+cop(b);mn+=a;mx+=b;ok=1}var w=[];if(x.next!=null)w.push("a los "+x.next+" km"+((km||x.oil)?(x.left>=0?" (faltan "+x.left+")":" (pasado "+(-x.left)+")"):""));if(x.nd)w.push(dmy(x.nd)+" ("+(x.dleft>=0?"en "+x.dleft+" días":"vencido")+")");return'<div class="kv"><span>'+esc(x.c)+'<div class="mute">Último: '+dmy(x.last)+' · '+x.lastKm+' km<br>Estimado: '+pr+'</div></span><b class="'+(x.urg?"neg":"")+'">'+w.join("<br>")+'</b></div>'}).join("")+(ok?'<p class="mute">Estimado de los listados: '+cop(mn)+' – '+cop(mx)+'. No afecta la ganancia hasta que lo registre como pagado.</p>':""):'<p class="mute">Registra un mantenimiento para ver cuándo toca el siguiente.</p>'}
 // Guardar servicio, intervalos y gasto como una sola edición local.
 $("addM").onclick=function(){
   const field=(key)=>$(key).value.trim(),v=parseCOP(field("mv")),k=parseMeasure(field("mkm")),ik=parseMeasure(field("mint")),im=parseMeasure(field("mmes"));
   const date=field("mf")||iso(new Date());
   if(!field("mkm")||!Number.isSafeInteger(k)||k<0){$("mkm").focus();return msg("Escribe un kilometraje entero, de cero en adelante.")}
-  if(!v||v<0){$("mv").focus();return msg("Escribe un valor mayor que cero.");}
+  if(v===null||($("mpag").checked&&v<=0)){$("mv").focus();return msg("Escribe un valor mayor que cero para guardar el gasto.");}
   if(!Number.isSafeInteger(ik)||ik<0){$("mint").focus();return msg("Escribe un intervalo entero en kilómetros.");}
   if(!Number.isSafeInteger(im)||im<0||im>1200){$("mmes").focus();return msg("Escribe un intervalo entero de hasta 1.200 meses.");}
   if(!motoDate(date)||date>iso(new Date())){$("mf").focus();return msg("Selecciona la fecha en que hiciste el servicio (hoy o antes).");}
@@ -809,7 +814,7 @@ $("addD").onclick=function(){
   }
   if(!rows.length)return msg("Escribe lo que ganaste en al menos una app");
   const before=structuredClone(S),x=S.x[f];
-  S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h,...(shifts.shifts.length?{shifts:shifts.shifts}:{})};
+  S.d=S.d.filter(x=>x.f!==f).concat(rows);S.k[f]={km,h,vehicleId:updating?(S.k[f]?.vehicleId||undefined):S.activeVehicleId,...(shifts.shifts.length?{shifts:shifts.shifts}:{})};
   if(!x||((x.bon||0)+(x.prop||0)+(x.otr||0))!==extra)S.x[f]={bon:0,prop:extra,otr:0};
   if(!commitEdit(before))return;
   all();updateJourneySaveState();updateJourneyCommissionFields(true);msg(updating?"Jornada actualizada":"Jornada guardada");
@@ -1186,11 +1191,24 @@ function renderGarage(){
     text:x.days<0?"Vencido hace "+(-x.days)+(x.days===-1?" día":" días"):x.days===0?"Vence hoy":"En "+x.days+(x.days===1?" día":" días"),
     alert:x.days<=(Number(S.remindDays)||30)
   }));
-  const upcoming=nextM().filter(x=>x.nd||(x.left!=null&&Number(m.km)>0));
+  const oil=oilForActive();
+  const fk=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
+  const details=$("garage-oil-progress");
+  details.replaceChildren();
+  if(oil){
+    const status=document.createElement("strong"), note=document.createElement("p");
+    status.textContent=oil.left<0?"Pasado por "+fk(-oil.left)+" km":oil.left===0?"Ya toca el cambio de aceite":"Faltan "+fk(oil.left)+" km";
+    note.className="mute";
+    note.textContent="Próximo a los "+fk(oil.next)+" km · Kilometraje de seguimiento: "+fk(oil.current)+" km. Se cuentan las jornadas posteriores a la última lectura del odómetro.";
+    details.append(status,note);
+  }else{
+    details.textContent="Registra el último cambio en Mantenimiento → Aceite de motor para empezar el seguimiento.";
+  }
+  const upcoming=nextM().filter(x=>x.nd||(x.left!=null&&(x.oil||Number(m.km)>0)));
   const service=upcoming.find(x=>x.urg)||upcoming[0];
   if(service){
     const statuses=[];
-    if(service.left!=null&&Number(m.km)>0)statuses.push(service.left<0?"Pasado "+(-service.left)+" km":service.left===0?"Toca ahora":"En "+service.left+" km");
+    if(service.left!=null&&(service.oil||Number(m.km)>0))statuses.push(service.left<0?"Pasado "+(-service.left)+" km":service.left===0?"Toca ahora":"En "+service.left+" km");
     if(service.nd)statuses.push(service.dleft<0?"Pasado "+(-service.dleft)+(service.dleft===-1?" día":" días"):service.dleft===0?"Toca hoy":"En "+service.dleft+(service.dleft===1?" día":" días"));
     rows.push({title:service.c,tag:"Mantenimiento",icon:"wrench",text:statuses.join(" · "),alert:service.urg});
   }
@@ -1354,6 +1372,7 @@ function validateMotoBackup(raw) {
       if(record[field]==null)record[field]=0;
       fieldNumber(record,field,"Jornada "+day,0,field==="h"?24:Number.MAX_SAFE_INTEGER);
     }
+    if(key==="k"&&record.vehicleId!=null&&(!motoName(record.vehicleId)||record.vehicleId.length>128))throw Error("Jornada "+day+": identificador de moto no válido.");
     if(key==="k"&&Object.hasOwn(record,"shifts")){
       const check=summarizeShifts(record.shifts);
       if(check.error||!check.spans.length)throw Error("Jornada "+day+": horarios de turnos no válidos.");

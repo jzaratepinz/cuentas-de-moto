@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
     await page.evaluate(date=>{S.g.push({id:94277,f:date,c:'Gasolina',v:13700,d:'Gasto anterior de control'});if(!save())throw Error('No guardó la prueba');},day);
     const original = await page.evaluate(()=>JSON.stringify(S));
     await page.locator('#settings-toggle').click();
-    await page.getByText('Copia de seguridad',{exact:true}).click();
+    await page.getByText('Respaldo y exportación',{exact:true}).click();
     const legacy = {
       s:{galon:'16500',kmgal:'110',mant:'130',fijos:0,dias:20,meta:1000,gmode:'calc',mmode:'calc',fmode:'real',com:{Uber:'15'}},
       v3:1,v5:1,v7:1, d:[{f:day,app:'Uber',ing:'100000',com:15000}],

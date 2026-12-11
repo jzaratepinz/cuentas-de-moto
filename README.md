@@ -76,3 +76,7 @@ La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prue
 
 - Se separan los cálculos de periodos, caja, comisiones, metas y reservas en `js/finance.js`; se mantienen las fórmulas, los datos guardados y la interfaz.
 - Las pruebas puras se ejecutan con `node --test tests/finance-unit.cjs`. Las pruebas de navegador y de actualización sin conexión verifican las exportaciones HTML y la caché estática.
+
+### Avisos de pago en iPhone (opcional)
+
+Diseño, activación en staging y pruebas: [Avisos de pago](docs/AVISOS-DE-PAGO.md). La función no se activa hasta configurar el envío y dar permiso desde la app instalada.

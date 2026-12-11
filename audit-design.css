@@ -664,3 +664,12 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
   }
   .moto-audit-ui .date-box:focus-within { outline:2px solid Highlight; }
 }
+
+.payment-push-detail{padding:0 14px 14px;display:grid;gap:8px}
+.payment-push-detail p{margin:0}
+.payment-push-detail small{color:var(--muted,currentColor)}
+.payment-push-privacy{display:flex;align-items:center;gap:8px;min-height:44px}
+.payment-push-privacy input{width:18px;min-height:18px;height:18px;margin:0;flex:none}
+.payment-push-actions{display:flex;gap:8px;flex-wrap:wrap}
+.payment-push-actions button{min-height:44px}
+.payment-push-actions button[hidden],#payment-push-card[hidden]{display:none}
