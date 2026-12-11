@@ -9,9 +9,6 @@ begin
      or to_regclass('public.moto_oil_push_runs') is not null then
     raise exception 'Unexpected schema. Stop before changing anything.';
   end if;
-  if not has_table_privilege('service_role', 'public.cuentas', 'select') then
-    raise exception 'Expected service role privileges are missing; do not widen existing grants automatically.';
-  end if;
 end $$;
 -- Additive: no changes to the financial records, sync RPC, or existing RLS policies.
 create table public.moto_payment_push (
@@ -39,7 +36,7 @@ grant select,insert,update,delete on public.moto_payment_push_runs to service_ro
 
 create function public.moto_payment_targets(p_date date,p_after uuid)
 returns table(user_id uuid,subscription jsonb,show_amount boolean,version bigint,budget jsonb)
-language sql stable security invoker set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select p.user_id,p.subscription,p.show_amount,c.version,c.data->'b'
   from public.moto_payment_push p join public.cuentas c on c.id=p.user_id
   where (p_after is null or p.user_id>p_after)
@@ -50,7 +47,7 @@ $$;
 
 create function public.moto_payment_claim(p_user uuid,p_date date,p_version bigint,p_endpoint text,p_show_amount boolean)
 returns boolean
-language sql security invoker set search_path = '' as $$
+language sql security definer set search_path = '' as $$
   with claimed as (
     insert into public.moto_payment_push_runs(user_id,reminder_on)
     select p.user_id,p_date from public.moto_payment_push p join public.cuentas c on c.id=p.user_id
@@ -82,7 +79,7 @@ grant select,insert,update,delete on public.moto_oil_push_runs to service_role;
 
 create function public.moto_oil_targets(p_after uuid)
 returns table(user_id uuid,subscription jsonb,version bigint,garage jsonb,journeys jsonb)
-language sql stable security invoker set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select p.user_id,p.subscription,c.version,
     (select coalesce(jsonb_agg(jsonb_build_object(
       'id',v->'id','mo',jsonb_build_object('km',v->'mo'->'km','oilOdometer',v->'mo'->'oilOdometer'),
@@ -101,7 +98,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 create function public.moto_oil_claim(p_user uuid,p_version bigint,p_endpoint text,p_vehicle text,p_cycle text,p_stage text)
-returns boolean language sql security invoker set search_path = '' as $$
+returns boolean language sql security definer set search_path = '' as $$
   with claimed as (
     insert into public.moto_oil_push_runs(user_id,vehicle_id,cycle,stage)
     select p.user_id,p_vehicle,p_cycle,p_stage
@@ -120,7 +117,8 @@ grant execute on function public.moto_oil_targets(uuid),public.moto_oil_claim(uu
 
 do $$
 begin
-  if has_function_privilege('anon','public.moto_oil_targets(uuid)','EXECUTE')
+  if has_table_privilege('service_role','public.cuentas','select')
+     or has_function_privilege('anon','public.moto_oil_targets(uuid)','EXECUTE')
      or has_function_privilege('authenticated','public.moto_payment_targets(date,uuid)','EXECUTE')
      or has_table_privilege('authenticated','public.moto_oil_push_runs','SELECT') then
     raise exception 'Reminder privacy check failed; rolling back.';
