@@ -14,7 +14,7 @@ grant select,insert,update,delete on public.moto_oil_push_runs to service_role;
 
 create function public.moto_oil_targets(p_after uuid)
 returns table(user_id uuid,subscription jsonb,version bigint,garage jsonb,journeys jsonb)
-language sql stable security invoker set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select p.user_id,p.subscription,c.version,
     (select coalesce(jsonb_agg(jsonb_build_object(
       'id',v->'id','mo',jsonb_build_object('km',v->'mo'->'km','oilOdometer',v->'mo'->'oilOdometer'),
@@ -33,7 +33,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 create function public.moto_oil_claim(p_user uuid,p_version bigint,p_endpoint text,p_vehicle text,p_cycle text,p_stage text)
-returns boolean language sql security invoker set search_path = '' as $$
+returns boolean language sql security definer set search_path = '' as $$
   with claimed as (
     insert into public.moto_oil_push_runs(user_id,vehicle_id,cycle,stage)
     select p.user_id,p_vehicle,p_cycle,p_stage
