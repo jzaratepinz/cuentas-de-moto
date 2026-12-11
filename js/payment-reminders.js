@@ -4,39 +4,58 @@
   if(!card||portable)return;
   card.hidden=false;
   const enable=$("payment-push-enable"), disable=$("payment-push-disable"),
-    amount=$("payment-push-amount"), oil=$("payment-push-oil"), state=$("payment-push-state");
+    amount=$("payment-push-amount"), oil=$("payment-push-oil"), retry=$("payment-push-retry"), state=$("payment-push-state");
   const key=cloudConfig.paymentPushPublicKey||"";
   const apple=/iPhone|iPod|iPad/.test(navigator.userAgent)||
     (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const installed=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
-  const supported=()=>apple&&installed()&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const deviceEligible=()=>apple&&installed()&&"serviceWorker" in navigator&&"Notification" in window;
+  const supported=()=>deviceEligible()&&!!worker?.pushManager;
   const configured=/^B[A-Za-z0-9_-]{86}$/.test(key)&&cloudReady;
   const table="/rest/v1/moto_payment_push";
   let worker=null, row=null, device=null, ready=false, busy=false, request=0, blocked=false;
-  const show=text=>{state.textContent=text;};
+  const show=(message,canRetry=false)=>{state.textContent=message;retry.hidden=!canRetry;};
   const owner=()=>cloudUser?.id;
   const endpointOf=x=>x?.subscription?.endpoint;
   const thisDevice=()=>!!(device&&endpointOf(row)===device.endpoint);
   // Do not navigate or request permission on load. Permission is requested by the explicit tap.
   navigator.serviceWorker?.ready.then(reg=>{worker=reg;refresh();}).catch(()=>{});
+  async function retryStatus(){
+    try {
+      worker=await navigator.serviceWorker?.getRegistration()||worker;
+      if(!worker) worker=await navigator.serviceWorker?.register("./sw.js",{updateViaCache:"none"});
+    } catch { /* Leave a concrete status and retry action. */ }
+    if(worker) {
+      worker.update().catch(()=>{});
+      if(!worker.active) {show("Preparando las notificaciones. Espera unos segundos y vuelve a intentar.",true);return;}
+    }
+    await refresh();
+  }
+  retry.addEventListener("click",retryStatus);
   const ownerPath=id=>table+"?user_id=eq."+encodeURIComponent(id);
   async function refresh() {
     if(busy)return;
     const seq=++request, id=owner();
     enable.hidden=disable.hidden=true;ready=false;row=null;device=null;
     amount.checked=oil.checked=false;amount.disabled=oil.disabled=true;
-    if(!configured){show("Los avisos todavía no están disponibles en esta instalación.");return;}
+    if(!configured){show("La configuración de avisos no está disponible. Si ves Actualizar en Inicio, tócalo y vuelve a Ajustes.");return;}
     if(!id){show("Inicia sesión y sincroniza tus datos para activar los avisos.");return;}
     if(apple&&!installed()){show("Abre la app desde la pantalla de inicio de tu iPhone o iPad.");return;}
+    if(!deviceEligible()){show("Para activar avisos, abre Cuentas de Moto desde su icono en un iPhone o iPad compatible.");return;}
+    if(!worker?.active){show("Preparando las notificaciones. Si no se habilitan, toca Reintentar.",true);return;}
+    if(!worker.pushManager){show("El iPhone no tiene disponibles las notificaciones para esta instalación.",true);return;}
     show("Consultando el estado de los avisos…");
     try {
       const response=await cloudFetch(ownerPath(id)+"&select=subscription,show_amount,oil_enabled");
-      if(!response.ok)throw Error();
+      if(!response.ok){
+        if(seq===request&&id===owner())show(response.status===401?"Tu sesión de Cuentas de Moto venció. Verifica que estés conectado para activar los avisos.":"No se pudo consultar el servicio de avisos. Toca Reintentar.",true);
+        return;
+      }
       const [saved]=await response.json();
       const sub=worker&&supported()?await worker.pushManager.getSubscription():null;
       if(seq!==request||id!==owner())return;
       row=saved||null;device=sub;ready=true;paint();
-    } catch { if(seq===request&&id===owner())show("No pudimos consultar los avisos. Vuelve a abrir Ajustes con internet."); }
+    } catch { if(seq===request&&id===owner())show("No se pudieron preparar los avisos. Revisa la conexión y toca Reintentar.",true); }
   }
   function paint() {
     if(!ready)return;
@@ -77,7 +96,7 @@
     }catch{
       if(created)await created.unsubscribe().catch(()=>{});
       busy=false;await refresh();
-      if(id===owner()&&Notification.permission!=="denied")show("No se pudieron activar los avisos. Comprueba la conexión y vuelve a intentar.");
+      if(id===owner()&&Notification.permission!=="denied")show("No se pudieron activar los avisos. Comprueba la conexión y toca Reintentar.",true);
     }
   });
   disable.addEventListener("click",async()=>{
