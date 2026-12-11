@@ -15,7 +15,8 @@ export async function handle(req:Request){
   const secret=env("MOTO_CRON_SECRET");
   if(secret.length<32||!same(req.headers.get("x-moto-cron")||"",secret))return json({error:"unauthorized"},401);
   const {today,hour}=bogotaClock(new Date());
-  if(hour<8||hour>=12)return json({skipped:"outside-reminder-window"});
+  const probe=new URL(req.url).searchParams.get("check")==="config";
+  if(!probe&&(hour<8||hour>=12))return json({skipped:"outside-reminder-window"});
   const base=env("SUPABASE_URL"), backendKey=env("SUPABASE_SERVICE_ROLE_KEY");
   const subject=env("MOTO_VAPID_SUBJECT"), publicKey=env("MOTO_VAPID_PUBLIC"), privateKey=env("MOTO_VAPID_PRIVATE");
   if(!base||!backendKey||!subject||!publicKey||!privateKey)return json({error:"config"},503);
@@ -28,6 +29,15 @@ export async function handle(req:Request){
     return response;
   };
   const rpc=async(name:string,args:unknown)=>(await rest("rpc/"+name,"POST",args)).json();
+  if(probe){
+    try {
+      // Schema-only checks, with zero returned subscription or financial records.
+      await rest("moto_payment_push?select=user_id,oil_enabled&limit=0","GET");
+      await rest("moto_oil_push_runs?select=user_id&limit=0","GET");
+      const apple=await fetch("https://web.push.apple.com/",{method:"HEAD",redirect:"manual",signal:AbortSignal.timeout(6000)});
+      return json({configured:true,schema:true,appleStatus:apple.status});
+    }catch{return json({error:"configuration-check-failed"},503);}
+  }
   const counts={submitted:0,expired:0,failed:0};
   let cursor:string|null=null;
   try {
