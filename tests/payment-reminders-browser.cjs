@@ -8,7 +8,11 @@ const server=http.createServer((req,res)=>{
  if(!/^(js\/)?[a-zA-Z0-9_.-]+$/.test(p))return res.writeHead(404).end();
  try{
   let body=fs.readFileSync(path.join(root,p));
-  if(p==="supabase-config.js")body=body.toString().replace('paymentPushPublicKey: ""',`paymentPushPublicKey: "${key}"`);
+  if(p==="supabase-config.js"){
+    // If the app requests the unversioned path it receives the old cached config.
+    const version=new URL(req.url,"http://localhost").searchParams.get("v");
+    body=body.toString().replace(/paymentPushPublicKey:\s*"[^"]*"/,"paymentPushPublicKey: "+JSON.stringify(version==="101"?key:""));
+  }
   if(p==="sw.js")body=`
   self.testHandlers={};
   const bindHandlers=self.addEventListener.bind(self);
@@ -51,14 +55,20 @@ const server=http.createServer((req,res)=>{
      if(!path.startsWith("/rest/v1/moto_payment_push"))return new Response(null,{status:404});
      if(options.method==="POST"){mock.cloudRow=JSON.parse(options.body);mock.events.push("save");return new Response(null,{status:204});}
      if(options.method==="DELETE"){mock.cloudRow=null;mock.events.push("disable");return new Response(null,{status:204});}
+     if(mock.unavailable)return new Response(null,{status:503});
      return Response.json(mock.cloudRow?[mock.cloudRow]:[]);
     };
     cloudUser={id:"synthetic"};
+    mock.unavailable=true;
     mock.installed=false;
     dispatchEvent(new Event("cuentasmoto:scopechange"));
    });
    await page.waitForFunction(()=>$("payment-push-state").textContent.includes("pantalla de inicio"));
    await page.evaluate(()=>{mock.installed=true;dispatchEvent(new Event("online"));});
+   await page.locator("#payment-push-retry").waitFor();
+   assert(await page.locator("#payment-push-oil").isDisabled());
+   await page.evaluate(()=>{mock.unavailable=false;});
+   await page.locator("#payment-push-retry").click();
    await page.waitForFunction(()=>$("payment-push-state").textContent.includes("Desactivados"),null,{timeout:4300}).catch(async e=>{console.error(await page.evaluate(()=>({mock,permission:Notification.permission,text:$("payment-push-state").textContent,owner:cloudUser?.id})));throw e;});
    assert(!(await page.locator('#payment-push-amount').isChecked()));
    await page.locator('#payment-push-enable').click();
@@ -124,7 +134,7 @@ const server=http.createServer((req,res)=>{
      assert(!exported.includes("web.push.apple.com/fake-device"));
      await ctx.setOffline(true);
      await page.reload();
-     assert.equal(await page.locator("html").getAttribute("data-release"),"100");
+     assert.equal(await page.locator("html").getAttribute("data-release"),"101");
      await page.locator('#caja-kpis article').first().waitFor();
    }
    assert.deepEqual(errors,[]);
