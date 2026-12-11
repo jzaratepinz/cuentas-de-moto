@@ -15,7 +15,7 @@ $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema auth to authenticated;
 `);
 await db.exec(fs.readFileSync(new URL("../supabase-schema.sql",import.meta.url),"utf8"));
-await db.exec("grant select on public.cuentas to service_role");
+await db.exec("revoke all on public.cuentas from service_role");
 const migration=fs.readFileSync(new URL("../supabase/migrations/202612110001_payment_reminders.sql",import.meta.url),"utf8");
 await db.exec(migration);
 await db.exec(fs.readFileSync(new URL("../supabase/migrations/202612110002_oil_reminders.sql",import.meta.url),"utf8"));
