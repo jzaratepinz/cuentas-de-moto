@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import "../js/oil-mileage.js";
+import {dispatchOil} from "../supabase/functions/payment-reminders/oil-dispatch.mjs";
+const {progress}=globalThis.MotoOilMileage;
+const last={id:1,c:"Aceite de motor",f:"2026-12-01",km:10000,int:2000};
+const garage={id:"moto-1",mo:{km:10100},m:[last]};
+const today="2026-12-11";
+const days={"2026-11-30":{km:800},"2026-12-01":{km:700},"2026-12-02":{km:1000},
+ "2026-12-03":{km:750,vehicleId:"moto-1"},"2026-12-08":{km:1000,vehicleId:"otra"},
+ "2026-12-12":{km:500},"2026-02-30":{km:1000}};
+const get=(g=garage,d=days,n=1)=>progress(g,d,n,today);
+assert.equal(get().left,250);
+assert.equal(get().stage,"near");
+assert.equal(get(garage,days,2).left,1250);
+assert.equal(get(garage,{...days,"2026-12-03":{km:1000}}).stage,"due");
+assert.equal(get(garage,{...days,"2026-12-03":{km:1001}}).left,-1);
+assert.equal(get(garage,{...days,"2026-12-03":{km:400}}).left,600);
+assert.equal(get(garage,{"2026-12-02":days["2026-12-02"]}).left,1000);
+assert.equal(get({...garage,mo:{km:10600,oilOdometer:{date:"2026-12-02",km:10600}}}).left,650);
+assert.equal(get({...garage,m:[last,{id:2,c:last.c,f:"2026-12-04",km:11750,int:2400}]}).left,2400);
+assert.equal(get({...garage,m:[last,{c:"Frenos",f:"2026-12-02",km:11200}]}).left,50);
+assert.equal(get({...garage,m:[]}),null);
+assert.equal(get({...garage,m:[last,{...last,id:2,f:"2026-12-15",km:15000}]}).last.id,1);
+const sub={endpoint:"https://web.push.apple.com/device",keys:{p256dh:"B"+"A".repeat(86),auth:"A".repeat(22)}};
+const claimed=new Set(),out=[];
+const account={garage:[garage],journeys:days,version:1,subscription:sub,user_id:"synthetic"};
+const rpc=async (name,args)=>{
+ if(name==="moto_oil_targets")return [account];
+ const key=args.p_cycle+":"+args.p_stage;
+ if(claimed.has(key))return false;
+ claimed.add(key);return true;
+};
+const run=()=>dispatchOil({rpc,rest:async()=>{},today,send:async(_,payload)=>out.push(payload)});
+await run();await run();
+assert.deepEqual(out,[{kind:"oil",body:"Se acerca el cambio de aceite de tu moto."}]);
+account.journeys={...days,"2026-12-09":{km:500}};
+await run();await run();
+assert.equal(out.length,2);
+assert.equal(out[1].body,"Ya toca el cambio de aceite de tu moto.");
+console.log("OK: estimate, recalculations, vehicle separation, next service and notification cycle");
