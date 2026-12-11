@@ -24,7 +24,7 @@ grant select,insert,update,delete on public.moto_payment_push_runs to service_ro
 
 create function public.moto_payment_targets(p_date date,p_after uuid)
 returns table(user_id uuid,subscription jsonb,show_amount boolean,version bigint,budget jsonb)
-language sql stable security invoker set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select p.user_id,p.subscription,p.show_amount,c.version,c.data->'b'
   from public.moto_payment_push p join public.cuentas c on c.id=p.user_id
   where (p_after is null or p.user_id>p_after)
@@ -35,7 +35,7 @@ $$;
 
 create function public.moto_payment_claim(p_user uuid,p_date date,p_version bigint,p_endpoint text,p_show_amount boolean)
 returns boolean
-language sql security invoker set search_path = '' as $$
+language sql security definer set search_path = '' as $$
   with claimed as (
     insert into public.moto_payment_push_runs(user_id,reminder_on)
     select p.user_id,p_date from public.moto_payment_push p join public.cuentas c on c.id=p.user_id
