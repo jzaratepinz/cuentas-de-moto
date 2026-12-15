@@ -80,3 +80,8 @@ La prueba de regresión de interfaz cubre 320, 390 y 1280 px y usa datos de prue
 ### Avisos de pago en iPhone (opcional)
 
 Diseño, activación en staging y pruebas: [Avisos de pago](docs/AVISOS-DE-PAGO.md). La función no se activa hasta configurar el envío y dar permiso desde la app instalada.
+
+### Mi operación diaria (v102)
+Desde Inicio → Mi operación diaria, el filtro de Resultados gobierna el libro diario. Los costos pagados salen del registro de gastos de moto (no del historial de mantenimiento ni del presupuesto personal). El promedio divide los costes registrados del período entre fechas trabajadas, y el detalle también muestra fechas con gastos sin jornada.
+
+La simulación parte de una meta editable de 150.000 COP. Pondera ingresos y comisiones históricos de jornadas con kilómetros de los últimos 30 días. A la contribución por km le resta combustible (precio del galón ÷ km por galón) y reserva de mantenimiento configurada; divide la meta más parqueadero y otros costos por esa contribución y redondea hacia arriba. El tiempo es estimado con días que también tienen horas. Los costos pagados y la reserva se muestran en vistas separadas; el simulador no guarda movimientos ni toma valores de Nufri.

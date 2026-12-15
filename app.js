@@ -1122,7 +1122,7 @@ function renderWeekdayProfit(period) {
       rows.join("") + '</tbody></table></div><p class="mute">Utilidad de las jornadas con horas registradas ÷ horas trabajadas.</p>'
     : '<p class="mute">Sin jornadas con horas registradas en este período.</p>';
 }
-function renderRes(){updateWeekLabels();const period=range();renderWeekdayProfit(period);var o=calc(period),s=S.s,km=o.km,h=o.h,op=o.comb+o.mant+o.gas+o.fijos,pk=function(x){return km>0?cop(x/km):"—"};
+function renderRes(){updateWeekLabels();const period=range();renderWeekdayProfit(period);var o=calc(period);renderDailyOperation(period,o);var s=S.s,km=o.km,h=o.h,op=o.comb+o.mant+o.gas+o.fijos,pk=function(x){return km>0?cop(x/km):"—"};
 const share = new Intl.NumberFormat("es-CO", {style:"percent", maximumFractionDigits:1});
 function amountShare(amount, cost = false) {
   const value = (cost ? "− " : "") + cop(amount);
