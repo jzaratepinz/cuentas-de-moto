@@ -673,3 +673,24 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
 .payment-push-actions{display:flex;gap:8px;flex-wrap:wrap}
 .payment-push-actions button{min-height:44px}
 .payment-push-actions button[hidden],#payment-push-card[hidden]{display:none}
+
+/* Read-only daily operations and net-goal scenario. */
+.daily-operation h3 { margin: 1.15rem 0 .45rem; }
+.daily-operation .operation-metrics, .daily-operation .operation-inputs {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; margin:.65rem 0;
+}
+.daily-operation .operation-metric { min-width:0; padding:.55rem .65rem; border:1px solid currentColor; border-color:color-mix(in srgb,currentColor 18%,transparent); border-radius:.75rem; }
+.daily-operation dt { font-size:.79rem; line-height:1.25; }
+.daily-operation dd { margin:.28rem 0 0; font-weight:750; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.operation-inputs label { display:grid; align-content:start; gap:.28rem; min-width:0; }
+.operation-inputs input { width:100%; max-width:none; }
+.operation-day { border-top:1px solid color-mix(in srgb,currentColor 18%,transparent); padding:.15rem 0; }
+.operation-day > summary { display:flex; justify-content:space-between; align-items:center; gap:.6rem; cursor:pointer; min-height:44px; padding:.4rem 0; }
+.operation-day > summary small { display:block; opacity:.8; }
+.operation-day > summary strong { text-align:right; }
+.operation-pager:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.45rem; margin-top:.65rem; }
+@media(min-width:720px) {
+  .daily-operation .operation-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .daily-operation .operation-inputs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:360px) { .daily-operation .operation-inputs { grid-template-columns:minmax(0,1fr); } }

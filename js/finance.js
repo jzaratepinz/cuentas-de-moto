@@ -78,6 +78,41 @@ const MotoFinance = (() => {
     return{goalMinKm:goalMinKm,goalMaxKm:goalMaxKm,goalMinHour:goalMinHour,goalMaxHour:goalMaxHour,kmShift:kmShift,hoursShift:hoursShift,budgetTotal:budgetTotal,workDays:workDays,fixedMonth:budgetTotal,fixedDaily:fixedDaily,fuelPerKm:fuelPerKm,maintenancePerKm:maintenancePerKm,commissionPct:commissionPct,commissionLabel,app,isFixed,commissionKnown,contributionPerKm:contributionPerKm,requiredKm:requiredKm,minimumKmShift:minimumKmShift,fuelDaily:fuelDaily,maintenanceDaily:maintenanceDaily,targetMin:targetMin,targetMax:targetMax,commissionMin:commissionMin,commissionMax:commissionMax,dailyCosts:dailyCosts,netMin:commissionKnown?netMin:null,netMax:commissionKnown?netMax:null};
   }
 
+  // Cash costs come from the expense ledger, not from modeled costs or maintenance entries again.
+  function operationExpenses(rows,expenseGroup){
+    const o={fuel:0,parking:0,maintenance:0,other:0,total:0};
+    for(const x of rows){
+      const name=String(x.c||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+      const kind=expenseGroup(x.c);
+      const key=/\b(parqueadero|parqueo|estacionamiento|parking)s?\b/.test(name)?"parking":
+        kind==="fuel"||kind==="maintenance"?kind:"other";
+      o[key]+=Number(x.v)||0;
+      o.total+=Number(x.v)||0;
+    }
+    return o;
+  }
+
+  // A weighted historical rate preserves the observed mix of percentage and fixed commissions.
+  function planOperation(days,{target,parking,other,gasKm,reserveKm}){
+    const no=reason=>({ok:false,reason});
+    if(!Number.isFinite(target)||target<=0||![parking,other,reserveKm].every(n=>Number.isFinite(n)&&n>=0))return no("input");
+    if(!Number.isFinite(gasKm)||gasKm<=0)return no("fuel");
+    const eligible=days.filter(x=>Number.isFinite(x.km)&&x.km>0&&Number.isFinite(x.ing)&&x.ing>0&&Number.isFinite(x.com)&&x.com>=0);
+    if(!eligible.length)return no("sample");
+    const agg=eligible.reduce((a,x)=>{
+      a.km+=x.km;a.gross+=x.ing;a.com+=x.com;
+      if(Number.isFinite(x.h)&&x.h>0){a.timedKm+=x.km;a.h+=x.h;}
+      return a;
+    },{km:0,gross:0,com:0,timedKm:0,h:0});
+    const grossPerKm=agg.gross/agg.km,commissionPerKm=agg.com/agg.km;
+    const margin=grossPerKm-commissionPerKm-gasKm-reserveKm;
+    if(!(margin>0))return no("margin");
+    const km=Math.ceil((target+parking+other)/margin),gross=Math.ceil(km*grossPerKm);
+    if(!Number.isSafeInteger(km)||!Number.isSafeInteger(gross))return no("margin");
+    return {ok:true,sample:eligible.length,km,gross,commission:km*commissionPerKm,
+      hours:agg.timedKm>0?km*agg.h/agg.timedKm:null,fuel:km*gasKm,reserve:km*reserveKm};
+  }
+
   function commissionUnderRule(rule, income) {
     if (!rule) return 0;
     return rule.commissionMode==="fix" ? rule.commissionValue : Math.round(income*rule.commissionValue/100);
@@ -89,7 +124,7 @@ const MotoFinance = (() => {
   }
   return Object.freeze({
     calculatePeriod,calculateOpeningBalance,calculateDailyGoal,currentCommission,journeyCommissionRule,
-    savedJourneyCommissionRule,journeyCommissionChoice,commissionUnderRule,reserveBreakdown
+    savedJourneyCommissionRule,journeyCommissionChoice,commissionUnderRule,reserveBreakdown,operationExpenses,planOperation
   });
 })();
 if (typeof module === "object" && module.exports) module.exports=MotoFinance;
