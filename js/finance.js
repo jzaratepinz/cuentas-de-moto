@@ -92,6 +92,17 @@ const MotoFinance = (() => {
     return o;
   }
 
+  // Already-paid costs stay in the ledger; we only reserve each category's shortfall.
+  function operationDayReserve({km,gasKm,reserveKm,parking,available,paid}){
+    const hasKm=Number.isFinite(km)&&km>0;
+    const amount=(n,p)=>n===null?null:Math.max(0,Math.round(n)-Math.round(Number(p)||0));
+    const gas=amount(hasKm&&Number.isFinite(gasKm)&&gasKm>0?km*gasKm:null,paid.fuel);
+    const maintenance=amount(hasKm&&Number.isFinite(reserveKm)&&reserveKm>0?km*reserveKm:null,paid.maintenance);
+    const park=amount(Number.isFinite(parking)&&parking>=0?parking:null,paid.parking);
+    const total=(gas??0)+(maintenance??0)+(park??0);
+    return {gas,maintenance,park,total,remaining:Math.round(available)-total,complete:[gas,maintenance,park].every(n=>n!==null)};
+  }
+
   // A weighted historical rate preserves the observed mix of percentage and fixed commissions.
   function planOperation(days,{target,parking,other,gasKm,reserveKm}){
     const no=reason=>({ok:false,reason});
@@ -124,7 +135,7 @@ const MotoFinance = (() => {
   }
   return Object.freeze({
     calculatePeriod,calculateOpeningBalance,calculateDailyGoal,currentCommission,journeyCommissionRule,
-    savedJourneyCommissionRule,journeyCommissionChoice,commissionUnderRule,reserveBreakdown,operationExpenses,planOperation
+    savedJourneyCommissionRule,journeyCommissionChoice,commissionUnderRule,reserveBreakdown,operationExpenses,planOperation,operationDayReserve
   });
 })();
 if (typeof module === "object" && module.exports) module.exports=MotoFinance;

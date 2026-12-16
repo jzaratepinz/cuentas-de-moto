@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-release="102" data-theme="light" data-caja-negro="azul">
+<html lang="es" data-release="103" data-theme="light" data-caja-negro="azul">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="stylesheet" href="./styles.css?v=102">
-<link rel="stylesheet" href="./audit-design.css?v=102">
+<link rel="stylesheet" href="./styles.css?v=103">
+<link rel="stylesheet" href="./audit-design.css?v=103">
 
 
 <title>Cuentas de moto</title>
@@ -118,15 +118,21 @@
   
   <section class="card daily-operation" aria-labelledby="operation-title">
     <h2 id="operation-title" data-icon="moto">Mi operación diaria</h2>
-    <p class="mute">Ingresos, jornadas y costos del período seleccionado. Los promedios dividen los pagos registrados entre los días trabajados. Dos turnos el mismo día se suman.</p>
+    <p class="mute">Dos turnos el mismo día se suman.</p>
+    <section class="card" aria-labelledby="operation-today-title">
+      <h3 id="operation-today-title">Cuánto apartar hoy</h3>
+      <div id="operation-today" aria-live="polite"></div>
+      <div class="operation-inputs"><label for="operation-parking">Parqueadero por día (COP)<input id="operation-parking" data-pesos inputmode="numeric" placeholder="$0"></label></div>
+    </section>
+    <h3>Costos del período seleccionado</h3>
+    <p class="mute">Los promedios dividen los pagos registrados entre los días trabajados.</p>
     <dl id="operation-summary" class="operation-metrics"></dl>
     <h3>¿Cuánto necesito producir?</h3>
     <div class="operation-inputs">
       <label for="operation-goal">Quiero que me queden libres (COP)<input id="operation-goal" data-pesos inputmode="numeric" value="$150.000"></label>
-      <label for="operation-parking">Parqueadero por día (COP)<input id="operation-parking" data-pesos inputmode="numeric" placeholder="$0"></label>
       <label for="operation-other">Otros costos por día (COP)<input id="operation-other" data-pesos inputmode="numeric" placeholder="$0"></label>
     </div>
-    <p class="mute">Deja parqueadero u otros costos en blanco para usar el promedio registrado en días trabajados. El cálculo es una simulación y no guarda movimientos.</p>
+    <p class="mute">La proyección usa el parqueadero que indiques arriba. Si dejas parqueadero u otros costos en blanco, usa el promedio de días trabajados. El cálculo es una simulación y no guarda movimientos.</p>
     <p id="operation-assumptions" class="mute"></p><div id="operation-estimate" aria-live="polite"></div>
     <h3>Detalle por fecha</h3><p class="mute">Incluye gastos pagados sin jornada y excluye gastos personales. Toca un día para ver el desglose.</p>
     <div id="operation-ledger"></div>
@@ -182,19 +188,19 @@
 
 <dialog id="cloud-recovery-dialog" aria-labelledby="cloud-recovery-title"><form method="post" id="cloud-recovery-form"><h2 id="cloud-recovery-title">Define una contraseña nueva</h2><p id="cloud-recovery-account" class="mute"></p><p class="mute">Elige una contraseña de al menos 8 caracteres y confírmala.</p><label for="cloud-new-password">Nueva contraseña</label><input id="cloud-new-password" type="password" autocomplete="new-password" minlength="8" required><label for="cloud-confirm-password">Confirma la contraseña</label><input id="cloud-confirm-password" type="password" autocomplete="new-password" minlength="8" required><p id="cloud-recovery-msg" class="mute" role="status"></p><div class="row"><button id="cloud-save-password" type="submit" data-icon="check">Guardar contraseña</button><button id="cloud-recovery-later" type="button" class="sec" data-icon="clock">Más tarde</button></div></form></dialog>
 <dialog id="receipt-viewer" aria-labelledby="receipt-title"><header><h2 id="receipt-title">Recibo del gasto</h2><form method="dialog"><button type="submit" class="sec" data-icon="close" autofocus>Cerrar</button></form></header><img id="receipt-preview" alt="Foto del recibo adjunto"></dialog>
-<script src="./js/bootstrap.js?v=102"></script>
-<script src="./supabase-config.js?v=102"></script>
+<script src="./js/bootstrap.js?v=103"></script>
+<script src="./supabase-config.js?v=103"></script>
 <script id="portable-data" type="application/json">null</script>
-<script src="./js/finance.js?v=102"></script>
-<script src="./js/oil-mileage.js?v=102"></script>
-<script src="./js/daily-operation.js?v=102"></script>
-<script src="./app.js?v=102"></script>
-<script src="./js/wallets.js?v=102"></script>
-<script src="./js/expenses.js?v=102"></script>
-<script src="./js/date-ui.js?v=102"></script>
-<script src="./js/cloud.js?v=102"></script>
-<script src="./js/payment-reminders.js?v=102"></script>
-<script src="./js/service-worker.js?v=102"></script></body>
+<script src="./js/finance.js?v=103"></script>
+<script src="./js/oil-mileage.js?v=103"></script>
+<script src="./js/daily-operation.js?v=103"></script>
+<script src="./app.js?v=103"></script>
+<script src="./js/wallets.js?v=103"></script>
+<script src="./js/expenses.js?v=103"></script>
+<script src="./js/date-ui.js?v=103"></script>
+<script src="./js/cloud.js?v=103"></script>
+<script src="./js/payment-reminders.js?v=103"></script>
+<script src="./js/service-worker.js?v=103"></script></body>
 </html>
 
 

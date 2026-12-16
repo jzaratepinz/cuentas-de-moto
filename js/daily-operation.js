@@ -10,6 +10,38 @@ function operationToday(){
 function operationBreakdown(rows){
   return MotoFinance.operationExpenses(rows,motoGroup);
 }
+function renderTodayReserve(today, dates, gasKm, reserveKm, customPark){
+  const host=$('operation-today');
+  if(!dates.includes(today)){
+    host.innerHTML='<p class="mute">Guarda una jornada de hoy para calcular cuánto apartar.</p>';return;
+  }
+  const prior=new Set(dates.filter(f=>f<today));
+  const cents=operationBreakdown(S.g.filter(x=>prior.has(x.f))).parking;
+  const fromHistory=prior.size&&cents>0?cents/prior.size:null;
+  const actual=operationBreakdown(S.g.filter(x=>x.f===today));
+  // If parking is paid today and no budget is known, assume no further parking charge unless entered.
+  const parking=customPark?parseCOP(customPark):fromHistory??(actual.parking>0?actual.parking:null);
+  const parkingNote=customPark?(parking===null?'Revisa el valor de parqueadero.':'Parqueadero: valor que ingresaste abajo.') :
+    fromHistory!==null?'Parqueadero: promedio de jornadas anteriores.':
+    actual.parking>0?'Parqueadero: solo el pago registrado hoy. Si te falta pagar, escribe abajo el total previsto.':
+    'Sin dato de parqueadero. Escribe abajo el valor previsto; pon 0 si no pagas.';
+  const o=calc([today,today,1]), available=o.ing-o.com-actual.total;
+  const r=MotoFinance.operationDayReserve({km:o.km,gasKm,reserveKm,parking,available,paid:actual});
+  const show=n=>n===null?'Sin dato':cop(n);
+  const missing=o.km<=0?' Registra los kilómetros de hoy para calcular gasolina y mantenimiento.':
+    (r.gas===null||r.maintenance===null?' Revisa gasolina y desgaste por km en Ajustes → Operación → Costos de la moto.':'');
+  host.innerHTML='<p class="mute">'+esc(fd(today))+' · '+opNum(o.km)+' km · '+opNum(o.h)+' h · Hora de Bogotá</p>'+
+    '<dl class="operation-metrics">'+
+    operationMetric('Después de gastos pagados',cop(available))+
+    operationMetric('Apartar para gasolina',show(r.gas))+
+    operationMetric('Apartar para parqueadero',show(r.park))+
+    operationMetric('Apartar para mantenimiento',show(r.maintenance))+
+    operationMetric(r.complete?'Total por apartar':'Total por apartar (parcial)',cop(r.total))+
+    operationMetric(r.complete?'Te quedarían después de apartar':'Saldo tras lo calculado (parcial)',cop(r.remaining))+
+    '</dl><p class="mute">Ya pagaste '+cop(actual.fuel)+' en gasolina, '+cop(actual.parking)+' en parqueadero y '+cop(actual.maintenance)+
+    ' en mantenimiento. No se descuentan dos veces. No incluye cuotas personales.</p>'+
+    '<p class="mute">'+parkingNote+missing+'</p>';
+}
 function renderOperationPlan(){
   const today=operationToday(), start=new Date(Date.parse(today+'T00:00:00Z')-29*86400000).toISOString().slice(0,10);
   const dates=[...new Set(S.d.map(x=>x.f).filter(f=>f>=start&&f<=today))];
@@ -22,6 +54,7 @@ function renderOperationPlan(){
   const other=customOther?parseCOP(customOther):Math.round(dates.length?costs.other/dates.length:0);
   const gasKm=Number(S.s.kmgal)>0&&Number(S.s.galon)>0?Number(S.s.galon)/Number(S.s.kmgal):null;
   const reserveKm=Math.max(0,Number(S.s.mant)||0);
+  renderTodayReserve(today,dates,gasKm,reserveKm,customPark);
   $('operation-parking').placeholder=moneyField(Math.round(dates.length?costs.parking/dates.length:0));
   $('operation-other').placeholder=moneyField(Math.round(dates.length?costs.other/dates.length:0));
   const o=MotoFinance.planOperation(sample,{target,parking,other,gasKm,reserveKm});
