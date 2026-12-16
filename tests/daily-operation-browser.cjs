@@ -36,6 +36,23 @@ const server=http.createServer((req,res)=>{
  await p.locator('#chips [data-p=cal]').click();
  assert.match(await p.locator('#operation-summary').textContent(),/\$20\.000.*\$42\.000/);
  assert.match(await p.locator('#operation-ledger').textContent(),/Sin jornada registrada/);
+ // Today's reserve remains anchored to Bogotá's today even when the report filter changes.
+ await p.evaluate(()=>{
+  S.d[0].ing=150000;S.k['2026-12-15'].km=100;
+  S.g=S.g.filter(x=>x.f!=='2026-12-15'||x.c==='Parqueadero');
+  renderRes();
+ });
+ const today=p.locator('#operation-today');
+ assert.match(await today.textContent(),/Después de gastos pagados\$135\.000/);
+ assert.match(await today.textContent(),/Apartar para gasolina\$15\.000.*Apartar para mantenimiento\$13\.000/);
+ assert.match(await today.textContent(),/Te quedarían después de apartar\$107\.000/);
+ await p.locator('#operation-parking').fill('7000');
+ assert.match(await today.textContent(),/Apartar para parqueadero\$2\.000/);
+ assert.match(await today.textContent(),/Te quedarían después de apartar\$105\.000/);
+ await p.evaluate(()=>{delete S.k['2026-12-15'];renderRes();});
+ assert.match(await today.textContent(),/Saldo tras lo calculado \(parcial\)/);
+ assert.match(await today.textContent(),/Registra los kilómetros de hoy/);
+
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);
  await p.close();console.log('Operación diaria OK: '+width);
