@@ -9,7 +9,7 @@ for(const width of [320,390,1280]){
  const p=await b.newPage({viewport:{width,height:844},timezoneId:'America/Bogota',serviceWorkers:'block'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());await p.goto(origin);p.setDefaultTimeout(5000);
  const nav=p.locator('nav [data-t=mot], .mast [data-go=mot]'), click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v);
- await nav.click();
+ await click('#settings-toggle');await click('#settings-moto');
  const ficha=p.locator('#mp');if(!await ficha.isVisible())await p.getByRole('heading',{name:'Ficha de la moto'}).click();
  await fill('#mp','qa111');await fill('#mcc','-150');await click('#mfs');
  assert.match(await p.locator('#msg').textContent(),/cilindraje/);assert.equal(await p.evaluate(()=>S.mo.placa||''),'');

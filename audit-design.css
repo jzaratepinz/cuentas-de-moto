@@ -694,3 +694,15 @@ summary[data-icon]:not(.accordion > summary)::before { margin-inline-end:.45em; 
   .daily-operation .operation-inputs { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media(max-width:360px) { .daily-operation .operation-inputs { grid-template-columns:minmax(0,1fr); } }
+
+/* Editable oil interval: compact fields, a labelled pencil and a live preview. */
+.moto-audit-ui .oil-edit-button { min-height:44px; width:auto; margin-top:6px; touch-action:manipulation; }
+.moto-audit-ui .oil-edit-dialog { width:min(calc(100% - 24px),400px); max-height:calc(100dvh - 24px); margin:auto; padding:18px; overflow:auto; box-sizing:border-box; color:var(--ink); background:var(--card); }
+.moto-audit-ui .oil-edit-dialog::backdrop { background:#050912b8; }
+.moto-audit-ui .oil-edit-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px auto; }
+.moto-audit-ui .oil-edit-fields label { display:grid; grid-template-rows:1fr auto; text-align:center; align-items:end; gap:4px; min-width:0; font-size:13px; }
+.moto-audit-ui .oil-edit-fields input { box-sizing:border-box; min-height:44px; min-width:0; width:100%; max-width:135px; margin:0 auto; text-align:center; }
+.moto-audit-ui .oil-edit-preview { font-weight:650; overflow-wrap:anywhere; text-align:center; }
+.moto-audit-ui .oil-edit-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.moto-audit-ui .oil-edit-actions button { flex:1 1 115px; min-height:44px; margin:0; width:auto; text-transform:none; }
+.moto-audit-ui .oil-edit-actions button:disabled { opacity:.5; cursor:not-allowed; }
