@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import "../js/oil-mileage.js";
 import {dispatchOil} from "../supabase/functions/payment-reminders/oil-dispatch.mjs";
-const {progress}=globalThis.MotoOilMileage;
+const {progress,schedule,updateInterval,notificationCycleParts}=globalThis.MotoOilMileage;
 const last={id:1,c:"Aceite de motor",f:"2026-12-01",km:10000,int:2000};
 const garage={id:"moto-1",mo:{km:10100},m:[last]};
 const today="2026-12-11";
@@ -21,6 +21,35 @@ assert.equal(get({...garage,m:[last,{id:2,c:last.c,f:"2026-12-04",km:11750,int:2
 assert.equal(get({...garage,m:[last,{c:"Frenos",f:"2026-12-02",km:11200}]}).left,50);
 assert.equal(get({...garage,m:[]}),null);
 assert.equal(get({...garage,m:[last,{...last,id:2,f:"2026-12-15",km:15000}]}).last.id,1);
+// Intervals edit only the last service (km/date/cost/expense identity remain).
+const earlier={...last,id:3,f:"2026-11-01",km:8000,v:45000,int:1800,mes:1};
+const linked={...last,v:45000,g:1,n:"synthetic",mes:2};
+const base={...garage,m:[earlier,linked],iv:{[last.c]:{km:2000,mes:2},"Frenos":{km:8000}}};
+const apply=(g,km,months)=>{
+  const change=updateInterval(g,today,km,months);
+  return {...g,m:g.m.map(r=>r===change.last?change.record:r),iv:{...g.iv,[last.c]:change.settings}};
+};
+assert.equal(updateInterval({...garage,m:[]},today,1500,0),null);
+for(const km of [0,-1,1.5,null,Number.MAX_SAFE_INTEGER])assert.equal(updateInterval(base,today,km,0),null);
+for(const months of [-1,1.5,1201,null])assert.equal(updateInterval(base,today,2000,months),null);
+const amended=apply(base,1500,0);
+assert.deepEqual(amended.m[0],earlier);
+assert.deepEqual(amended.m[1],{...linked,int:1500,mes:0});
+assert.deepEqual(amended.iv.Frenos,base.iv.Frenos);
+assert.equal(base.m[1].int,2000);
+assert.equal(schedule(amended,today).months,0);
+assert.equal(get(amended).left,-250);
+assert.equal(get(amended).stage,"due");
+assert.deepEqual(notificationCycleParts(base,get(base)),[1,last.f,last.km]);
+assert.deepEqual(notificationCycleParts(amended,get(amended)),[1,last.f,last.km,1500]);
+const extended=apply(amended,3000,3);
+assert.equal(get(extended).left,1250);
+assert.equal(schedule(extended,today).months,3);
+const original=apply(extended,2000,4);
+assert.deepEqual(notificationCycleParts(original,get(original)),[1,last.f,last.km]);
+assert.deepEqual(notificationCycleParts(apply(extended,3000,1),get(extended)),[1,last.f,last.km,3000]);
+const renewed={...amended,m:[...amended.m,{...last,id:5,f:"2026-12-08",km:12000,int:1600}]};
+assert.deepEqual(notificationCycleParts(renewed,get(renewed)),[5,"2026-12-08",12000]);
 const sub={endpoint:"https://web.push.apple.com/device",keys:{p256dh:"B"+"A".repeat(86),auth:"A".repeat(22)}};
 const claimed=new Set(),out=[];
 const account={garage:[garage],journeys:days,version:1,subscription:sub,user_id:"synthetic"};
@@ -37,4 +66,18 @@ account.journeys={...days,"2026-12-09":{km:500}};
 await run();await run();
 assert.equal(out.length,2);
 assert.equal(out[1].body,"Ya toca el cambio de aceite de tu moto.");
-console.log("OK: estimate, recalculations, vehicle separation, next service and notification cycle");
+// Re-arm only the edited km schedule; repeated runs and months-only edits do not
+// send duplicate pushes. The sanitized v100 SQL payload includes the full oil iv.
+account.garage=[amended];
+account.journeys=days;
+await run();await run();
+assert.equal(out.length,3);
+assert.equal(out[2].body,"Ya toca el cambio de aceite de tu moto.");
+account.garage=[apply(amended,1500,4)];
+await run();
+assert.equal(out.length,3);
+account.garage=[original];
+account.journeys={...days,"2026-12-09":{km:500}};
+await run();
+assert.equal(out.length,3);
+console.log("OK: estimate, edit/validation, vehicle separation, current service preservation and deduplicated notification cycles");

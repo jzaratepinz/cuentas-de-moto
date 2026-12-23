@@ -53,7 +53,7 @@ const server=http.createServer((req,res)=>{
   await fill('#journey-commission-0',0);await tap('#addD');
   assert.deepEqual(await stored('2026-10-14'),[[150000,0,null,null]]);
   await p.reload();assert.deepEqual(await stored('2026-10-10'),[[120000,18000,'pct',15]]);
-  await tap('#settings-toggle');await p.getByRole('heading',{name:'Costos, metas y comisiones'}).click();await fill('#smeta',2500);await tap('#saveS');await p.keyboard.press('Escape');
+  await tap('#settings-toggle');await p.locator('#smeta').evaluate(el=>el.closest('details').open=true);await fill('#smeta',2500);await tap('#save-goals');await p.keyboard.press('Escape');
   assert.deepEqual(await p.evaluate(()=>{const v=dailyGoalProjection('2026-12');return [v.targetMin,v.targetMax]}),[220000,220000]);
   await p.evaluate(()=>{
     S.openingBalances={'2026-12':75000};

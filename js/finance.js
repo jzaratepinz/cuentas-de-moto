@@ -106,10 +106,15 @@ const MotoFinance = (() => {
   // A weighted historical rate preserves the observed mix of percentage and fixed commissions.
   function planOperation(days,{target,parking,other,gasKm,reserveKm}){
     const no=reason=>({ok:false,reason});
-    if(!Number.isFinite(target)||target<=0||![parking,other,reserveKm].every(n=>Number.isFinite(n)&&n>=0))return no("input");
+    if(!Number.isFinite(target)||target<=0)return no("input");
     if(!Number.isFinite(gasKm)||gasKm<=0)return no("fuel");
     const eligible=days.filter(x=>Number.isFinite(x.km)&&x.km>0&&Number.isFinite(x.ing)&&x.ing>0&&Number.isFinite(x.com)&&x.com>=0);
     if(!eligible.length)return no("sample");
+    // Unconfigured maintenance is not a zero-cost scenario, and absent expense inputs
+    // are unknown rather than free. An explicitly entered parking/other zero is valid.
+    if(!Number.isFinite(reserveKm)||reserveKm<=0)return no("maintenance");
+    if(!Number.isFinite(parking)||parking<0)return no("parking");
+    if(!Number.isFinite(other)||other<0)return no("other");
     const agg=eligible.reduce((a,x)=>{
       a.km+=x.km;a.gross+=x.ing;a.com+=x.com;
       if(Number.isFinite(x.h)&&x.h>0){a.timedKm+=x.km;a.h+=x.h;}

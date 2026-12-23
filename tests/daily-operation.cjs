@@ -16,3 +16,14 @@ test('missing kilometers, blank fuel and negative margin never return invented t
  const plan=f.planOperation([{ing:100000,com:10000,km:20,h:0}],setup);
  assert.equal(plan.hours,null);
 });
+
+test('unknown or invalid costs never produce an optimistic target, explicit zero for optional costs works',()=>{
+ const d=[{ing:100000,com:10000,km:50,h:5}];
+ const setup={target:150000,parking:5000,other:3000,gasKm:150,reserveKm:130};
+ for(const reserveKm of [undefined,null,0,-10,NaN,Infinity])assert.deepEqual(f.planOperation(d,{...setup,reserveKm}),{ok:false,reason:'maintenance'});
+ for(const parking of [undefined,null,-10,NaN,Infinity])assert.deepEqual(f.planOperation(d,{...setup,parking}),{ok:false,reason:'parking'});
+ for(const other of [undefined,null,-10,NaN,Infinity])assert.deepEqual(f.planOperation(d,{...setup,other}),{ok:false,reason:'other'});
+ const zero=f.planOperation(d,{...setup,parking:0,other:0});
+ assert.equal(zero.ok,true);assert.equal(zero.km,99);assert.equal(zero.gross,198000);assert.equal(zero.reserve,12870);
+ assert(zero.gross-zero.fuel-zero.reserve-zero.commission>=150000);
+});

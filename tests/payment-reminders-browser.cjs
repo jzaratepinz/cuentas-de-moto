@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/cua_node/lib
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
-const key="B"+"A".repeat(86);
+const key="B"+"A".repeat(86), release=fs.readFileSync(path.join(root,"index.html"),"utf8").match(/data-release="(\d+)"/)[1];
 const server=http.createServer((req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!/^(js\/)?[a-zA-Z0-9_.-]+$/.test(p))return res.writeHead(404).end();
@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{
   if(p==="supabase-config.js"){
     // If the app requests the unversioned path it receives the old cached config.
     const version=new URL(req.url,"http://localhost").searchParams.get("v");
-    body=body.toString().replace(/paymentPushPublicKey:\s*"[^"]*"/,"paymentPushPublicKey: "+JSON.stringify(version==="101"?key:""));
+    body=body.toString().replace(/paymentPushPublicKey:\s*"[^"]*"/,"paymentPushPublicKey: "+JSON.stringify(version===release?key:""));
   }
   if(p==="sw.js")body=`
   self.testHandlers={};
@@ -134,7 +134,7 @@ const server=http.createServer((req,res)=>{
      assert(!exported.includes("web.push.apple.com/fake-device"));
      await ctx.setOffline(true);
      await page.reload();
-     assert.equal(await page.locator("html").getAttribute("data-release"),"101");
+     assert.equal(await page.locator("html").getAttribute("data-release"),release);
      await page.locator('#caja-kpis article').first().waitFor();
    }
    assert.deepEqual(errors,[]);

@@ -15,7 +15,7 @@ export async function dispatchOil({ rpc, rest, send, today }) {
         if (typeof garage?.id !== "string" || !garage.id || garage.id.length > 128) continue;
         const item = oil.progress(garage,row.journeys,row.garage.length,today);
         if (!item?.stage) continue;
-        const cycle = createHash("sha256").update(JSON.stringify([item.last.id??null,item.last.f,item.last.km])).digest("hex");
+        const cycle = createHash("sha256").update(JSON.stringify(oil.notificationCycleParts(garage,item))).digest("hex");
         const stage = item.stage;
         if (!await rpc("moto_oil_claim", {p_user:row.user_id,p_version:row.version,p_endpoint:endpoint,
           p_vehicle:garage.id,p_cycle:cycle,p_stage:stage})) continue;

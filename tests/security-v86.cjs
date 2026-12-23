@@ -41,7 +41,7 @@ const server=http.createServer((request,response)=>{
   await page.goto(base+'index.html?v=88');
   assert.equal(await page.locator('#hosted-app-policy').count(),1);
   assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
-  await page.locator('#profile-trigger').click();
+  await page.locator('#settings-toggle').click(); await page.locator('#profile-trigger').click();
   await page.locator('#cloud-email').fill(user.email);
   await page.locator('#cloud-forgot').click();
   await page.waitForFunction(()=>document.querySelector('#cloud-auth-msg').textContent.includes('recibirás'));
@@ -76,7 +76,7 @@ const server=http.createServer((request,response)=>{
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cuentasmoto1_auth'))),persisted);
   assert(calls.every(x=>!(x.path==='/rest/v1/cuentas'&&x.auth==='Bearer test-recovery')));
   // Without a normal session, completing recovery leaves the app signed out.
-  await page.locator('#cloud-logout').click();
+  if(await page.locator('#settings-toggle').getAttribute('aria-expanded')!=='true')await page.locator('#settings-toggle').click();if(!(await page.locator('#cloud-logout').isVisible()))await page.locator('#profile-trigger').click(); await page.locator('#cloud-logout').click();
   await page.goto(base+'index.html?v=88#'+recoverHash);
   await page.locator('#cloud-recovery-dialog').waitFor({state:'visible'});
   await page.locator('#cloud-new-password').fill('PruebaLocal789');

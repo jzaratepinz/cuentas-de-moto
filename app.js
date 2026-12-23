@@ -456,10 +456,69 @@ $("garage-add-maintenance").onclick=function(){
   editor.scrollIntoView({block:"start"});
   editor.querySelector("summary").focus({preventScroll:true});
 };
-function oilForActive(){
-  return MotoOilMileage.progress({id:S.activeVehicleId,m:S.m,mo:S.mo,iv:S.iv},S.k,S.vehicles.length,iso(new Date()));
+function oilGarage(){return{id:S.activeVehicleId,m:S.m,mo:S.mo,iv:S.iv};}
+function oilForActive(){return MotoOilMileage.progress(oilGarage(),S.k,S.vehicles.length,iso(new Date()));}
+function oilService(){return MotoOilMileage.schedule(oilGarage(),iso(new Date()));}
+function oilSignature(service){
+  if(!service)return "";
+  return JSON.stringify([S.activeVehicleId,service.last.id??null,service.last.f,service.last.km,service.interval,service.months]);
 }
-function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.f>L[x.c].f||(x.f===L[x.c].f&&x.km>=L[x.c].km))L[x.c]=x});Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),ik=x.int>0?x.int:iv.km,im=x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km;if(c===MotoOilMileage.component){var oil=oilForActive();if(oil){o.next=oil.next;o.left=oil.left;o.oil=oil}}}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((o.oil?o.oil.stage:ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
+let oilEditSignature="";
+function openOilInterval(){
+  const service=oilService();
+  if(!service)return msg("Registra primero el cambio de aceite.");
+  oilEditSignature=oilSignature(service);
+  $("oil-edit-anchor").textContent="Último cambio: "+dmy(service.last.f)+" · "+cn(service.last.km)+" km";
+  $("oil-edit-km").value=service.interval;
+  $("oil-edit-months").value=service.months||"";
+  paintOilInterval();
+  $("garage-oil-dialog").showModal();
+  $("oil-edit-km").focus();
+}
+function oilEditValues(){
+  const raw=$("oil-edit-km").value.trim(),monthsRaw=$("oil-edit-months").value.trim();
+  return{km:/^\d+$/.test(raw)?Number(raw):null,months:monthsRaw===""?0:/^\d+$/.test(monthsRaw)?Number(monthsRaw):null};
+}
+function paintOilInterval(){
+  const service=oilService(),{km,months}=oilEditValues(),preview=$("oil-edit-preview");
+  const update=MotoOilMileage.updateInterval(oilGarage(),iso(new Date()),km,months);
+  if(!update||oilEditSignature!==oilSignature(service)){
+    preview.textContent=oilEditSignature!==oilSignature(service)?"El servicio o intervalo cambió. Cierra y vuelve a abrir este formulario.":"Introduce kilómetros enteros mayores que cero y meses enteros entre 0 y 1.200.";
+    $("oil-edit-save").disabled=true;
+    return;
+  }
+  $("oil-edit-save").disabled=false;
+  const current=oilForActive(),next=service.last.km+km;
+  const left=current?Math.round((next-current.current)*100)/100:null;
+  const fmt=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
+  const due=months>0?addCivilMonths(service.last.f,months):"";
+  const dateStatus=due?(due<iso(new Date())?" (vencida)":due===iso(new Date())?" (hoy)":""):"";
+  preview.textContent="Próximo: "+fmt(next)+" km"+(left==null?"":left===0?" · Toca ahora":left>0?" · Faltan "+fmt(left)+" km":" · Pasado por "+fmt(-left)+" km")+(due?" · Fecha límite: "+dmy(due)+dateStatus:"");
+}
+$("garage-oil-edit").onclick=openOilInterval;
+$("oil-edit-cancel").onclick=()=>$("garage-oil-dialog").close();
+$("garage-oil-dialog").addEventListener("close",()=>{if($("garage-oil-dialog").open)return;oilEditSignature="";if(!$("garage-oil-edit").hidden&&$("t-mot").classList.contains("on"))$("garage-oil-edit").focus({preventScroll:true});});
+$("oil-edit-km").addEventListener("input",paintOilInterval);
+$("oil-edit-months").addEventListener("input",paintOilInterval);
+$("oil-edit-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const service=oilService(),{km,months}=oilEditValues();
+  if(!service||oilEditSignature!==oilSignature(service)){msg("El registro cambió. Cierra y vuelve a abrir.");paintOilInterval();return;}
+  const update=MotoOilMileage.updateInterval(oilGarage(),iso(new Date()),km,months);
+  if(!update){paintOilInterval();return;}
+  if(km===service.interval&&months===service.months){
+    $("garage-oil-dialog").close();msg("El intervalo no ha cambiado.");return;
+  }
+  const before=structuredClone(S),i=S.m.indexOf(update.last);
+  if(i<0)return;
+  S.m[i]=update.record;S.iv[MotoOilMileage.component]=update.settings;
+  if(!commitEdit(before)){$("oil-edit-preview").textContent="No se pudo guardar el intervalo. Revisa el espacio del navegador y vuelve a intentar.";return;}
+  $("garage-oil-dialog").close();
+  if($("mcmp").value===MotoOilMileage.component&&!$("garage-maintenance").open)$("mcmp").onchange();
+  all();msg("Intervalo actualizado. No se agregó ningún gasto.");
+});
+window.addEventListener("cuentasmoto:scopechange",()=>{if($("garage-oil-dialog").open)$("garage-oil-dialog").close();});
+function nextM(){var L={},r=[],km=S.mo.km||0,t0=civilSerial(iso(new Date()));S.m.forEach(function(x){if(!L[x.c]||x.f>L[x.c].f||(x.f===L[x.c].f&&x.km>=L[x.c].km))L[x.c]=x});const oilServicePlan=oilService();if(oilServicePlan)L[MotoOilMileage.component]=oilServicePlan.last;else delete L[MotoOilMileage.component];Object.keys(L).forEach(function(c){var x=L[c],iv=ivOf(c),isOil=c===MotoOilMileage.component,ik=isOil?oilServicePlan.interval:x.int>0?x.int:iv.km,im=isOil?oilServicePlan.months:x.mes>0?x.mes:iv.mes;if(!ik&&!im)return;var o={c:c,last:x.f,lastKm:x.km};if(ik){o.next=x.km+ik;o.left=o.next-km;if(c===MotoOilMileage.component){var oil=oilForActive();if(oil){o.next=oil.next;o.left=oil.left;o.oil=oil}}}if(im){o.nd=addCivilMonths(x.f,Number(im));o.dleft=o.nd?Math.round((civilSerial(o.nd)-t0)/864e5):Infinity}o.urg=!!((o.oil?o.oil.stage:ik&&km&&o.left<=300)||(im&&o.dleft<=30));o.ord=ik?o.left:99999;r.push(o)});return r.sort(function(a,b){return a.ord-b.ord})}
 function alerts(){var a=[],km=S.mo.km||0,t0=civilSerial(iso(new Date())),up=[],lead=Number(S.remindDays)||30;DOCS.forEach(function(d){var f=S.doc[d];if(!f)return;var n=Math.round((civilSerial(f)-t0)/864e5);if(n<0)a.push({t:"📄 "+d+" vencido hace "+(-n)+" días",u:1});else if(n<=lead)a.push({t:"📄 "+d+" vence en "+n+" días ("+dmy(f)+")",u:1});else up.push({n:n,t:"📄 Próximo: "+d+" vence el "+dmy(f)+" (en "+n+" días)"})});
 var nx=nextM();nx.forEach(function(x){if(x.urg){var m=[];if(x.next!=null&&(x.oil?x.oil.stage:km&&x.left<=300))m.push(x.left<0?"pasado por "+(-x.left)+" km":"toca en "+x.left+" km");if(x.nd&&x.dleft<=30)m.push(x.dleft<0?"vencido hace "+(-x.dleft)+" días":"vence en "+x.dleft+" días");a.push({t:"🔧 "+x.c+": "+m.join(" · "),u:1})}});
 var ym=iso(new Date()).slice(0,7),sp={};S.b.e.forEach(function(x){if(x.f.slice(0,7)==ym)sp[x.c]=(sp[x.c]||0)+x.v});Object.keys(S.b.cat).forEach(function(k){var b=S.b.cat[k];if(b>0&&(sp[k]||0)>=b*.9)a.push({t:"💰 "+k+": "+Math.round((sp[k]||0)/b*100)+"% del presupuesto",u:1})});
@@ -1193,16 +1252,23 @@ function renderGarage(){
   }));
   const oil=oilForActive();
   const fk=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
-  const details=$("garage-oil-progress");
+  const details=$("garage-oil-progress"),servicePlan=oilService();
+  $("garage-oil-edit").hidden=!servicePlan;
+  if($("garage-oil-dialog").open)paintOilInterval();
   details.replaceChildren();
   if(oil){
     const status=document.createElement("strong"), note=document.createElement("p");
-    status.textContent=oil.left<0?"Pasado por "+fk(-oil.left)+" km":oil.left===0?"Ya toca el cambio de aceite":"Faltan "+fk(oil.left)+" km";
+    const due=Number.isInteger(oil.months)&&oil.months>0?addCivilMonths(oil.last.f,oil.months):"";
+    const remainingDays=due?Math.round((civilSerial(due)-civilSerial(iso(new Date())))/864e5):null;
+    status.textContent=oil.left<0?"Pasado por "+fk(-oil.left)+" km":oil.left===0?"Ya toca el cambio de aceite":remainingDays!==null&&remainingDays<=0?"Ya toca por fecha · Restan "+fk(oil.left)+" km":"Faltan "+fk(oil.left)+" km";
     note.className="mute";
     note.textContent="Próximo a los "+fk(oil.next)+" km · Kilometraje de seguimiento: "+fk(oil.current)+" km. Se cuentan las jornadas posteriores a la última lectura del odómetro.";
-    details.append(status,note);
+    const plan=document.createElement("p");
+    plan.className="mute";
+    plan.textContent="Cada "+fk(oil.interval)+" km"+(due?" o "+oil.months+" "+(oil.months===1?"mes":"meses")+" · Fecha límite: "+dmy(due)+(remainingDays===0?" (hoy)":remainingDays<0?" (vencida por "+(-remainingDays)+" días)":" (faltan "+remainingDays+" días)"):" · Sin límite por meses");
+    details.append(status,note,plan);
   }else{
-    details.textContent="Registra el último cambio en Mantenimiento → Aceite de motor para empezar el seguimiento.";
+    details.textContent=servicePlan?"Revisa el intervalo del cambio de aceite para calcular el próximo mantenimiento.":"Registra el último cambio en Mantenimiento → Aceite de motor para empezar el seguimiento.";
   }
   const upcoming=nextM().filter(x=>x.nd||(x.left!=null&&(x.oil||Number(m.km)>0)));
   const service=upcoming.find(x=>x.urg)||upcoming[0];

@@ -46,7 +46,7 @@ try{
  if(width===390){
    // The production handlers are exercised with a disposable profile and network blocked.
    const byIcon=p.locator('#t-mot summary[data-icon=wrench]').first();
-   await p.locator('nav [data-t=mot]').click();
+   await p.locator('#settings-toggle').click();await p.locator('#settings-moto').click();
    assert(await byIcon.isVisible());
    assert.match(await byIcon.evaluate(node=>getComputedStyle(node,'::before').webkitMaskImage),/data:image/);
    if(process.env.MOTO_PREVIEW_DIR)await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'01-Mi-moto.png'),style:'#msg {visibility:hidden}'});
@@ -83,20 +83,20 @@ try{
    await p.locator('#journey-history-tab').press('Home');
    await p.locator('.shift-calculator summary').click();
    const shifts=await p.evaluate(()=>{
-    let rows=$('shift-rows').children, row=rows[0];
+    $('shift-use').checked=true; $('shift-use').dispatchEvent(new Event('change')); let rows=[$('shift-one'),$('shift-two')], row=rows[0];
     row.querySelector('.shift-start').value='22:00';row.querySelector('.shift-end').value='';
     $('addD').click();
     const incomplete=$('msg').textContent;
     row.querySelector('.shift-end').value='02:00';
     $('add-shift').click();
     rows[1].querySelector('.shift-start').value='23:00';rows[1].querySelector('.shift-end').value='06:00';
-    $('addD').click();const overlap=$('msg').textContent;
-    rows[1].querySelector('.shift-start').value='04:00';
+    $('addD').click();const wrongDay=$('msg').textContent; $('shift-next-day').value='next'; rows[1].querySelector('.shift-start').value='01:00'; $('addD').click();const overlap=$('msg').textContent;
+    $('shift-next-day').value='next'; rows[1].querySelector('.shift-start').value='04:00';
     $('addD').click();
-    return {incomplete,overlap,h:S.k[$('f').value].h};
+    return {incomplete,wrongDay,overlap,h:S.k[$('f').value].h};
    });
    assert.match(shifts.incomplete,/Completa inicio y fin/);
-   assert.match(shifts.overlap,/turnos que se cruzan/);assert.equal(shifts.h,6);
+   assert.match(shifts.wrongDay,/elige Día siguiente/); assert.match(shifts.overlap,/turnos que se cruzan/);assert.equal(shifts.h,6);
    const priority=await p.evaluate(()=>{
     const today=iso(new Date()), month=today.slice(0,7), old=addCivilMonths(month+'-01',-1).slice(0,7);
     const name='Control atrasado';S.b.cat[name]=500000;S.b.payDays[name]=1;S.b.payStarts[name]=old;
@@ -147,8 +147,8 @@ try{
      $('mp').value='PRUEBA-123';$('mfs').click();
      const failedVehicle=[S.mo.placa||'',$('mp').value,$('msg').textContent];
      save=realSave;
-     renderSet();renderCom();$('sd').value='99';$('saveS').click();const days=$('msg').textContent;
-     $('sd').value='22';$('cm_Uber').value='pct';$('cp_Uber').value='150';$('saveS').click();const percent=$('msg').textContent;
+     renderSet();renderCom();$('sd').value='99';$('save-goals').click();const days=$('msg').textContent;
+     $('sd').value='22';$('cm_Uber').value='pct';$('cp_Uber').value='150';$('save-commissions').click();const percent=$('msg').textContent;
      S.s.cm=Object.fromEntries(APPS.map(n=>[n,'fix']));S.s.cf=Object.fromEntries(APPS.map(n=>[n,20000]));
      S.b.goal={};const unknown=dailyGoalProjection(m,{apps:{},com:0});
      S.b.goal={app:'Uber'};const fixed=dailyGoalProjection(m,{apps:{},com:0});
@@ -276,7 +276,7 @@ try{
    await p.locator('#profile-photo-remove').click();
    assert(!(await p.locator('#profile-avatar-preview').isVisible()));
    assert(await p.locator('#profile-avatar-fallback').isVisible());
-   assert.equal(await p.locator('#profile-avatar-badge').getAttribute('src'),null);
+   assert.equal(await p.locator('#profile-avatar-badge').count(),0);
    assert.equal(await p.evaluate(()=>Boolean(parseCache(cacheKey).data.profile.avatar)),false);
  }
  await pencil.click();

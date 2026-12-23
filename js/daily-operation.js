@@ -50,18 +50,24 @@ function renderOperationPlan(){
   const sample=dates.map(f=>calc([f,f,1]));
   const target=parseCOP($('operation-goal').value);
   const customPark=$('operation-parking').value.trim(),customOther=$('operation-other').value.trim();
-  const parking=customPark?parseCOP(customPark):Math.round(dates.length?costs.parking/dates.length:0);
-  const other=customOther?parseCOP(customOther):Math.round(dates.length?costs.other/dates.length:0);
+  // Zero recorded over the sample is not proof of a zero future cost.
+  // A typed 0 is an explicit no-cost assumption for the simulation.
+  const average=n=>dates.length&&n>0?Math.round(n/dates.length):null;
+  const averagePark=average(costs.parking),averageOther=average(costs.other);
+  const parking=customPark?parseCOP(customPark):averagePark;
+  const other=customOther?parseCOP(customOther):averageOther;
   const gasKm=Number(S.s.kmgal)>0&&Number(S.s.galon)>0?Number(S.s.galon)/Number(S.s.kmgal):null;
-  const reserveKm=Math.max(0,Number(S.s.mant)||0);
+  const reserveKm=Number(S.s.mant)>0?Number(S.s.mant):null;
   renderTodayReserve(today,dates,gasKm,reserveKm,customPark);
-  $('operation-parking').placeholder=moneyField(Math.round(dates.length?costs.parking/dates.length:0));
-  $('operation-other').placeholder=moneyField(Math.round(dates.length?costs.other/dates.length:0));
+  $('operation-parking').placeholder=averagePark===null?'Sin dato · 0 si no pagas':moneyField(averagePark);
+  $('operation-other').placeholder=averageOther===null?'Sin dato · 0 si no pagas':moneyField(averageOther);
   const o=MotoFinance.planOperation(sample,{target,parking,other,gasKm,reserveKm});
   const hint=[
     dates.length+' '+(dates.length===1?'día trabajado':'días trabajados')+' en los últimos 30 días.',
     gasKm===null?'Gasolina por km sin configurar.':'Gasolina: '+cop(gasKm)+'/km.',
-    reserveKm>0?'Reserva de mantenimiento: '+cop(reserveKm)+'/km.':'Mantenimiento: no tienes una reserva por km configurada.'
+    reserveKm!==null?'Reserva de mantenimiento: '+cop(reserveKm)+'/km.':'Mantenimiento: no tienes una reserva positiva por km configurada.',
+    parking===null?'Parqueadero: sin dato.':'Parqueadero: '+cop(parking)+(customPark?' indicado.':' promedio registrado.'),
+    other===null?'Otros costos: sin dato.':'Otros costos: '+cop(other)+(customOther?' indicados.':' promedio registrado.')
   ].join(' ');
   $('operation-assumptions').textContent=hint;
   const host=$('operation-estimate');
@@ -69,6 +75,9 @@ function renderOperationPlan(){
     input:'Escribe una meta neta válida y revisa los importes del escenario.',
     fuel:'Completa el precio del galón y el rendimiento en Ajustes → Operación → Costos de la moto.',
     sample:'Registra una jornada con ingresos y kilometraje para estimar cuántos kilómetros necesitas.',
+    maintenance:'Configura una reserva de desgaste mayor a cero en Ajustes → Operación → Costos de la moto para estimar la ganancia después del mantenimiento.',
+    parking:'Indica un valor válido de parqueadero por día arriba; escribe 0 si no pagas. Sin ese dato no se calcula la meta.',
+    other:'Indica un valor válido de otros costos por día; escribe 0 si no tienes ninguno. Sin ese dato no se calcula la meta.',
     margin:'Con este rendimiento histórico, el ingreso por km no cubre gasolina y reserva; no hay una meta viable con estos datos.'
   };
   if(!o.ok){host.innerHTML='<p class="mute">'+explanation[o.reason]+'</p>';return;}

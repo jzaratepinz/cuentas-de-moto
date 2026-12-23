@@ -44,8 +44,8 @@ const server=http.createServer((req,res)=>{
     await p.evaluate(()=>{document.querySelector('.caja-ledger').open=false;scrollTo(0,0);});
     await p.screenshot({path:path.join(process.env.MOTO_PREVIEW_DIR,'inicio-'+w+'.png')});
   }
-  await p.getByRole('navigation').getByRole('button',{name:'Mi moto'}).click();
-  assert.equal(await p.locator('nav [data-t=mot]').getAttribute('aria-current'),'page');
+  await p.locator('#settings-toggle').click(); await p.locator('#settings-moto').click();
+  assert.equal(await p.locator('nav [data-t=mot]').count(),0);
   assert.equal(await p.locator('#ttl').textContent(),'Mi moto');
   assert.match(await p.locator('#garage-model').textContent(),/Benelli TNT 150i/);
   assert.match(await p.locator('#garage-deadlines').textContent(),/SOAT.*Vence hoy.*Aceite de motor.*640 km/);
@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{
   await p.waitForFunction(()=>document.activeElement===document.querySelector('#t-set .profile-subview-close'));
   await p.keyboard.press('Escape'); assert.equal(await p.locator('#settings-toggle').getAttribute('aria-expanded'),'false');
   assert.equal(await p.locator('#settings-toggle').evaluate(el=>el===document.activeElement),true);
-  await p.locator('.mast [data-go=bud]').click();
+  await p.locator('nav [data-t=bud]').click();
   await p.locator('#t-bud').getByRole('button',{name:'Volver',exact:true}).click();
   assert.equal(await p.locator('#t-mot.on').isVisible(),true);
   assert.deepEqual(errors,[]);
